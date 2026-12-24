@@ -1,0 +1,20 @@
+name: Phone speed
+# Loads the app as a mid-range phone on a slow connection would. Numbers only, nothing fails.
+on:
+  workflow_dispatch:
+    inputs:
+      url: { description: "Address to measure", default: "https://snipbond.vercel.app" }
+permissions:
+  contents: read
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/perf/measure.mjs "$URL"
+        env: { URL: "${{ inputs.url }}" }
