@@ -173,6 +173,8 @@ export function Pay({ band }: { band?: boolean }) {
   const split = () => {
     if (even) putOwn(settle(cost, from.map((h) => ({ code: h.code, cents: parts?.find((p) => p.code === h.code)?.cents ?? 0, cap: h.cents }))));
     setEven(!even);
+    // On Home the list opens under the form, maybe below the edge of the window.
+    if (band && even) setTimeout(() => document.querySelector(".band")?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 40);
   };
   const toggle = (c: Source) => {
     const now = from.map((h) => h.code);
@@ -345,7 +347,7 @@ export function Pay({ band }: { band?: boolean }) {
       if (!touch) return e.currentTarget.select();
       // Once the keys are up, bring the field above them.
       const box = e.currentTarget.closest(".card, .band, li");
-      setTimeout(() => box?.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
+      setTimeout(() => box?.scrollIntoView({ block: wide && !band ? "nearest" : "start", behavior: "smooth" }), 60);
     },
     onBlur: () => {
       // A moment later, so that the page does not move away from the finger that is pressing something else.

@@ -1413,7 +1413,7 @@ input::placeholder {
 /* Activity and contacts */
 .tools {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
 }
 .tools .btn {
@@ -1435,6 +1435,7 @@ input::placeholder {
 }
 .find input {
   flex: 1;
+  width: 0;
   color: var(--ink);
 }
 .find:focus-within {
@@ -2220,9 +2221,12 @@ li {
     overflow-y: auto;
   }
   nav .logo {
-    display: block;
+    display: grid;
+    place-items: center;
+    min-width: 48px;
+    min-height: 44px;
     font-size: 0;
-    margin-bottom: 20px;
+    margin-bottom: 8px;
   }
   nav .logo svg {
     width: 30px;
@@ -2648,6 +2652,12 @@ li {
     width: 100%;
     text-align: left;
   }
+  .is-savings .desk {
+    grid-template-columns: minmax(0, 1fr) minmax(358px, 32%);
+  }
+  .is-savings .more .who b {
+    font-size: 15px;
+  }
   .is-savings .bond.one {
     padding: 13px 14px;
     column-gap: 11px;
@@ -2745,6 +2755,7 @@ li {
     display: flex;
     font-size: 23px;
     padding: 0 12px;
+    margin-bottom: 12px;
   }
   nav .logo svg {
     width: 23px;

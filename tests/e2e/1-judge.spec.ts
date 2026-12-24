@@ -17,6 +17,8 @@ test("a new visitor starts from nothing, gets test bonds and pays $5", async ({ 
   await picture(page, "app-added");
   await page.getByRole("button", { name: "Pay someone" }).last().click();
 
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pay");
+
   // Nobody to pay? The app offers our own wallet.
   await page.getByLabel("How much do they get?").fill("5");
   await page.getByRole("button", { name: /Use our test wallet/ }).click();

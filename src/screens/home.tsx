@@ -84,7 +84,7 @@ function Latest() {
       </div>
       <ul className="list">
         {history.slice(0, rows).map((e) => (
-          <EntryRow key={e.hash} entry={e} />
+          <EntryRow key={e.hash} entry={e} short={wide} />
         ))}
       </ul>
       {wide && history.length < rows && history.length < 4 && <p className="fine">Your next payments show up here.</p>}

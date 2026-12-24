@@ -90,11 +90,11 @@ export function useArrival(e: Entry): Arrival {
   return state;
 }
 
-export function EntryRow({ entry }: { entry: Entry }) {
+export function EntryRow({ entry, short }: { entry: Entry; /** For a narrow list. */ short?: boolean }) {
   const { contacts, setModal } = useApp();
   const { holdings, quotes } = useData();
   const arrival = useArrival(entry);
-  const name = nameOf(entry, contacts);
+  const name = short ? nameOf(entry, contacts).replace("Free test", "Test") : nameOf(entry, contacts);
   const done = arrival.text === "Completed" || arrival.text === "Checking…";
   const what =
     entry.kind === "pay"
