@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       url: { description: "Address to measure", default: "https://snipbond.vercel.app" }
+      page: { description: "app or landing", default: "app" }
 permissions:
   contents: read
 jobs:
@@ -16,5 +17,5 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: node tests/perf/measure.mjs "$URL"
-        env: { URL: "${{ inputs.url }}" }
+      - run: if [ "$PAGE" = landing ]; then node tests/perf/landing.mjs "$URL"; else node tests/perf/measure.mjs "$URL"; fi
+        env: { URL: "${{ inputs.url }}", PAGE: "${{ inputs.page }}" }
