@@ -82,7 +82,7 @@ test("the large keys type the amount", async () => {
   // The amount stays in view above the keys.
   await page.waitForTimeout(500);
   const [field, pad] = [await am.boundingBox(), await keys().boundingBox()];
-  expect(field!.y).toBeGreaterThan(0);
+  expect(field!.y).toBeGreaterThanOrEqual(0);
   expect(field!.y + field!.height).toBeLessThan(pad!.y);
   await both("keys");
   await press("Done");

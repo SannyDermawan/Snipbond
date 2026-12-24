@@ -982,7 +982,8 @@ input::placeholder {
   padding-right: 0.12em;
 }
 .fit input {
-  width: 100%;
+  width: 0;
+  min-width: 100%;
 }
 .fit input:focus-visible,
 .find input:focus-visible,
@@ -1145,6 +1146,10 @@ input::placeholder {
   border-color: var(--link);
   box-shadow: 0 0 0 1px var(--link);
 }
+.picks li:has(.own) b {
+  font-size: 14.5px;
+  letter-spacing: -0.01em;
+}
 .say.good {
   display: flex;
   align-items: center;
@@ -1270,7 +1275,7 @@ input::placeholder {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 4px 6px;
-  margin-top: 8px;
+  margin-top: 28px;
   font-size: 12.5px;
   font-weight: 500;
   color: var(--mute);
@@ -1412,6 +1417,7 @@ input::placeholder {
   gap: 10px;
 }
 .tools .btn {
+  white-space: nowrap;
   padding: 0 16px;
   min-height: 52px;
   font-size: 15px;
@@ -1457,15 +1463,13 @@ section > .label:has(+ .card) {
 }
 .themes button {
   display: grid;
-  grid-template-columns: auto auto;
-  justify-content: center;
+  grid-template-columns: 1fr auto auto 1fr;
   align-items: center;
   gap: 10px 9px;
   font-weight: 500;
 }
 .mini {
-  grid-column: 1 / 3;
-  width: min(100%, 220px);
+  grid-column: 1 / -1;
   height: 98px;
   padding: 13px 15px;
   display: grid;
@@ -1506,12 +1510,14 @@ section > .label:has(+ .card) {
   border-color: var(--link);
 }
 .radio {
+  grid-column: 2;
   width: 21px;
   height: 21px;
   border: 2px solid var(--mute);
   border-radius: 50%;
 }
 .themes [aria-pressed="true"] .radio {
+  grid-column: 2;
   border-color: var(--link);
   background: radial-gradient(var(--link) 42%, transparent 48%);
 }
@@ -2354,7 +2360,7 @@ li {
 }
 @media (min-width: 1000px) {
   .desk {
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 32%);
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 32%);
     gap: 18px;
   }
   .stack-cards {
@@ -2633,7 +2639,7 @@ li {
     box-shadow: none;
   }
   .is-savings .plot {
-    height: clamp(180px, 100svh - 470px, 420px);
+    height: clamp(180px, 100svh - 530px, 420px);
   }
   .is-savings .tabs button {
     flex: 1 0 auto;
@@ -2641,6 +2647,27 @@ li {
   .is-savings .bond.one {
     width: 100%;
     text-align: left;
+  }
+  .is-savings .bond.one {
+    padding: 13px 14px;
+    column-gap: 11px;
+    grid-template-columns: 34px 1fr auto;
+  }
+  .is-savings .bond.one > span:not(.flag) {
+    font-size: 17.5px;
+  }
+  .is-savings .bond.one b {
+    font-size: 15px;
+    letter-spacing: -0.01em;
+  }
+  .is-savings .bond.one small {
+    font-size: 13px;
+    letter-spacing: -0.01em;
+  }
+  .latest .who b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .bond.one[aria-pressed="true"] {
     outline: 3px solid var(--link);

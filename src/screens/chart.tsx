@@ -166,7 +166,7 @@ export function Doing({ holdings }: { holdings: Holding[] }) {
       </div>
       {moves && (
         <p className="fine">
-          Real market prices, once a day{candles!.copiedOn ? `, copied on ${candles!.copiedOn}` : ""}.
+          Real market prices, once a day{candles!.copiedOn ? `, copied on ${day(Date.parse(candles!.copiedOn) / 86_400_000)}` : ""}.
           {!code && missing.length > 0
             ? ` ${missing.map((h) => SHORT[h.code]).join(" and ")} bonds have none yet, so they are left out.`
             : code === "TESOURO" && days === 365

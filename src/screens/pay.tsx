@@ -348,7 +348,8 @@ export function Pay({ band }: { band?: boolean }) {
       setTimeout(() => box?.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
     },
     onBlur: () => {
-      setTyping(null);
+      // A moment later, so that the page does not move away from the finger that is pressing something else.
+      setTimeout(() => setTyping((now) => (now === id ? null : now)), 180);
       if (id === "am") amount && put(amount);
       else if (parseCents(own[id] ?? "")) setOwn({ ...own, [id]: dollars(parseCents(own[id]!)) });
     },
@@ -502,7 +503,7 @@ export function Pay({ band }: { band?: boolean }) {
   );
   const submit = (
     <button className="btn a" disabled={stuck || (!missing && (checking || !parts))}>
-      {!missing && !stuck && checking ? "Checking their wallet…" : "Review payment"}
+      {!missing && !stuck && checking ? (band ? "Checking…" : "Checking their wallet…") : "Review payment"}
     </button>
   );
   const input = (
@@ -566,7 +567,7 @@ export function Pay({ band }: { band?: boolean }) {
             <div className="slot" onClick={() => document.getElementById("am")!.focus()}>
               <span aria-hidden="true">$</span>
               {input}
-              {quick(QUICK.slice(1))}
+              <span onClick={(e) => e.stopPropagation()}>{quick(QUICK.slice(1))}</span>
             </div>
           </div>
           {submit}
