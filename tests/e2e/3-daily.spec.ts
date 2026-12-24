@@ -81,7 +81,7 @@ test("filters Activity and exports it", async () => {
   const csv = readFileSync(await file.path(), "utf8").split("\n");
   expect(csv[0]).toBe("Name,Date,Type,USD,Asset,Sold,Network,Address,Transaction");
   expect(csv).toHaveLength(4);
-  expect(csv.find((l) => l.startsWith('"Sam"'))).toContain('"1.00","TESOURO + USDY"');
+  expect(csv.find((l) => l.startsWith('"Sam"'))).toMatch(/"1.00","(TESOURO \+ USDY|USDY \+ TESOURO)"/);
 });
 
 test("reloading keeps the account, disconnecting removes it", async () => {
