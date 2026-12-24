@@ -468,9 +468,9 @@ export default function Landing() {
               <details>
                 <summary>Why would someone get XLM instead of dollars?</summary>
                 <p>
-                  On Stellar, a person has to accept a token before it can reach them. That keeps unwanted tokens out, but
-                  a new wallet has not accepted USDC yet. XLM, Stellar&apos;s own currency, needs no such step. So we ask
-                  you first, then send XLM of the same value, and the other person does nothing.
+                  On Stellar, a wallet has to turn USDC on before it can receive it, and a new wallet needs a first deposit
+                  of XLM before it is active at all. XLM, Stellar&apos;s own currency, reaches both. So we tell you which
+                  of the two it is, ask you first, then send XLM of the same value. The other person does nothing.
                 </p>
               </details>
               <details>

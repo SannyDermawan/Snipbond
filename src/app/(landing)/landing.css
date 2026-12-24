@@ -907,7 +907,7 @@ img[data-i] {
 }
 .ap {
   position: relative;
-  height: 420px;
+  height: 546px;
   display: block;
   background: radial-gradient(ellipse at 50% 20%, var(--a), var(--b) 55%, var(--d) 130%);
 }
@@ -924,8 +924,8 @@ img[data-i] {
 .ap .s2 {
   position: absolute;
   right: 44px;
-  bottom: 32px;
-  width: 214px;
+  bottom: 60px;
+  width: 256px;
   border-radius: 14px;
   box-shadow: 0 16px 50px rgba(0, 0, 0, 0.55);
 }
@@ -1262,7 +1262,7 @@ footer {
     max-width: none;
   }
   .ap {
-    height: 300px;
+    height: 336px;
   }
   .ap img:first-child {
     left: 20px;
