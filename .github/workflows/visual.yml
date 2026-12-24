@@ -38,8 +38,7 @@ jobs:
       - name: Keep the pictures on their own branch
         if: always()
         run: |
-          mkdir -p "$RUNNER_TEMP/p" && cp -r out report "$RUNNER_TEMP/p/"
-          git checkout --orphan pictures-visual && git rm -rfq --cached . && git clean -fdxq
-          cp -r "$RUNNER_TEMP"/p/* .
+          git worktree add -q --orphan -b pictures-visual "$RUNNER_TEMP/w"
+          cp -r out report "$RUNNER_TEMP/w/" && cd "$RUNNER_TEMP/w"
           git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Pictures from the visual comparison"
           git push -f origin pictures-visual
