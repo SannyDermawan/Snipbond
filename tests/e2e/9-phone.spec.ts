@@ -7,6 +7,7 @@ let page: Page;
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage({
     viewport: { width: 412, height: 860 },
+    deviceScaleFactor: 2,
     hasTouch: true,
     isMobile: true,
     // What a phone asks for in the dark must not matter: light is where everyone starts.

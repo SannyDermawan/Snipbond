@@ -5,6 +5,7 @@ import "./app.css";
 export const metadata: Metadata = {
   title: "Snipbond",
   description: "Pay from your bond savings. Runs on Stellar testnet.",
+  icons: { icon: "/icons/192.png", apple: "/icons/apple.png" },
   appleWebApp: { capable: true, title: "Snipbond", statusBarStyle: "default" },
 };
 export const viewport: Viewport = {

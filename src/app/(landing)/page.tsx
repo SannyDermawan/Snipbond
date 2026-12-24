@@ -385,7 +385,7 @@ export default function Landing() {
             </div>
             <a className="pn ap" href="/app" aria-label="Open the app">
               <img loading="lazy" src="/img/app-home.avif" width="1200" height="750" alt="Snipbond app showing total savings, bonds and recent payments" />
-              <img loading="lazy" className="s2" src="/img/app-pay.avif" width="560" height="850" alt="Payment review in the app" />
+              <img loading="lazy" className="s2" src="/img/app-pay.avif" width="560" height="931" alt="Payment review in the app" />
             </a>
           </div>
         </section>

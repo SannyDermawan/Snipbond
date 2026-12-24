@@ -14,12 +14,15 @@ Snipbond joins the sale and the payment. Type $5 and approve. Snipbond sells $5 
 
 **What you can do today, on testnet**
 
-- Open a test account with one click, with five kinds of test bonds inside. No wallet or faucet needed.
+- Open a test account with one click and get five kinds of free test bonds with one more. No wallet or faucet needed.
 - Pay any Stellar address. The sale and the payment are one transaction with one approval. If anything fails, nothing is sold.
 - Pay a wallet on Solana, Base, Arbitrum, Ethereum, Polygon or Avalanche with two approvals. The other person presses nothing and needs no gas token.
-- Pay from all your bonds evenly, or pick the ones you want.
+- Pay a wallet that has never been used. It cannot hold USDC yet, so the app says why and offers to send XLM of the same value. The other person does nothing.
+- Pay from all your bonds evenly, or type the amount for each one.
 - See what is sold, the most that can be sold, the fee and what is left before you approve.
-- Share a receipt that is read from the network itself.
+- Open every payment on the public record of the network it arrived on.
+- See how your bonds did in a week, a month or a year, from real market prices.
+- Use it like an app on Android, iPhone, tablets and computers, light or dark.
 
 **How it uses Stellar**
 
@@ -34,7 +37,7 @@ Snipbond joins the sale and the payment. Type $5 and approve. Snipbond sells $5 
 ## Links
 
 - Live app: https://snipbond.vercel.app
-- Code: https://github.com/SannyDermawan/snipbond
+- Code: https://github.com/SannyDermawan/Snipbond
 - Test market stock: https://snipbond.vercel.app/status
 
 ## Contract
@@ -53,6 +56,7 @@ https://stellar.expert/explorer/testnet/contract/CDVUJU335HMT2UHFTUMOBSUTTOOUW7S
 | UK government bond (GILTS), to Stellar | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/d402751ebf8e5521a86d2309eabf7ffeed2e5a14b458a701a7b2f32e00d1b258 |
 | Ondo dollar token (USDY, practice copy), to Stellar | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/67db127f04dd6fac93b3245f41b2d636105be50328a11a3852fa71d56fe4a438 |
 | All five, split evenly, to Stellar | 5.00 USDC | https://stellar.expert/explorer/testnet/tx/b9f8ad83d9c9466039cd379d4693abb8cd95c00c11852b0af799882fe009caf7 |
+| To a wallet nobody had opened | 8.6816104 XLM | https://stellar.expert/explorer/testnet/tx/800cf4635776f44235f26fed3225cd7f0efe7edbb8ce340631fdb768c322e604 |
 | Five bonds to Solana | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/7c5d904eeee9618bd326702be611098bbae168aaaa757903d47ba54171b4e25b |
 | Three bonds to Base | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/97614c6d93ebeae43b5ca91820741d34440e205a2a14d420cc5d2ca560e409df |
 | Three bonds to Arbitrum | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/c801126b6c7cedc0997125bbd1b569cc8ba62c5ff55a9d5df622cee84627766f |

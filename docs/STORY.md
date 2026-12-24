@@ -13,12 +13,18 @@ Small choices, and why we made them.
 - **The browser makes the key.** The server returns one prepared transaction that opens and fills the account. The browser checks every line in it, signs, and sends. The key never leaves the browser.
 - **The ledger is the counter.** Limits need a memory that all servers share. Each grant already is a Stellar transaction, so it carries a coded daily memo and the server counts those. No database, no stored addresses. A clone counts in memory.
 - **Small amounts of USTRY and CETES.** Few test tokens exist and faucets are limited, so a new account gets $0.30 and $0.04 of them and more of the rest. One request can take at most a twentieth of the stock.
-- **Add gives all five at once to an empty wallet**, so it needs one approval instead of five. Later, Add on Home suggests TESOURO, because it has plenty of stock.
+- **A new account starts empty.** Bonds that appear by themselves look like a mock-up. Pressing one button for them makes it clear where they come from.
+- **The free mix is one transaction**, so a connected wallet asks once and not five times.
 
 ## The app
 
-- **The chart leaves out GILTS.** We have no market history for it, and we do not draw lines we cannot source.
-- **Disconnecting a test account asks first.** Its key exists in one browser only, so the button says what will be lost.
+- **Paying is the middle of Home.** An early version had the price chart there, and it read like an app that tells you about bonds. The chart moved to Savings.
+- **One page to pay.** Who, how much and from which bonds are on the same page, so changing one does not mean going back.
+- **Our own number keys on phones.** The system keyboard covers half the page and looks different on every device. Ours leaves the amount in view.
+- **XLM when USDC cannot arrive.** We first kept the USDC and sent a link to collect it. People who only want to be paid should not have to do anything, so XLM is now the first offer and the link is the second.
+- **The app says which wallet is new and which only has USDC turned off.** They look the same to the sender but the reason is different, and one of them would be a wrong claim.
+- **The chart leaves out GILTS.** We have no market history for it, and we do not draw lines we cannot source. A year of old prices is stored in the repo, because they never change, and only newer days are asked for.
+- **Disconnecting never loses a test account.** It stays saved in the browser. Only Delete removes it, and that asks first.
 - **One wallet library.** Stellar Wallets Kit covers Varial and xBull. It also brings packages for wallets we do not load, which makes the install large and adds audit warnings in code that is never shipped. We kept it because it is the library the ecosystem uses.
 - **No network switch.** Testnet's passphrase is the only one in the code.
 
