@@ -221,7 +221,7 @@ export function startHero(): Hero & { phone(): Promise<void> } {
     if (!e) return;
     const [from, to, start] = [shown, isCut ? TOTAL - amount : TOTAL, performance.now()];
     const step = (at: number) => {
-      const x = jump || reduce ? 1 : Math.min(1, (at - start) / 450);
+      const x = jump || reduce ? 1 : Math.min(1, Math.max(0, (at - start) / 450));
       shown = Math.round(from + (to - from) * (1 - (1 - x) ** 3));
       e.textContent = `$${shown}`;
       if (x < 1) roll = requestAnimationFrame(step);

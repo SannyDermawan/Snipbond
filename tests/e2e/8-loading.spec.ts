@@ -126,7 +126,8 @@ for (const [name, wait, slower] of [
       const until = Date.now() + forMs;
       do {
         const s = await page.evaluate(shows);
-        expect(s, JSON.stringify(s)).toEqual({ bonds: 1, colours: s.pressed, pressed: s.pressed, pad: s.pressed, strip: s.pressed });
+        expect(+(await page.locator('#st .gp.ready:not(.out) [data-p=sv]').innerText()).slice(1)).toBeLessThanOrEqual(120);
+      expect(s, JSON.stringify(s)).toEqual({ bonds: 1, colours: s.pressed, pressed: s.pressed, pad: s.pressed, strip: s.pressed });
         looks++;
       } while (Date.now() < until);
       return (await page.evaluate(shows)).pressed;

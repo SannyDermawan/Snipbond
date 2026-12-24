@@ -1307,6 +1307,23 @@ footer {
     display: none;
   }
 }
+/* Tablets held upright have room for a larger picture. */
+@media (min-width: 600px) and (max-width: 860px) {
+  #hero .t1,
+  #hero .t2 {
+    font-size: 76px;
+  }
+  #st {
+    width: 860px;
+    height: 710px;
+    margin: -84px 0 -110px calc(50vw - 408px);
+  }
+  #pw {
+    width: 158px;
+    right: 4vw;
+    top: 292px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
