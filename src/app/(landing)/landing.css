@@ -1053,6 +1053,24 @@ footer {
   text-align: right;
   flex: none;
 }
+/* Tablets on their side: a smaller pad, so it stays off the text. */
+@media (min-width: 861px) and (max-width: 1180px) {
+  #st {
+    width: calc(var(--u) * 960);
+    height: calc(var(--u) * 793);
+    top: calc(var(--u) * 20);
+    margin-left: calc(var(--u) * -349);
+  }
+  .hp {
+    width: min(330px, 31vw);
+  }
+}
+/* Low windows: a smaller phone keeps clear of the words under it. */
+@media (min-width: 861px) and (max-height: 690px) {
+  #hero {
+    --pocket: calc(var(--u) * 166);
+  }
+}
 @media (max-width: 860px) {
   :root {
     --w: calc(100vw - 48px);

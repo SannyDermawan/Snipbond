@@ -207,6 +207,7 @@ for (const [width, height] of [
       expect(box.picker.top - box.menu.bottom).toBeGreaterThanOrEqual(36);
       expect(box.thumb.top).toBeGreaterThanOrEqual(box.picker.top - 2);
       expect(box.phone.top - box.picker.bottom).toBeGreaterThanOrEqual(10);
+      expect(box.end.top - box.phone.bottom).toBeGreaterThanOrEqual(8);
       expect(box.slider.top - box.text.bottom).toBeGreaterThanOrEqual(8);
     }
     await page.close();
