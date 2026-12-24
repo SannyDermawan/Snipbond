@@ -14,7 +14,9 @@
   initial-value: #030a24;
 }
 :root {
-  --w: min(1280px, 100vw - 80px);
+  --w: min(1280px, 100vw - max(80px, 9.4vw));
+  /* Air above the menu until the page is scrolled. The headline moves down by the same amount. */
+  --air: clamp(14px, 2.8svh, 28px);
   --ac: #d81f3f;
   --mu: #aeb4c0;
   --p: #101319;
@@ -106,10 +108,15 @@ nav.on {
   backdrop-filter: blur(14px);
 }
 nav .w {
+  transform: translateY(var(--air));
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
   height: 68px;
   display: flex;
   align-items: center;
   gap: 36px;
+}
+nav.on .w {
+  transform: none;
 }
 .logo {
   font: italic 900 23px Fraunces;
@@ -192,7 +199,7 @@ nav .bt {
 }
 #hero .t1 {
   left: 0;
-  top: calc(var(--u) * 92);
+  top: calc(var(--u) * 92 + var(--air));
 }
 #hero .t2 {
   right: 0;
@@ -203,7 +210,7 @@ nav .bt {
   position: absolute;
   z-index: 4;
   left: 0;
-  top: calc(var(--u) * 384);
+  top: calc(var(--u) * 384 + var(--air));
   width: 330px;
 }
 .hp p {
@@ -1026,6 +1033,7 @@ footer {
 @media (max-width: 860px) {
   :root {
     --w: calc(100vw - 48px);
+    --air: 10px;
   }
   html {
     scroll-padding-top: 30px;
@@ -1046,7 +1054,7 @@ footer {
   #hero {
     --u: 0.62px;
     height: auto;
-    padding: 88px 0 26px;
+    padding: 98px 0 26px;
   }
   .hs {
     position: relative;
