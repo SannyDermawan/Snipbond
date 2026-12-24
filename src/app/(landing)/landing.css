@@ -911,6 +911,9 @@ img[data-i] {
   display: block;
   background: radial-gradient(ellipse at 50% 20%, var(--a), var(--b) 55%, var(--d) 130%);
 }
+.ap img {
+  height: auto;
+}
 .ap img:first-child {
   position: absolute;
   left: 44px;

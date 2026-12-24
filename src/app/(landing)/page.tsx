@@ -526,10 +526,10 @@ export default function Landing() {
               <h3>Resources</h3>
               <a href="#proof">Test payments</a>
               <a href="#faq">FAQ</a>
-              <a href="https://github.com/SannyDermawan/snipbond#readme" target="_blank" rel="noopener">
+              <a href="https://github.com/SannyDermawan/Snipbond#readme" target="_blank" rel="noopener">
                 Documentation
               </a>
-              <a href="https://github.com/SannyDermawan/snipbond" target="_blank" rel="noopener">
+              <a href="https://github.com/SannyDermawan/Snipbond" target="_blank" rel="noopener">
                 GitHub
               </a>
             </div>
