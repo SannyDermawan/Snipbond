@@ -1,22 +1,33 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { type Code, type Market, PUBLIC_MARKET } from "../lib/assets";
+import { type Code, type Market, PUBLIC_MARKET, type Source } from "../lib/assets";
 import { type Candles, getCandles } from "../lib/candles";
 import { type Entry, getHistory } from "../lib/history";
+import { type Held, heldFor } from "../lib/held";
+import { type Balances, getBalances } from "../lib/horizon";
 import { getQuotes, type Holding, holdingsOf, type Quotes } from "../lib/quotes";
-import { type Balances, getBalances } from "../lib/stellar";
 import { loadMarket, type Session } from "../wallet/session";
 import { type Contact, type Pending, type Settings, store } from "../wallet/store";
 
-export type Data = { market: Market; balances: Balances; quotes: Quotes; holdings: Holding[]; history: Entry[] };
+export type Data = {
+  market: Market;
+  balances: Balances;
+  quotes: Quotes;
+  holdings: Holding[];
+  history: Entry[];
+  /** USDC other people sent that this wallet still has to collect. */
+  waiting: Held[];
+};
 /** What the Pay form starts with when another screen sends you there. */
-export type Prefill = { to: string; network: string; name: string; from: Code[] };
+export type Prefill = { to: string; network: string; from: Source[] };
+export type Toast = { text: string; undo?: () => void };
 export type Modal =
   | { kind: "add"; code: Code | "ALL" }
   | { kind: "entry"; entry: Entry }
   | { kind: "contact"; address?: string; network?: string }
   | { kind: "continue"; pending: Pending }
-  | { kind: "disconnect" }
+  | { kind: "backup" }
+  | { kind: "delete" }
   | null;
 
 export function useAppState() {
@@ -28,9 +39,10 @@ export function useAppState() {
   const [settings, setSettingsState] = useState<Settings>({ keep: 0, slip: 0.5, from: "ALL" });
   const [pending, setPending] = useState<Pending[]>([]);
   const [modal, setModal] = useState<Modal>(null);
-  const [toast, setToast] = useState("");
+  const [toast, setToastState] = useState<Toast | null>(null);
   const [prefill, setPrefill] = useState<Prefill | null>(null);
   const turn = useRef(0);
+  const asked = useRef(false);
 
   const address = session?.address;
   /** Reads everything about the account from the network. The newest call wins. */
@@ -39,12 +51,13 @@ export function useAppState() {
     const mine = ++turn.current;
     try {
       const { market } = await loadMarket(PUBLIC_MARKET);
-      const [balances, quotes, history] = await Promise.all([
+      const [balances, quotes, history, waiting] = await Promise.all([
         getBalances(address),
         getQuotes(market),
         getHistory(address, market),
+        heldFor(address),
       ]);
-      const next = { market, balances, quotes, history, holdings: holdingsOf(market, quotes, balances) };
+      const next = { market, balances, quotes, history, waiting, holdings: holdingsOf(market, quotes, balances) };
       if (mine === turn.current) {
         setData(next);
         setOffline(false);
@@ -58,10 +71,11 @@ export function useAppState() {
   }, [address]);
 
   useEffect(() => {
-    setSessionState(store.session());
+    const saved = store.session();
+    if (saved?.kind === "test") store.saveAccount(saved);
+    setSessionState(saved);
     setContactsState(store.contacts());
     setSettingsState(store.settings());
-    void getCandles().then(setCandles);
   }, []);
   useEffect(() => {
     if (!address) return;
@@ -76,7 +90,7 @@ export function useAppState() {
   }, [address, refresh]);
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(""), 2200);
+    const t = setTimeout(() => setToastState(null), toast.undo ? 6000 : 2400);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -93,12 +107,21 @@ export function useAppState() {
     prefill,
     refresh,
     setModal,
-    setToast,
     setPrefill,
+    setToast: (text: string, undo?: () => void) => setToastState(text ? { text, undo } : null),
+    /** Price history is only fetched for people who open a bond. */
+    loadCandles() {
+      if (asked.current) return;
+      asked.current = true;
+      void getCandles().then(setCandles);
+    },
     setSession(s: Session | null) {
       turn.current++;
       setData(null);
+      setModal(null);
+      setPrefill(null);
       store.setSession(s);
+      if (s?.kind === "test") store.saveAccount(s);
       setSessionState(s);
     },
     setContacts(c: Contact[]) {
@@ -118,3 +141,5 @@ export const AppContext = createContext<AppState | null>(null);
 export const useApp = () => useContext(AppContext)!;
 /** For screens that only show once the account has loaded. */
 export const useData = () => useApp().data!;
+/** Everything the account can pay with, in cents. */
+export const totalOf = (holdings: Holding[]) => holdings.reduce((t, h) => t + h.cents, 0);

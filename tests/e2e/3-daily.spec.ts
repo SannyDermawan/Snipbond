@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
-import { confirm, done, fill, giveBack, log, openAccount, PAYEE, picture, review } from "./helpers";
+import { confirm, done, fill, giveBack, log, me, openAccount, PAYEE, picture, review } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 let page: Page;
@@ -12,85 +12,118 @@ test.afterAll(() => page.close());
 
 test("saves a contact and pays them again in two clicks", async () => {
   await fill(page, PAYEE, "1", ["TESOURO", "USDY"]);
-  await expect(page.getByText("$1.00 from 2 bonds")).toBeVisible();
   await confirm(page);
   await page.getByRole("button", { name: "Save contact" }).click();
   await page.getByRole("button", { name: "Save contact" }).click();
-  await expect(page.getByText("Add a name.")).toBeVisible();
+  await expect(page.getByText("Type a name you will recognise.")).toBeVisible();
   await page.getByLabel("Name").fill("Sam");
   await page.getByRole("button", { name: "Save contact" }).click();
   await expect(page.getByText("Sam saved")).toBeVisible();
   await picture(page, "app-contacts");
 
+  // Removing someone by mistake can be undone.
+  await page.getByRole("button", { name: "Remove Sam" }).click();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("button", { name: "Pay Sam" })).toBeVisible();
+
   await page.getByRole("link", { name: "Home" }).click();
   await page.getByRole("button", { name: "Sam Stellar" }).click(); // click one
-  await expect(page.getByLabel("To", { exact: true })).toHaveValue(PAYEE);
-  await page.locator("#am").fill("1");
+  await expect(page.getByLabel("Who gets it?")).toHaveValue(PAYEE);
+  await page.getByLabel("How much do they get?").fill("1");
   await review(page); // click two
   await expect(page.getByRole("dialog")).toContainText("to Sam on Stellar");
   await page.getByRole("button", { name: "Close" }).click();
 });
 
-test("adds free test bonds", async () => {
+test("adds more of one bond, and shows its real price history", async () => {
   await page.goto("/app#savings");
+  await page.getByText("Brazilian government bonds").click();
+  await expect(page.getByRole("img", { name: "Price over 90 days" })).toBeVisible();
   await picture(page, "app-savings");
-  await page.goto("/app#home");
-  await page.getByRole("button", { name: "Add", exact: true }).click();
-  await page.locator("#aa").fill("999999");
-  await page.getByRole("button", { name: "Add test bonds" }).click();
-  await expect(page.getByText(/Enter between/)).toBeVisible();
-  await page.locator("#aa").fill("3");
+  await page.getByRole("button", { name: "Add more" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Worth how much?").fill("999999");
+  await dialog.getByRole("button", { name: "Add test bonds" }).click();
+  await expect(dialog.getByText(/You can add between/)).toBeVisible();
+  await dialog.getByRole("button", { name: /^Use \$/ }).click();
+  await dialog.getByLabel("Worth how much?").fill("3");
   await picture(page, "app-add");
-  await page.getByRole("button", { name: "Add test bonds" }).click();
-  await expect(page.getByRole("dialog").getByRole("heading")).toHaveText("Added");
-  const link = await page.getByRole("link", { name: "View on Stellar" }).getAttribute("href");
-  log("add", { link });
-  await done(page);
+  await dialog.getByRole("button", { name: "Add test bonds" }).click();
+  await expect(dialog.getByRole("heading")).toHaveText("Your test bonds are here");
+  log("add", { link: await dialog.getByRole("link", { name: "View on Stellar" }).getAttribute("href") });
+  await dialog.getByRole("button", { name: "Not now" }).click();
 });
 
-test("the optional minimum blocks a payment before anything is signed", async () => {
+test("savings you want to keep block a payment before anything is signed", async () => {
   await page.goto("/app#settings");
   await picture(page, "app-settings");
-  await page.getByLabel("Always keep (optional)").fill("70");
-  await page.getByLabel("Always keep (optional)").blur();
+  const keep = page.getByLabel("Savings you never want to spend");
+  await keep.fill("lots");
+  await keep.blur();
+  await expect(page.getByText("Type an amount from 0 to 1,000,000.")).toBeVisible();
+  await keep.fill("70");
+  await keep.blur();
   await expect(page.getByText("Saved")).toBeVisible();
-  await page.getByLabel("Price limit (%)").fill("9");
-  await page.getByLabel("Price limit (%)").blur();
-  await expect(page.getByText("Use a number from 0.1 to 5")).toBeVisible();
-  await expect(page.getByLabel("Price limit (%)")).toHaveValue("0.5");
   await fill(page, PAYEE, "15");
-  await expect(page.getByText("This would go below the $70.00 you always keep.")).toBeVisible();
+  await expect(page.getByText("You asked us to always keep $70.00.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Review payment" })).toBeDisabled();
   await picture(page, "error-minimum");
-  await page.goto("/app#settings");
-  await page.getByLabel("Always keep (optional)").fill("0");
-  await page.getByLabel("Always keep (optional)").blur();
+  await page.getByRole("button", { name: "Change that" }).click();
+  await keep.fill("");
+  await keep.blur();
+  await expect(page.getByText("Leave it empty and you can spend everything.")).toBeVisible();
 });
 
-test("filters Activity and exports it", async () => {
+test("finds things in Activity and exports it", async () => {
   await page.goto("/app#activity");
+  const rows = page.locator("[data-days] > li");
   await page.getByLabel("Search activity").fill("nobody");
-  await expect(page.getByText("No matching activity.")).toBeVisible();
+  await expect(page.getByText("Nothing matches")).toBeVisible();
+  await page.getByRole("button", { name: "Show everything" }).click();
   await page.getByLabel("Search activity").fill("sam");
-  await expect(page.getByRole("row")).toHaveCount(2);
+  await expect(rows).toHaveCount(1);
   await page.getByLabel("Search activity").fill("");
   const [file] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: "Export CSV" }).click(),
+    page.getByRole("button", { name: "Download as CSV" }).click(),
   ]);
   const csv = readFileSync(await file.path(), "utf8").split("\n");
-  expect(csv[0]).toBe("Name,Date,Type,USD,Asset,Sold,Network,Address,Transaction");
+  expect(csv[0]).toBe("Name,Date,Type,USD,Delivered,Asset,Sold,Network,Address,Transaction");
   expect(csv).toHaveLength(4);
-  expect(csv.find((l) => l.startsWith('"Sam"'))).toMatch(/"1.00","(TESOURO \+ USDY|USDY \+ TESOURO)"/);
+  expect(csv.find((l) => l.startsWith('"Sam"'))).toMatch(/"1.00","1.00 USDC","(TESOURO \+ USDY|USDY \+ TESOURO)"/);
 });
 
-test("reloading keeps the account, disconnecting removes it", async () => {
+test("the account menu switches and disconnects without losing the account", async () => {
   await giveBack(page);
+  const address = await me(page);
   await page.reload();
-  await expect(page.getByText("Total savings")).toBeVisible();
-  await page.goto("/app#settings");
+  const menu = page.getByRole("button", { name: "Your account" });
+  await menu.click();
+  await expect(page.getByText(address)).toBeVisible();
+  await expect(page.locator("#account").getByRole("link", { name: "View on Stellar" })).toHaveAttribute(
+    "href",
+    new RegExp(address),
+  );
+  await picture(page, "app-menu");
+  await page.getByRole("button", { name: "Switch wallet" }).click();
+  await expect(page.getByRole("button", { name: /Continue with your test account/ })).toBeVisible();
+  await picture(page, "app-switch");
+  await page.getByRole("button", { name: /Continue with your test account/ }).click();
+  await expect(page.locator("[data-total]")).toBeVisible();
+  await menu.click();
   await page.getByRole("button", { name: "Disconnect" }).click();
-  await page.getByRole("button", { name: "Delete test account" }).click();
-  await expect(page.getByText("Connect to start paying")).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem("snipbond.session"))).toBeNull();
+  await expect(page.getByText("Disconnected")).toBeVisible();
+  await page.getByRole("button", { name: /Continue with your test account/ }).click();
+
+  await page.goto("/app#settings");
+  await page.getByRole("button", { name: "Save a backup" }).click();
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download backup" }).click(),
+  ]);
+  expect(readFileSync(await file.path(), "utf8")).toContain(address);
+  await page.getByRole("button", { name: "Delete account" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete account" }).click();
+  await expect(page.getByRole("button", { name: "Create a test account" })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("snipbond.accounts"))).toBe("[]");
 });

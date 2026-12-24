@@ -1,137 +1,98 @@
-import {
-  Address,
-  Contract,
-  nativeToScVal,
-  Operation,
-  type Transaction,
-  TransactionBuilder,
-  xdr,
-} from "@stellar/stellar-sdk";
-import { bridgeRecipient } from "./address";
-import { assetOf, type Code, CONTRACT_ID, type Market, routeOf, USDC } from "./assets";
-import { bondsFor, centsToUnits, fromUnits, split, toUnits, withLimit } from "./money";
-import { REMOTE, type Remote } from "./networks";
+import { keyOf, type Source, USDC } from "./assets";
+import { failureOf, getBalances } from "./horizon";
+import { bondsFor, centsToUnits, ONE, type Rate, split, toUnits, withLimit } from "./money";
 import type { Holding } from "./quotes";
-import { buildTx, failureOf, FEE, getBalances, keyOf, PASSPHRASE, soroban, submit } from "./stellar";
 
 /** What one bond contributes: dollars it pays, bonds sold at the quote, and the most it may sell. */
-export type Part = { code: Code; cents: number; sell: bigint; max: bigint };
+export type Part = { code: Source; cents: number; sell: bigint; max: bigint };
 
-/** Works out which bonds to sell for `cents`. An empty `chosen` means all of them. Null means not enough. */
-export function planSale(holdings: Holding[], cents: number, chosen: Code[], limit: number): Part[] | null {
-  const usable = holdings.filter((h) => h.rate && (!chosen.length || chosen.includes(h.code)));
+/** An empty choice means every bond. Dollars in the wallet are used when picked, or when there is nothing else. */
+export function usable(holdings: Holding[], chosen: Source[]): Holding[] {
+  if (chosen.length) return holdings.filter((h) => chosen.includes(h.code));
+  const bonds = holdings.filter((h) => h.code !== "USDC");
+  return bonds.some((h) => h.cents) ? bonds : holdings;
+}
+/** Works out what to sell for `cents`. Null means not enough. */
+export function planSale(holdings: Holding[], cents: number, chosen: Source[], limit: number): Part[] | null {
+  const from = usable(holdings, chosen).filter((h) => h.rate);
   const slices = split(
     cents,
-    usable.map((h) => ({ code: h.code, cap: h.cents })),
+    from.map((h) => ({ code: h.code, cap: h.cents })),
   );
   return (
     slices?.map(({ code, cents: c }) => {
-      const sell = bondsFor(centsToUnits(c), usable.find((h) => h.code === code)!.rate!);
-      return { code, cents: c, sell, max: withLimit(sell, limit) };
+      const sell = bondsFor(centsToUnits(c), from.find((h) => h.code === code)!.rate!);
+      return { code, cents: c, sell, max: code === "USDC" ? sell : withLimit(sell, limit) };
     }) ?? null
   );
 }
 
-/** One operation per bond. Together in one transaction, so either all of them happen or none. */
-export const saleOps = (m: Market, parts: Part[], destination: string) =>
-  parts.map((p) =>
-    Operation.pathPaymentStrictReceive({
-      sendAsset: assetOf(m, p.code),
-      sendMax: fromUnits(p.max),
-      destination,
-      destAsset: USDC,
-      destAmount: fromUnits(centsToUnits(p.cents)),
-      path: [routeOf(m)],
-    }),
-  );
+/** XLM that `cents` buys at the market's price, rounded down so the sale always covers it. */
+export const xlmFor = (cents: number, xlm: Rate) => (centsToUnits(cents) * xlm.n) / xlm.d;
+/** Stellar will not open an account that holds less than this. */
+export const OPENING_XLM = ONE;
+/** The smallest payment, in cents, that can open an account when it is split into `parts`. */
+export const openingCents = (xlm: Rate) => Math.ceil(Number((OPENING_XLM * xlm.d * 1000n) / xlm.n) / 1e8) + 1;
 
-export const buildSale = (m: Market, from: string, parts: Part[], destination: string) =>
-  buildTx(from, saleOps(m, parts, destination));
-
-export type RecipientProblem = "missing" | "no-usdc" | "full";
-/** Checks that a Stellar address can take the payment, before anyone is asked to sign. */
-export async function recipientProblem(address: string, cents: number): Promise<RecipientProblem | null> {
-  if (address === USDC.getIssuer()) return null;
+export type Recipient = {
+  /** What this address can hold right now. Everyone can hold XLM, so nobody has to do anything first. */
+  gets: "USDC" | "XLM";
+  /** The address has never been used, so the payment opens it. */
+  opens: boolean;
+  needsMemo: boolean;
+};
+export async function lookUp(address: string, cents: number): Promise<Recipient> {
+  if (address === USDC.issuer) return { gets: "USDC", opens: false, needsMemo: false };
   const b = await getBalances(address);
-  if (!b.exists) return "missing";
   const k = keyOf(USDC);
-  if (!(k in b.tokens)) return "no-usdc";
-  return toUnits(b.limits[k]) - toUnits(b.tokens[k]) < centsToUnits(cents) ? "full" : null;
+  const room = k in b.tokens && toUnits(b.limits[k]) - toUnits(b.tokens[k]) >= centsToUnits(cents);
+  return { gets: room ? "USDC" : "XLM", opens: !b.exists, needsMemo: !!b.needsMemo };
 }
 
-/** The contract call that hands USDC to Circle. `cents` is what arrives, `fee` goes on top. */
-export async function buildSend(
-  from: string,
-  to: string,
-  network: Remote,
-  cents: number,
-  fee: number,
-): Promise<Transaction> {
-  const { recipient, owner } = bridgeRecipient(to);
-  const i128 = (n: bigint) => nativeToScVal(n, { type: "i128" });
-  const call = new Contract(CONTRACT_ID).call(
-    "send",
-    new Address(from).toScVal(),
-    i128(centsToUnits(cents + fee)),
-    i128(centsToUnits(fee)),
-    nativeToScVal(REMOTE[network].domain, { type: "u32" }),
-    xdr.ScVal.scvBytes(recipient),
-    owner ? xdr.ScVal.scvBytes(owner) : xdr.ScVal.scvVoid(),
-  );
-  const draft = new TransactionBuilder(await soroban.getAccount(from), { fee: FEE, networkPassphrase: PASSPHRASE })
-    .addOperation(call)
-    .setTimeout(120)
-    .build();
-  return soroban.prepareTransaction(draft);
-}
-
-export { submit };
-
-export type Problem = { title: string; text: string; /** The bond that caused it, if one did. */ code?: Code };
+export type Problem = { title: string; text: string; /** The bond that caused it, if one did. */ code?: Source };
 /** Turns a network answer into words. `parts` is used to name the bond that stopped the payment. */
-export function explain(e: unknown, parts: Part[] = []): Problem {
+export function explain(e: unknown, parts: Part[] = [], nameOf: (c: Source) => string = (c) => c): Problem {
   const { tx, ops } = failureOf(e);
   const i = ops.findIndex((o) => o !== "op_success");
   const code = parts[i]?.code;
+  const bond = code && nameOf(code);
   switch (ops[i]) {
     case "op_over_source_max":
       return {
         code,
         title: "The price moved",
-        text: `${code ?? "A bond"} went past your price limit, so nothing was sold. You still have all your bonds.`,
+        text: `${bond ?? "One of your bonds"} went past your price limit while you were paying, so we cancelled everything. You still have all your bonds.`,
       };
     case "op_too_few_offers":
       return {
         code,
         title: "No buyers right now",
-        text: `Nobody is buying ${code ?? "this bond"} on the test market at the moment. Nothing was sold.`,
+        text: `Nobody is buying ${bond ?? "this bond"} at the moment. Nothing was sold.`,
       };
     case "op_underfunded":
       return {
         code,
         title: "Not enough bonds",
-        text: `You do not have enough ${code ?? "bonds"} for this. Nothing was sold.`,
+        text: `You do not have enough ${bond ?? "bonds"} for this. Nothing was sold.`,
       };
+    case "op_low_reserve":
+      return {
+        title: "This amount is too small",
+        text: "Stellar needs at least 1 XLM to open a new account. Send a little more. Nothing was sold.",
+      };
+    case "op_already_exists":
     case "op_no_destination":
-      return {
-        title: "This account is not open",
-        text: "The address is valid, but nobody has opened it on Stellar testnet yet. Nothing was sold.",
-      };
     case "op_no_trust":
-      return {
-        title: "They cannot receive USDC yet",
-        text: "Ask them to add USDC in their Stellar wallet, then try again. Nothing was sold.",
-      };
     case "op_line_full":
       return {
-        title: "They cannot receive this much",
-        text: "Their wallet has a limit on USDC. Try a smaller amount. Nothing was sold.",
+        title: "Their wallet just changed",
+        text: "Something changed in their wallet while you were paying. Nothing was sold. Review the payment and try again.",
       };
   }
   if (tx === "tx_bad_auth" || tx === "tx_bad_auth_extra")
     return {
       title: "Wrong network",
-      text: "Your wallet signed for another network. Switch it to testnet and try again.",
+      text: "Your wallet approved this for another network. Switch it to testnet and try again.",
     };
   if (tx === "tx_bad_seq")
     return { title: "Please try again", text: "Another payment from this wallet went first. Nothing was sold." };
@@ -141,7 +102,10 @@ export function explain(e: unknown, parts: Part[] = []): Problem {
       text: "The approval expired. Nothing was sold. Review the payment and try again.",
     };
   if (tx === "tx_insufficient_balance" || tx === "tx_insufficient_fee")
-    return { title: "Not enough test XLM", text: "Your account needs a little test XLM for the network fee." };
+    return {
+      title: "Not enough test XLM",
+      text: "Stellar charges a tiny fee in XLM, and your wallet has run out of it. Nothing was sold.",
+    };
   const message = e instanceof Error ? e.message : String((e as { message?: unknown })?.message ?? "");
   if (/reject|declin|denied|cancel|closed/i.test(message))
     return { title: "You did not approve it", text: "Nothing was sold. You can try again whenever you like." };

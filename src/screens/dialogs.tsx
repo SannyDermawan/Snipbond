@@ -1,80 +1,121 @@
 "use client";
-import { type FormEvent, useState } from "react";
-import { type Code, PUBLIC_MARKET } from "@/lib/assets";
+import { type FormEvent, type ReactNode, useState } from "react";
+import { type Code, CODES, PUBLIC_MARKET, PUBLIC_SITE } from "@/lib/assets";
 import type { Entry } from "@/lib/history";
+import { explorerTx, isNotFound } from "@/lib/horizon";
 import { parseCents } from "@/lib/money";
 import { REMOTE, type Remote } from "@/lib/networks";
-import { maxAdd } from "@/lib/quotes";
-import { explorerTx, isNotFound } from "@/lib/stellar";
-import { type AddStep, addTestBonds, WALLET_NAME } from "@/wallet/session";
-import { isIn, nameOf, recipientOf, useArrival, valueOf } from "./activity";
+import { maxAdd, starterSet } from "@/lib/quotes";
+import { type AddStep, addTestBonds, sign, signing, WALLET_NAME } from "@/wallet/session";
+import { delivered, isIn, nameOf, recipientOf, useArrival, valueOf } from "./activity";
 import { useApp, useData } from "./app-state";
-import { cents, qty, usd, when } from "./format";
+import { BOND_TEXT, cents, codeText, nameOfBond, qty, usd, when } from "./format";
 import { sentence } from "./gate";
-import { Dialog, Out, Rows } from "./parts";
+import { ChainLinks, Dialog, Flag, Help, Out, type RowList, Rows, useClose } from "./parts";
 
-export function AddDialog({ code }: { code: Code | "ALL" }) {
-  const { session, setModal, setToast, refresh } = useApp();
-  const { quotes } = useData();
+export function AddDialog({ first }: { first: Code | "ALL" }) {
+  const { session, setModal, refresh, go } = useApp();
+  const { quotes, market } = useData();
   const own = session!.kind !== "test";
   const wallet = WALLET_NAME[session!.kind];
-  const target = own ? wallet + " wallet" : "test account";
+  const [code, setCode] = useState(first);
   const all = code === "ALL";
-  const max = all ? 0 : maxAdd(quotes)[code];
-  const [text, setText] = useState((Math.min(max, 10_000) / 100).toString());
+  const limits = maxAdd(quotes);
+  const set = starterSet(market, quotes);
+  const worth = Object.values(set).reduce((t, c) => t + c, 0);
+  const max = all ? 0 : limits[code];
+  const suggest = (c: Code | "ALL") => (c === "ALL" ? "" : (Math.min(limits[c], 2000) / 100).toFixed(2));
+  const [text, setText] = useState(() => suggest(first));
   const [step, setStep] = useState<AddStep | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<ReactNode>("");
   const [proof, setProof] = useState("");
-  const empty = !all && max < 1;
+  const empty = all ? !worth : max < 1;
 
-  const add = async (e: FormEvent) => {
-    e.preventDefault();
+  const pick = (c: Code | "ALL") => {
+    setCode(c);
+    setText(suggest(c));
+    setError("");
+  };
+  const add = async (e?: FormEvent) => {
+    e?.preventDefault();
     const amount = parseCents(text.replace(",", ".").trim());
-    if (!all && (amount < 1 || amount > max)) return setError("Enter between $0.01 and " + cents(max) + ".");
+    if (!all && (amount < 1 || amount > max))
+      return setError(
+        <Help
+          text={`You can add between $0.01 and ${cents(max)} right now.`}
+          action={`Use ${cents(max)}`}
+          act={() => {
+            setText((max / 100).toFixed(2));
+            setError("");
+          }}
+        />,
+      );
     setError("");
     try {
       setStep("send");
       const { hash } = await addTestBonds(session!, PUBLIC_MARKET, code, amount, setStep);
       await refresh();
       setProof(hash);
-      setToast((all ? "Test bonds" : cents(amount) + " of " + code) + " added to your " + target);
     } catch (x) {
-      setError(isNotFound(x) ? "Your account is not open on testnet yet. Please try again." : sentence(x));
+      setError(
+        <Help
+          text={isNotFound(x) ? "Your account is not open on testnet yet." : sentence(x)}
+          action="Try again"
+          act={() => void add()}
+        />,
+      );
     }
     setStep(null);
   };
-  const title = all ? "Add test bonds" : "Add " + code;
   if (proof)
     return (
-      <Dialog title="Added" onClose={() => setModal(null)} key="done">
-        <p className="mu why">
-          {all ? "Five kinds of test bonds are" : "Your test bonds are"} in your {target} now.
-        </p>
-        <Rows
-          rows={[
-            [
-              "Transaction",
-              <Out key="t" href={explorerTx(proof)}>
-                View on Stellar
-              </Out>,
-            ],
-          ]}
-        />
-        <button className="btn a l" style={{ marginTop: 16 }} onClick={() => setModal(null)}>
-          Done
-        </button>
+      <Dialog title="Your test bonds are here" onClose={() => setModal(null)} step="done">
+        <p className="lead">You can pay someone now. When you do, only what you spend is sold.</p>
+        <Out className="btn l" href={explorerTx(proof)}>
+          View on Stellar
+        </Out>
+        <div className="stack">
+          <button
+            className="btn a l"
+            onClick={() => {
+              setModal(null);
+              go("pay");
+            }}
+          >
+            Pay someone
+          </button>
+          <Later />
+        </div>
       </Dialog>
     );
   return (
-    <Dialog title={title} onClose={() => setModal(null)} lock={!!step} key="add">
+    <Dialog title="Get free test bonds" onClose={() => setModal(null)} lock={!!step} step="add">
       <form onSubmit={add}>
-        <p className="mu why">
-          You need bonds before you can try a payment. These are free test bonds, so there is nothing to buy.
+        <p className="lead">
+          These are practice tokens on testnet, with no value. On the real network you would bring your own bonds.
         </p>
+        <div className="field">
+          <label htmlFor="which">Which ones?</label>
+          <select
+            className="in"
+            id="which"
+            value={code}
+            disabled={!!step}
+            onChange={(e) => pick(e.target.value as Code | "ALL")}
+          >
+            <option value="ALL">A mix of all five, about {cents(worth)}</option>
+            {CODES.map((c) => (
+              <option key={c} value={c}>
+                {nameOfBond(c)}
+              </option>
+            ))}
+          </select>
+        </div>
         {!all && (
-          <div className="fd">
-            <label htmlFor="aa">Amount in dollars</label>
-            <div className={error ? "amt bad" : "amt"}>
+          <div className="field">
+            <label htmlFor="aa">Worth how much?</label>
+            <div className="in money">
+              <span>$</span>
               <input
                 id="aa"
                 inputMode="decimal"
@@ -86,136 +127,159 @@ export function AddDialog({ code }: { code: Code | "ALL" }) {
                   setError("");
                 }}
               />
-              <b>USD</b>
-            </div>
-            <div className={error || empty ? "hint e" : "hint"} role="status">
-              {empty
-                ? code + " is out of stock right now. Bonds come back as people pay with them."
-                : error || "Up to " + cents(max) + " right now. Test bonds have no real value."}
             </div>
           </div>
         )}
-        {all && error && (
-          <p className="hint e" role="alert">
-            {error}
-          </p>
-        )}
-        <dl className="wh">
-          <div>
-            <dt>Goes to</dt>
-            <dd>Your {target}</dd>
-          </div>
-          <div>
-            <dt>Network</dt>
-            <dd>Stellar testnet</dd>
-          </div>
-        </dl>
+        <div className={error || empty ? "say bad" : "say"} role="status">
+          {empty ? (
+            <Help
+              text={all ? "Our test market is out of bonds." : `${nameOfBond(code)} are out of stock. They come back as people pay with them.`}
+              action={all ? undefined : "Get the mix instead"}
+              act={() => pick("ALL")}
+            />
+          ) : (
+            error || (own ? `${wallet} will ask you to approve, so it can hold ${all ? "these bonds" : "this bond"}.` : "")
+          )}
+        </div>
         <button className="btn a l" disabled={!!step || empty}>
           {!step
             ? "Add test bonds"
             : step === "activate"
               ? "Opening your account…"
               : step === "approve" && own
-                ? "Waiting for " + wallet + "…"
+                ? `Waiting for ${wallet}…`
                 : "Adding…"}
         </button>
-        <p className="mu ft2">
-          {own
-            ? wallet + " will ask you to approve, so your wallet can receive " + (all ? "these bonds." : "this bond.")
-            : "They arrive in this account. No approval needed."}
-        </p>
       </form>
     </Dialog>
   );
 }
+const Later = () => (
+  <button className="btn l" onClick={useClose()}>
+    Not now
+  </button>
+);
 
 export function EntryDialog({ entry }: { entry: Entry }) {
-  const { contacts, setModal, setPrefill, go } = useApp();
-  const { holdings } = useData();
+  const { contacts, session, setModal, setPrefill, setToast, refresh, go } = useApp();
+  const { holdings, market, quotes } = useData();
   const arrival = useArrival(entry);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const { kind, network, sold, hash, saleHash } = entry;
   const to = recipientOf(entry);
   const remote = network === "Stellar" ? null : (network as Remote);
+  const value = usd(valueOf(entry, holdings, quotes));
+  const site = location.hostname === "localhost" && market.mode === "public" ? PUBLIC_SITE : location.origin;
+  const copy = (path: string, said: string) =>
+    navigator.clipboard.writeText(site + path).then(
+      () => setToast(said),
+      () => setToast("Your browser blocked copying"),
+    );
+  const takeBack = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const { buildTakeBack, submit } = await signing();
+      await submit(await sign(session!, await buildTakeBack(session!.address, arrival.id!)));
+      await refresh();
+      setModal(null);
+      setToast(value + " is back in your wallet as USDC");
+    } catch (e) {
+      setError(sentence(e));
+    }
+    setBusy(false);
+  };
+  const rows: RowList = [
+    ["Status", arrival.text],
+    ...(delivered(entry) && kind !== "unsent"
+      ? ([[kind === "pay" ? "They got" : "You got", delivered(entry) + (entry.xlm ? `, about ${value} today` : "")]] as RowList)
+      : []),
+    ["Network", remote ? REMOTE[remote].label : "Stellar testnet"],
+  ];
+  if (arrival.waiting) rows[1][0] = "Waiting for them";
   return (
     <Dialog
-      title={kind === "add" ? "Added" : kind === "receive" ? "Received" : "Payment"}
+      title={kind === "add" ? "Test bonds added" : kind === "receive" ? "You received" : kind === "back" ? "Taken back" : "Payment"}
       onClose={() => setModal(null)}
     >
-      <div className="big num">{(isIn(entry) ? "+" : "-") + usd(valueOf(entry, holdings))}</div>
-      <p className="mu" style={{ margin: "4px 0 14px" }}>
+      <div className="big">{(isIn(entry) ? "+" : "-") + value}</div>
+      <p className="lead">
         {nameOf(entry, contacts)}, {when(entry.at)}
-        {kind === "pay" && <span className="mono full">{to}</span>}
+        {kind === "pay" && <span className="addr">{to}</span>}
       </p>
-      <Rows
-        rows={[
-          ["Status", arrival.text],
-          ...(sold.length
-            ? ([
-                [
-                  isIn(entry) ? "Bonds" : "Sold",
-                  sold.map((s) => (
-                    <span key={s.code} style={{ display: "block" }}>
-                      {qty(Number(s.amount))} {s.code}
-                    </span>
-                  )),
-                ],
-              ] as [string, React.ReactNode][])
-            : []),
-          ["Network", remote ? REMOTE[remote].label : "Stellar"],
-          ...(saleHash
-            ? ([
-                [
-                  "Sale",
-                  <Out key="s" href={explorerTx(saleHash)}>
-                    View on Stellar
-                  </Out>,
-                ],
-              ] as [string, React.ReactNode][])
-            : []),
-          [
-            "Transaction",
-            kind === "pay" ? (
-              <a key="r" className="lk" href={"/r/" + hash} target="_blank">
-                View receipt
-              </a>
-            ) : (
-              <Out key="r" href={explorerTx(hash)}>
-                View on Stellar
-              </Out>
-            ),
-          ],
-          ...(remote && arrival.tx
-            ? ([
-                [
-                  "Arrival",
-                  <Out key="a" href={REMOTE[remote].tx(arrival.tx)}>
-                    View on {remote}
-                  </Out>,
-                ],
-              ] as [string, React.ReactNode][])
-            : []),
-        ]}
-      />
-      {kind === "unsent" && (
-        <p className="mu ft2">
-          The bonds are sold and the dollars are in your wallet as USDC. Home shows Continue sending in the browser that
-          started it.
+      <Rows rows={rows} />
+      <ChainLinks hash={hash} remote={remote} arrival={arrival.tx} />
+      {sold.length > 0 && (
+        <>
+          <h3>{isIn(entry) ? "What came in" : "Sold from your savings"}</h3>
+          <ul className="list">
+            {sold.map((s) => (
+              <li key={s.code}>
+                <Flag code={s.code} />
+                <span className="who">
+                  <b>{BOND_TEXT[s.code].name}</b>
+                  <small>
+                    {qty(Number(s.amount))} {codeText(market, s.code)}
+                  </small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {saleHash && (
+        <p className="fine">
+          The bonds were sold in an earlier transaction. <Out href={explorerTx(saleHash)}>See the sale</Out>
         </p>
       )}
-      {kind === "pay" && (
-        <button
-          className="btn l"
-          style={{ marginTop: 14 }}
-          onClick={() => {
-            const everything = sold.length === holdings.filter((h) => h.cents).length;
-            setPrefill({ to, network: remote ?? "", name: "", from: everything ? [] : sold.map((s) => s.code) });
-            setModal(null);
-            go("pay");
-          }}
-        >
-          Pay again
-        </button>
+      {kind === "unsent" && (
+        <p className="fine">
+          The bonds are sold and the dollars are in your wallet as USDC. Home shows Continue sending in the browser that
+          started it, or you can pay again from your digital dollars.
+        </p>
       )}
+      {error && (
+        <p className="say bad" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="stack">
+        {arrival.waiting && (
+          <>
+            <button className="btn a l" onClick={() => void copy("/claim/" + arrival.id, "Link copied")}>
+              Copy the link for them
+            </button>
+            <button className="btn l" disabled={busy} onClick={() => void takeBack()}>
+              {busy ? "Taking it back…" : "Take it back"}
+            </button>
+          </>
+        )}
+        {(kind === "pay" || kind === "unsent") && !arrival.waiting && (
+          <div className="pair">
+            <button
+              className="btn"
+              onClick={() => {
+                const everything = sold.length >= holdings.filter((h) => h.cents).length;
+                setPrefill({
+                  to: kind === "pay" ? to : "",
+                  network: remote ?? "",
+                  from: kind === "unsent" ? ["USDC"] : everything ? [] : sold.map((s) => s.code),
+                });
+                setModal(null);
+                go("pay");
+              }}
+            >
+              {kind === "pay" ? "Pay again" : "Pay with these dollars"}
+            </button>
+            {kind === "pay" && (
+              <button className="btn" onClick={() => void copy("/r/" + hash, "Receipt link copied")}>
+                Copy receipt link
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </Dialog>
   );
 }

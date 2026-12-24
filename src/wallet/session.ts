@@ -1,9 +1,19 @@
-import { Keypair, Operation, type Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
-import { assetOf, type Code, CODES, type Market, sameMarket, USDC } from "../lib/assets";
-import { activate, buildTx, getBalances, keyOf, PASSPHRASE, submit } from "../lib/stellar";
+import type { Transaction } from "@stellar/stellar-sdk";
+import { assetOf, type Code, CODES, keyOf, type Market, sameMarket, USDC } from "../lib/assets";
+import { activate, getBalances, PASSPHRASE } from "../lib/horizon";
+
+/** The library that builds and signs transactions is large, so it loads when it is first needed. */
+export const signing = async () => {
+  const [sdk, tx] = await Promise.all([import("@stellar/stellar-sdk"), import("../lib/tx")]);
+  return { ...tx, Keypair: sdk.Keypair, Operation: sdk.Operation, TransactionBuilder: sdk.TransactionBuilder };
+};
 
 export type WalletKind = "varial" | "xbull" | "test";
-export const WALLET_NAME: Record<WalletKind, string> = { varial: "Varial", xbull: "xBull", test: "Test account" };
+export const WALLET_NAME: Record<WalletKind, string> = {
+  varial: "Varial",
+  xbull: "xBull",
+  test: "Snipbond test account",
+};
 /** `secret` only exists for a test account, and only in this browser. Wallets keep their own keys. */
 export type Session = { kind: WalletKind; address: string; secret?: string };
 
@@ -47,7 +57,7 @@ export async function connect(kind: "varial" | "xbull"): Promise<Session> {
   if (kind === "varial" && !(await k.selectedModule.isAvailable()))
     throw new FriendlyError(
       "Varial is not installed",
-      "We could not find Varial in this browser. Install it, or create a test account below.",
+      "We could not find Varial in this browser. Install it first, or start with a Snipbond test account instead.",
     );
   let address: string;
   try {
@@ -66,6 +76,7 @@ export async function connect(kind: "varial" | "xbull"): Promise<Session> {
 
 /** Signs with the test account's key, or asks the wallet. The result is checked before it is used. */
 export async function sign(s: Session, tx: Transaction): Promise<Transaction> {
+  const { Keypair, TransactionBuilder } = await signing();
   if (s.kind === "test") {
     tx.sign(Keypair.fromSecret(s.secret!));
     return tx;
@@ -125,15 +136,16 @@ export async function loadMarket(published: Market): Promise<{ market: Market; p
 function checkOpening(tx: Transaction, me: string, m: Market) {
   const known = new Set([...CODES.map((c) => keyOf(assetOf(m, c))), keyOf(USDC)]);
   const fine = (o: Transaction["operations"][number]) => {
-    if ((o.source ?? tx.source) !== me) return o.type === "createAccount" || o.type === "payment";
+    if ((o.source ?? tx.source) !== me) return o.type === "createAccount";
     return o.type === "changeTrust" && "code" in o.line && known.has(`${o.line.code}:${o.line.issuer}`);
   };
   if (tx.source === me || !tx.operations.every(fine))
     throw new FriendlyError("Unexpected request", "The server sent something we did not ask for, so we stopped.");
 }
 
-/** One click: a new key in this browser, then one transaction that opens and fills the account. */
-export async function createTestAccount(published: Market): Promise<{ session: Session; market: Market }> {
+/** One click: a new key in this browser, then one transaction that opens an empty account. */
+export async function createTestAccount(published: Market): Promise<Session> {
+  const { Keypair, TransactionBuilder, submit } = await signing();
   const key = Keypair.random();
   const address = key.publicKey();
   for (let i = 0; ; i++) {
@@ -144,10 +156,37 @@ export async function createTestAccount(published: Market): Promise<{ session: S
     tx.sign(key);
     try {
       await submit(tx);
-      return { session: { kind: "test", address, secret: key.secret() }, market };
+      return { kind: "test", address, secret: key.secret() };
     } catch (e) {
       // Another visitor used the same slot first. Ask for a new one.
       if (i >= 4) throw e;
+    }
+  }
+}
+
+/** Collects USDC that was kept in this wallet's name. One approval, and no XLM needed. */
+export async function collect(s: Session, id: string, on: (step: "approve" | "send") => void): Promise<string> {
+  const { TransactionBuilder, submit } = await signing();
+  for (let i = 0; ; i++) {
+    const { xdr } = await post<{ xdr: string }>("/api/claim", { address: s.address, id });
+    const tx = TransactionBuilder.fromXDR(xdr, PASSPHRASE) as Transaction;
+    const mine = tx.operations.filter((o) => (o.source ?? tx.source) === s.address);
+    const fine = mine.every(
+      (o) =>
+        o.type === "endSponsoringFutureReserves" ||
+        (o.type === "changeTrust" && "code" in o.line && `${o.line.code}:${o.line.issuer}` === keyOf(USDC)) ||
+        (o.type === "claimClaimableBalance" && o.balanceId === id),
+    );
+    if (tx.source === s.address || !fine)
+      throw new FriendlyError("Unexpected request", "The server sent something we did not ask for, so we stopped.");
+    on("approve");
+    const signed = await sign(s, tx);
+    on("send");
+    try {
+      return await submit(signed);
+    } catch (e) {
+      // Another visitor used the same slot first. A test account can simply try again.
+      if (s.kind !== "test" || i >= 4) throw e;
     }
   }
 }
@@ -161,6 +200,7 @@ export async function addTestBonds(
   cents: number,
   on: (s: AddStep) => void,
 ) {
+  const { buildTx, Operation, submit, toAsset } = await signing();
   for (let i = 0; ; i++) {
     const { market } = await loadMarket(published);
     let b = await getBalances(s.address);
@@ -176,7 +216,7 @@ export async function addTestBonds(
       on("approve");
       const tx = await buildTx(
         s.address,
-        missing.map((asset) => Operation.changeTrust({ asset })),
+        missing.map((asset) => Operation.changeTrust({ asset: toAsset(asset) })),
       );
       await submit(await sign(s, tx));
     }

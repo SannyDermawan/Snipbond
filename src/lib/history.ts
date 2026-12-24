@@ -1,116 +1,152 @@
-import { Horizon, scValToNative, xdr } from "@stellar/stellar-sdk";
-import { type Code, CODES, CONTRACT_ID, type Market, USDC } from "./assets";
-import { byDomain, type Network } from "./networks";
+import { type Code, CODES, CONTRACT_ID, keyOf, type Market, type Source, USDC } from "./assets";
+import { heldStory } from "./held";
+import { isNotFound, list } from "./horizon";
 import { fromUnits, toUnits } from "./money";
-import { horizon } from "./stellar";
+import { byDomain, type Network } from "./networks";
+import { readValue } from "./scval";
 
-export type Sold = { code: Code; amount: string };
+export type Sold = { code: Source; amount: string };
 /** One line in Activity. Everything here is read from the ledger, not from our own records. */
 export type Entry = {
-  kind: "pay" | "add" | "receive" | "unsent";
+  kind: "pay" | "add" | "receive" | "unsent" | "back";
   hash: string;
   /** For payments to another network: the first transaction, which sold the bonds. */
   saleHash?: string;
   at: string;
-  /** Dollars, when the ledger states them. Added bonds are valued later, at today's price. */
+  /** Dollars, when the ledger states them. XLM and bonds are valued later, at today's price. */
   usd?: string;
+  /** Set when XLM was delivered instead of USDC. */
+  xlm?: string;
+  /** Set when USDC was kept on Stellar for them to collect. The number of the operation that did it. */
+  heldBy?: string;
+  /** This payment opened the other person's account. */
+  opened?: boolean;
   to?: string;
   from?: string;
   /** Recipient on another network, as 32 bytes in hex. */
   remote?: string;
   network: Network;
+  /** What was sold, or for "add" and bonds received, what came in. */
   sold: Sold[];
 };
 
-type Row = {
+export type Row = {
+  id?: string;
   type: string;
   transaction_hash: string;
   created_at: string;
+  paging_token?: string;
+  source_account?: string;
   from?: string;
   to?: string;
   amount?: string;
   source_amount?: string;
+  asset_type?: string;
   asset_code?: string;
   asset_issuer?: string;
   source_asset_code?: string;
   source_asset_issuer?: string;
+  funder?: string;
+  account?: string;
+  starting_balance?: string;
+  asset?: string;
+  claimants?: { destination: string }[];
+  claimant?: string;
+  balance_id?: string;
   parameters?: { value: string; type: string }[];
 };
-const native = (v: string) => scValToNative(xdr.ScVal.fromXDR(v, "base64"));
-const add = (a: string, b: string) => fromUnits(toUnits(a) + toUnits(b));
+/** Stellar's own faucet. What it gives is for network fees, not a payment from someone. */
+const FRIENDBOT = "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR";
+const sum = (a: string[]) => fromUnits(a.reduce((t, x) => t + toUnits(x), 0n));
 
-/** Reads a call to our contract's `send` from the raw parameters Horizon shows. */
+/** Reads a call to our contract's `send` from the raw parameters the network shows. */
 export function readSend(params: { value: string }[] = []) {
-  if (params.length !== 8 || native(params[0].value) !== CONTRACT_ID || native(params[1].value) !== "send") return null;
-  const [from, amount, fee, domain, recipient, owner] = params.slice(2).map((p) => native(p.value));
+  if (params.length !== 8) return null;
+  const [contract, name, from, amount, fee, domain, recipient, owner] = params.map((p) => readValue(p.value));
   const network = byDomain(Number(domain));
-  if (!network) return null;
+  if (contract !== CONTRACT_ID || name !== "send" || !network) return null;
+  if (typeof amount !== "bigint" || typeof fee !== "bigint") return null;
   const bytes = (owner ?? recipient) as Uint8Array;
-  const total = BigInt(amount);
   return {
     from: String(from),
     network,
-    total: fromUnits(total),
-    usd: fromUnits(total - BigInt(fee)),
-    fee: fromUnits(BigInt(fee)),
+    total: amount,
+    usd: fromUnits(amount - fee),
     remote: Array.from(bytes, (x) => x.toString(16).padStart(2, "0")).join(""),
   };
 }
 
-const codeOf = (m: Market, code?: string, issuer?: string) => CODES.find((c) => c === code && m.issuers[c] === issuer);
-const isUsdc = (r: Row) => r.asset_code === "USDC" && r.asset_issuer === USDC.getIssuer();
+const codeOf = (m: Market, code?: string, issuer?: string): Code | undefined =>
+  CODES.find((c) => c === code && m.issuers[c] === issuer);
+const isUsdc = (r: Row) => r.asset_code === USDC.code && r.asset_issuer === USDC.issuer;
+const isXlm = (r: Row) => r.asset_type === "native";
+
+function readOne(me: string, m: Market, hash: string, ops: Row[]): Entry | null {
+  const at = ops[0].created_at;
+  const base = { hash, at, network: "Stellar" as const };
+  const moves = ops.filter((r) => r.type === "payment" || r.type.startsWith("path_payment"));
+  const out = moves.filter((r) => r.from === me && (isUsdc(r) || isXlm(r)));
+  const opened = ops.find((r) => r.type === "create_account" && r.funder === me);
+  const sales = out.filter((r) => r.type === "path_payment_strict_receive");
+  const sold = out.flatMap((r): Sold[] => {
+    if (r.type === "payment") return isUsdc(r) ? [{ code: "USDC", amount: r.amount! }] : [];
+    const code = codeOf(m, r.source_asset_code, r.source_asset_issuer);
+    return code ? [{ code, amount: r.source_amount! }] : [];
+  });
+
+  const call = ops.find((r) => r.type === "invoke_host_function");
+  const send = call && readSend(call.parameters);
+  if (send && send.from === me)
+    return { ...base, kind: "pay", network: send.network, usd: send.usd, remote: send.remote, sold: [] };
+
+  const held = ops.find((r) => r.type === "create_claimable_balance" && r.asset === keyOf(USDC));
+  if (held && (held.source_account ?? me) === me) {
+    const to = held.claimants?.map((c) => c.destination).find((d) => d !== me);
+    // Dollars that were already in the wallet leave no line of their own.
+    const fromBonds = sum(sales.map((r) => r.amount!));
+    const cash = toUnits(held.amount!) - toUnits(fromBonds);
+    const all = cash > 0n ? [...sold, { code: "USDC" as const, amount: fromUnits(cash) }] : sold;
+    return { ...base, kind: "pay", to, usd: held.amount, heldBy: held.id, sold: all };
+  }
+  // The amount and sender are filled in by getHistory, because the ledger's line does not carry them.
+  const claim = ops.find((r) => r.type === "claim_claimable_balance" && r.claimant === me && r.asset === keyOf(USDC));
+  if (claim)
+    return { ...base, kind: claim.from === me ? "back" : "receive", from: claim.from, usd: claim.amount, sold: [] };
+
+  if (opened && sales.length)
+    return { ...base, kind: "pay", to: opened.account, opened: true, xlm: opened.starting_balance, sold };
+  if (out.length && sold.length) {
+    const to = out[0].to!;
+    const amount = sum(out.map((r) => r.amount!));
+    if (isXlm(out[0])) return to === me ? null : { ...base, kind: "pay", to, xlm: amount, sold };
+    return { ...base, kind: to === me ? "unsent" : "pay", to, usd: amount, sold };
+  }
+
+  const incoming = moves.filter((r) => r.to === me && r.from !== me);
+  const bonds = incoming.flatMap((r): Sold[] => {
+    const code = codeOf(m, r.asset_code, r.asset_issuer);
+    return code ? [{ code, amount: r.amount! }] : [];
+  });
+  if (bonds.length) {
+    bonds.sort((a, b) => CODES.indexOf(a.code as Code) - CODES.indexOf(b.code as Code));
+    return { ...base, kind: incoming[0].from === m.maker ? "add" : "receive", from: incoming[0].from, sold: bonds };
+  }
+  const usd = incoming.filter(isUsdc);
+  if (usd.length) return { ...base, kind: "receive", from: usd[0].from, usd: sum(usd.map((r) => r.amount!)), sold: [] };
+  const xlm = incoming.filter((r) => isXlm(r) && r.from !== FRIENDBOT);
+  if (xlm.length) return { ...base, kind: "receive", from: xlm[0].from, xlm: sum(xlm.map((r) => r.amount!)), sold: [] };
+  // Someone's payment opened this account. The market and the faucet also open accounts, but those are not payments.
+  const birth = ops.find((r) => r.type === "create_account" && r.account === me);
+  if (birth && birth.funder !== m.maker && birth.funder !== FRIENDBOT)
+    return { ...base, kind: "receive", from: birth.funder, xlm: birth.starting_balance, sold: [] };
+  return null;
+}
 
 /** Groups raw operations (newest first) into payments. */
 export function readHistory(me: string, m: Market, rows: Row[]): Entry[] {
-  const out: Entry[] = [];
   const groups = new Map<string, Row[]>();
   for (const r of rows) groups.set(r.transaction_hash, [...(groups.get(r.transaction_hash) ?? []), r]);
-  for (const [hash, ops] of groups) {
-    const at = ops[0].created_at;
-    const sales = ops.filter((r) => r.type === "path_payment_strict_receive" && isUsdc(r) && r.from === me);
-    const call = ops.find((r) => r.type === "invoke_host_function");
-    const send = call && readSend(call.parameters);
-    const gifts = ops.filter((r) => r.type === "payment" && r.to === me && codeOf(m, r.asset_code, r.asset_issuer));
-    const incoming = ops.filter((r) => r.type.startsWith("path_payment") && isUsdc(r) && r.to === me && r.from !== me);
-    if (sales.length) {
-      const to = sales[0].to!;
-      out.push({
-        kind: to === me ? "unsent" : "pay",
-        hash,
-        at,
-        to,
-        network: "Stellar",
-        usd: sales.reduce((t, r) => add(t, r.amount!), "0"),
-        sold: sales.flatMap((r) => {
-          const code = codeOf(m, r.source_asset_code, r.source_asset_issuer);
-          return code ? [{ code, amount: r.source_amount! }] : [];
-        }),
-      });
-    } else if (send && send.from === me) {
-      out.push({ kind: "pay", hash, at, network: send.network, usd: send.usd, remote: send.remote, sold: [] });
-    } else if (gifts.length) {
-      out.push({
-        kind: "add",
-        hash,
-        at,
-        from: gifts[0].from,
-        network: "Stellar",
-        sold: gifts
-          .map((r) => ({ code: r.asset_code as Code, amount: r.amount! }))
-          .sort((a, b) => CODES.indexOf(a.code) - CODES.indexOf(b.code)),
-      });
-    } else if (incoming.length) {
-      out.push({
-        kind: "receive",
-        hash,
-        at,
-        from: incoming[0].from,
-        network: "Stellar",
-        usd: incoming.reduce((t, r) => add(t, r.amount!), "0"),
-        sold: [],
-      });
-    }
-  }
+  const out = [...groups].flatMap(([hash, ops]) => readOne(me, m, hash, ops) ?? []);
   // A payment to another network is two transactions: the sale, then the send that follows it.
   for (let i = 0; i < out.length; i++) {
     if (out[i].network === "Stellar") continue;
@@ -122,17 +158,26 @@ export function readHistory(me: string, m: Market, rows: Row[]): Entry[] {
   return out;
 }
 
+const known = new Map<string, ReturnType<typeof heldStory>>();
+/** Asked once per page load: a collected balance never changes again. */
+const story = (id: string) => {
+  if (!known.has(id)) known.set(id, heldStory(id));
+  return known.get(id)!;
+};
+
 export async function getHistory(me: string, m: Market): Promise<Entry[]> {
-  const page = await horizon
-    .operations()
-    .forAccount(me)
-    .order("desc")
-    .limit(200)
-    .call()
-    .catch((e) => {
-      if (e?.response?.status === 404) return null;
-      throw e;
-    });
-  return page ? readHistory(me, m, page.records as unknown as Row[]) : [];
+  try {
+    const rows = await list<Row>(`/accounts/${me}/operations?order=desc&limit=200`);
+    const claims = rows.filter((r) => r.type === "claim_claimable_balance" && r.balance_id);
+    await Promise.all(
+      claims.map(async (r) => {
+        const { amount, asset, from } = await story(r.balance_id!);
+        Object.assign(r, { amount, asset, from });
+      }),
+    );
+    return readHistory(me, m, rows);
+  } catch (e) {
+    if (isNotFound(e)) return [];
+    throw e;
+  }
 }
-export type { Horizon };

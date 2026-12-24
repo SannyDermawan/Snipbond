@@ -1,13 +1,13 @@
-import { type Asset, horizon, type Balances, getBalances, keyOf } from "./stellar";
-import { assetOf, type Code, CODES, type Market, routeOf, USDC } from "./assets";
+import { assetOf, type Code, CODES, keyOf, type Market, routeOf, type Source, type Token, USDC } from "./assets";
+import { type Balances, getBalances, list } from "./horizon";
 import { type Rate, toUnits, worthCents } from "./money";
 
 export type Quote = { rate: Rate; /** Test bonds the maker can still hand out. */ stock: bigint };
-export type Quotes = { bonds: Partial<Record<Code, Quote>>; /** USDC the market can still pay out. */ usdc: bigint };
+export type Quotes = { bonds: Partial<Record<Code, Quote>>; /** USDC the market can still pay out. */ usdc: bigint; /** XLM for one dollar, and how much is left. */ xlm?: { rate: Rate; left: bigint } };
 
 type OfferRow = { selling: Row; buying: Row; amount: string; price_r: { n: number | string; d: number | string } };
 type Row = { asset_type: string; asset_code?: string; asset_issuer?: string };
-const is = (r: Row, a: Asset) => r.asset_code === a.getCode() && r.asset_issuer === a.getIssuer();
+const is = (r: Row, a: Token) => r.asset_code === a.code && r.asset_issuer === a.issuer;
 
 /** Turns the market maker's live offers into prices. A bond with no offer has no route and no quote. */
 export function readQuotes(m: Market, offers: OfferRow[], maker: Balances): Quotes {
@@ -27,24 +27,38 @@ export function readQuotes(m: Market, offers: OfferRow[], maker: Balances): Quot
       };
     }
   }
-  return { bonds, usdc: usdcOffer ? toUnits(usdcOffer.amount) : 0n };
+  const native = offers.find((o) => o.selling.asset_type === "native" && is(o.buying, route));
+  return {
+    bonds,
+    usdc: usdcOffer ? toUnits(usdcOffer.amount) : 0n,
+    // The offer states dollars for one XLM. Turned over, it is XLM for one dollar.
+    xlm: native && {
+      rate: { n: BigInt(native.price_r.d), d: BigInt(native.price_r.n) },
+      left: toUnits(native.amount),
+    },
+  };
 }
 export async function getQuotes(m: Market): Promise<Quotes> {
-  const [offers, maker] = await Promise.all([horizon.offers().seller(m.maker).limit(50).call(), getBalances(m.maker)]);
-  return readQuotes(m, offers.records as unknown as OfferRow[], maker);
+  const [offers, maker] = await Promise.all([
+    list<OfferRow>(`/offers?seller=${m.maker}&limit=50`),
+    getBalances(m.maker),
+  ]);
+  return readQuotes(m, offers, maker);
 }
 
-export type Holding = { code: Code; units: bigint; rate: Rate | null; cents: number };
+const ONE_TO_ONE: Rate = { n: 1n, d: 1n };
+export type Holding = { code: Source; units: bigint; rate: Rate | null; cents: number };
+/** Every bond, then the dollars that are already in the wallet. */
 export const holdingsOf = (m: Market, q: Quotes, b: Balances): Holding[] =>
-  CODES.map((code) => {
-    const units = toUnits(b.tokens[keyOf(assetOf(m, code))] ?? "0");
-    const rate = q.bonds[code]?.rate ?? null;
+  [...CODES, "USDC" as const].map((code) => {
+    const units = toUnits(b.tokens[keyOf(code === "USDC" ? USDC : assetOf(m, code))] ?? "0");
+    const rate = code === "USDC" ? ONE_TO_ONE : (q.bonds[code]?.rate ?? null);
     return { code, units, rate, cents: rate ? worthCents(units, rate) : 0 };
   });
 
 /** One request may take at most this part of the stock that is left. */
 const SHARE = 20n;
-/** What a new account gets, in cents. Official USTRY and CETES test tokens are scarce, so those are small. */
+/** The free set of test bonds, in cents. Official USTRY and CETES test tokens are scarce, so those are small. */
 const STARTER: Record<Market["mode"], Record<Code, number>> = {
   public: { USTRY: 30, CETES: 4, TESOURO: 2500, GILTS: 700, USDY: 4500 },
   local: { USTRY: 3000, CETES: 2000, TESOURO: 2000, GILTS: 2000, USDY: 3000 },

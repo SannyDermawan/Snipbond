@@ -26,45 +26,86 @@ export const newEvm = () => "0x" + randomBytes(20).toString("hex");
 export const newSolana = () => base58(ed25519.getPublicKey(randomBytes(32)));
 export const newStellar = () => Keypair.random();
 
-/** Opens a test account with one click and waits until it can pay. Returns the seconds it took. */
-export async function openAccount(page: Page) {
+const total = (page: Page) => page.locator("[data-total]");
+/** Opens an empty test account. Returns the seconds it took. */
+export async function createAccount(page: Page) {
   await page.goto("/app");
-  const button = page.getByRole("button", { name: "Create a test account" });
-  await button.click();
+  await page.getByRole("button", { name: "Create a test account" }).click();
   const from = Date.now();
-  await expect(page.getByText("Total savings")).toBeVisible({ timeout: 200_000 });
+  await expect(total(page)).toHaveText("$0.00", { timeout: 200_000 });
   return (Date.now() - from) / 1000;
+}
+/** Gets the free mix of test bonds the way a new visitor does. Returns the seconds it took. */
+export async function addMix(page: Page) {
+  await page.getByRole("button", { name: "Get free test bonds" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Add test bonds" }).click();
+  const from = Date.now();
+  await expect(dialog.getByRole("heading")).toHaveText("Your test bonds are here", { timeout: 200_000 });
+  return (Date.now() - from) / 1000;
+}
+export async function openAccount(page: Page) {
+  await createAccount(page);
+  await addMix(page);
+  await page.getByRole("button", { name: "Not now" }).click();
+  await expect(total(page)).not.toHaveText("$0.00");
 }
 export const me = (page: Page) =>
   page.evaluate(() => (JSON.parse(localStorage.getItem("snipbond.session")!) as { address: string }).address);
+export const BOND: Record<string, string> = {
+  USTRY: "US government bonds",
+  CETES: "Mexican government bonds",
+  TESOURO: "Brazilian government bonds",
+  GILTS: "UK government bonds",
+  USDY: "Ondo dollar token",
+};
 
 export async function fill(page: Page, to: string, amount: string, bonds: string[] = []) {
   // Start from Home, so the form never keeps choices from the payment before.
   await page.goto("/app#home");
-  await expect(page.getByText("Total savings")).toBeVisible();
+  await expect(total(page)).toBeVisible();
   await page.goto("/app#pay");
-  await expect(page.getByRole("heading", { name: "Pay", exact: true })).toBeVisible();
-  await page.getByLabel("To", { exact: true }).fill(to);
-  for (const b of bonds) await page.getByRole("group", { name: "Pay from" }).getByRole("button", { name: b }).click();
-  await page.locator("#am").fill(amount);
+  await page.getByLabel("How much do they get?").fill(amount);
+  await page.getByLabel("Who gets it?").fill(to);
+  if (bonds.length) await page.getByText("What pays for it").click();
+  for (const b of bonds)
+    await page.getByRole("group", { name: "Pay from" }).getByRole("button", { name: BOND[b] }).click();
 }
 export const review = (page: Page) => page.getByRole("button", { name: "Review payment" }).click();
+export const heading = (page: Page) => page.getByRole("dialog").getByRole("heading", { level: 2 });
 
-/** Reviews, confirms and waits for the end. Returns the transaction and the seconds after "Confirm". */
+/** Reviews, confirms and waits for the end. Returns the transaction and the seconds after "Pay". */
 export async function confirm(page: Page, title = "Payment sent") {
   await review(page);
-  await page.getByRole("button", { name: "Confirm and pay" }).click();
+  return pay(page, title);
+}
+export async function pay(page: Page, title = "Payment sent") {
+  await page.getByRole("dialog").getByRole("button", { name: /^Pay \$/ }).click();
   const from = Date.now();
-  await expect(page.getByRole("dialog").getByRole("heading")).toHaveText(title, { timeout: 150_000 });
+  await expect(heading(page)).toHaveText(title, { timeout: 150_000 });
   const seconds = (Date.now() - from) / 1000;
-  const href = await page.getByRole("link", { name: "View receipt" }).getAttribute("href");
+  const href = await page.getByRole("link", { name: "View on Stellar" }).getAttribute("href");
   return { hash: href!.split("/").pop()!, seconds };
 }
-export const done = (page: Page) => page.getByRole("button", { name: "Done" }).click();
+export const done = async (page: Page) => {
+  await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+};
 
 /** Test bonds are scarce, so each test ends by spending the rare ones back into the market. */
 export async function giveBack(page: Page) {
   await fill(page, PAYEE, "2");
   await confirm(page);
   await done(page);
+}
+
+/** Reads an account straight from Stellar, not through the app. */
+export async function onStellar(address: string) {
+  const r = await fetch("https://horizon-testnet.stellar.org/accounts/" + address);
+  if (!r.ok) return null;
+  const { balances } = (await r.json()) as { balances: { asset_type: string; asset_code?: string; balance: string }[] };
+  return {
+    xlm: Number(balances.find((b) => b.asset_type === "native")!.balance),
+    usdc: balances.find((b) => b.asset_code === "USDC")?.balance,
+  };
 }

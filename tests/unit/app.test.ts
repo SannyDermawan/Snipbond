@@ -1,14 +1,18 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { Keypair, nativeToScVal, Address, xdr } from "@stellar/stellar-sdk";
+import { Address, Keypair, nativeToScVal, StrKey, xdr } from "@stellar/stellar-sdk";
 import { describe, expect, test } from "vitest";
-import { base58Decode, base58Encode, bridgeRecipient, kind, networkOf, solanaTokenAccount } from "../../src/lib/address";
+import { base58Decode, base58Encode, kind, networkOf } from "../../src/lib/address";
+import { bridgeRecipient, solanaTokenAccount } from "../../src/lib/bridge";
 import { CONTRACT_ID, PUBLIC_MARKET, USDC } from "../../src/lib/assets";
 import { valueLine } from "../../src/lib/candles";
 import { readHistory } from "../../src/lib/history";
-import { explain } from "../../src/lib/pay";
-import { maxAdd, readQuotes, starterSet } from "../../src/lib/quotes";
-import { PASSPHRASE } from "../../src/lib/stellar";
+import { explain, openingCents, type Part, planSale, xlmFor } from "../../src/lib/pay";
+import { rateFromUsd, toUnits } from "../../src/lib/money";
+import { type Holding, maxAdd, readQuotes, starterSet } from "../../src/lib/quotes";
+import { HorizonError, PASSPHRASE } from "../../src/lib/horizon";
+import { readValue } from "../../src/lib/scval";
+import { contractId, isAccountId } from "../../src/lib/strkey";
 import { recipientOf, toCsv } from "../../src/screens/activity";
 import { visitorTag } from "../../src/server/limits";
 
@@ -68,7 +72,7 @@ test("only testnet exists in the code", () => {
 describe("test market", () => {
   const m = { ...PUBLIC_MARKET, maker: G, routeIssuer: G };
   const route = { asset_type: "credit_alphanum12", asset_code: "ROUTE", asset_issuer: G };
-  const usdc = { asset_type: "credit_alphanum4", asset_code: "USDC", asset_issuer: USDC.getIssuer() };
+  const usdc = { asset_type: "credit_alphanum4", asset_code: "USDC", asset_issuer: USDC.issuer };
   const bond = (issuer: string) => ({ asset_type: "credit_alphanum12", asset_code: "TESOURO", asset_issuer: issuer });
   const dollars = { selling: usdc, buying: route, amount: "100", price_r: { n: 1, d: 1 } };
   const sale = (issuer: string) => ({ selling: route, buying: bond(issuer), amount: "1", price_r: { n: 4, d: 1 } });
@@ -94,7 +98,7 @@ describe("history", () => {
   const m = PUBLIC_MARKET;
   const pathPayment = (hash: string, to: string, at: string) => ({
     type: "path_payment_strict_receive", transaction_hash: hash, created_at: at, from: me, to, amount: "1.0600000", source_amount: "4.6",
-    asset_code: "USDC", asset_issuer: USDC.getIssuer(), source_asset_code: "TESOURO", source_asset_issuer: m.issuers.TESOURO,
+    asset_code: "USDC", asset_issuer: USDC.issuer, source_asset_code: "TESOURO", source_asset_issuer: m.issuers.TESOURO,
   });
   const b64 = (v: xdr.ScVal) => ({ value: v.toXDR("base64"), type: "" });
   const send = (hash: string, at: string) => ({
@@ -126,7 +130,7 @@ describe("history", () => {
 });
 
 describe("explaining failures", () => {
-  const failure = (operations: string[], transaction = "tx_failed") => ({ response: { data: { extras: { result_codes: { transaction, operations } } } } });
+  const failure = (operations: string[], transaction = "tx_failed") => new HorizonError(400, { transaction, operations });
   const parts = (["USTRY", "CETES", "GILTS"] as const).map((code) => ({ code, cents: 1, sell: 1n, max: 1n }));
   test("names the bond that stopped the payment", () => {
     const p = explain(failure(["op_success", "op_over_source_max"]), [...parts]);
@@ -153,4 +157,96 @@ test("a visitor's code changes every day and hides the address", () => {
   expect(a.equals(visitorTag(key, "203.0.113.7", "2026-12-24"))).toBe(true);
   expect(a.equals(visitorTag(key, "203.0.113.7", "2026-12-25"))).toBe(false);
   expect(a.equals(visitorTag(key, "203.0.113.8", "2026-12-24"))).toBe(false);
+});
+
+describe("the small readers agree with the Stellar library", () => {
+  test("account addresses", () => {
+    for (let i = 0; i < 50; i++) {
+      const g = Keypair.random().publicKey();
+      expect(isAccountId(g)).toBe(true);
+      const at = 1 + (i % 54);
+      const broken = g.slice(0, at) + (g[at] === "A" ? "B" : "A") + g.slice(at + 1);
+      expect(isAccountId(broken)).toBe(StrKey.isValidEd25519PublicKey(broken));
+    }
+    const raw = Keypair.random().rawPublicKey();
+    expect(contractId(raw)).toBe(StrKey.encodeContract(raw as never));
+  });
+  test("contract values", () => {
+    const read = (v: xdr.ScVal) => readValue(v.toXDR("base64"));
+    expect(read(new Address(G).toScVal())).toBe(G);
+    expect(read(new Address(CONTRACT_ID).toScVal())).toBe(CONTRACT_ID);
+    for (const n of [0n, 1n, 10_600_000n, 2n ** 64n + 5n, -7n]) expect(read(nativeToScVal(n, { type: "i128" }))).toBe(n);
+    expect(read(nativeToScVal(27, { type: "u32" }))).toBe(27);
+    expect(read(nativeToScVal("send", { type: "symbol" }))).toBe("send");
+    expect(read(xdr.ScVal.scvVoid())).toBeNull();
+    expect(read(nativeToScVal(true))).toBeUndefined();
+  });
+});
+
+describe("people who cannot receive USDC yet", () => {
+  const offer = rateFromUsd("0.115186");
+  // The offer sells XLM at its dollar price, so XLM for one dollar is that turned over.
+  const xlm = { n: offer.n, d: offer.d };
+  test("XLM is worth what the bonds are sold for, never more", () => {
+    for (const cents of [12, 100, 101, 500, 99_999]) {
+      const got = Number(xlmFor(cents, xlm)) / 1e7;
+      expect(got * 0.115186).toBeLessThanOrEqual(cents / 100);
+      expect(got * 0.115186).toBeCloseTo(cents / 100, 5);
+    }
+  });
+  test("the smallest opening payment always holds 1 XLM, however it is split", () => {
+    for (const usd of ["0.115186", "0.09", "0.41", "1.7"]) {
+      const o = rateFromUsd(usd);
+      const least = openingCents(o);
+      const parts = Array.from({ length: 5 }, (_, i) => Math.floor(least / 5) + (i < least % 5 ? 1 : 0));
+      expect(parts.reduce((t, c) => t + xlmFor(c, o), 0n)).toBeGreaterThanOrEqual(toUnits("1"));
+      expect(least).toBeLessThanOrEqual(Math.ceil(Number(usd) * 100) + 1);
+    }
+  });
+});
+
+describe("dollars already in the wallet", () => {
+  const holding = (code: Holding["code"], cents: number): Holding => ({
+    code, cents, units: BigInt(cents) * 100_000n, rate: { n: 1n, d: 1n },
+  });
+  const codes = (p: Part[] | null) => p?.map((x) => x.code);
+  test("bonds pay first, dollars only when picked or alone", () => {
+    const both = [holding("USTRY", 500), holding("USDC", 500)];
+    expect(codes(planSale(both, 300, [], 0.5))).toEqual(["USTRY"]);
+    expect(codes(planSale(both, 300, ["USDC"], 0.5))).toEqual(["USDC"]);
+    expect(codes(planSale([holding("USTRY", 0), holding("USDC", 500)], 300, [], 0.5))).toEqual(["USDC"]);
+    expect(planSale(both, 600, [], 0.5)).toBeNull();
+  });
+  test("a dollar has no price limit", () => {
+    const [p] = planSale([holding("USDC", 500)], 300, [], 5)!;
+    expect(p.max).toBe(p.sell);
+  });
+});
+
+describe("history of the other ways to pay", () => {
+  const m = PUBLIC_MARKET;
+  const to = Keypair.random().publicKey();
+  const base = { transaction_hash: "h", created_at: "2026-12-24T00:00:00Z" };
+  const sale = { ...base, type: "path_payment_strict_receive", from: G, source_asset_code: "TESOURO", source_asset_issuer: m.issuers.TESOURO, source_amount: "4.4" };
+  test("a payment that opened a wallet says XLM, for both sides", () => {
+    const rows = [
+      { ...sale, to: G, asset_type: "native", amount: "8.68" },
+      { ...base, type: "create_account", funder: G, account: to, starting_balance: "8.6800000" },
+    ];
+    const [sent] = readHistory(G, m, rows);
+    expect(sent).toMatchObject({ kind: "pay", to, opened: true, xlm: "8.6800000" });
+    expect(sent.usd).toBeUndefined();
+    expect(readHistory(to, m, rows)[0]).toMatchObject({ kind: "receive", from: G, xlm: "8.6800000" });
+  });
+  test("opening an empty test account is not activity", () => {
+    expect(readHistory(to, m, [{ ...base, type: "create_account", funder: m.maker, account: to, starting_balance: "40" }])).toEqual([]);
+  });
+  test("USDC kept for someone is a payment, not a sale left behind", () => {
+    const usdc = `USDC:${USDC.issuer}`;
+    const rows = [
+      { ...sale, to: G, asset_code: "USDC", asset_issuer: USDC.issuer, amount: "1.0000000" },
+      { ...base, id: "9", type: "create_claimable_balance", source_account: G, asset: usdc, amount: "1.0000000", claimants: [{ destination: to }, { destination: G }] },
+    ];
+    expect(readHistory(G, m, rows)).toMatchObject([{ kind: "pay", to, usd: "1.0000000", heldBy: "9", sold: [{ code: "TESOURO" }] }]);
+  });
 });

@@ -1,9 +1,9 @@
 import type { Session } from "./session";
-import type { Code } from "../lib/assets";
+import type { Source } from "../lib/assets";
 import type { Remote } from "../lib/networks";
 
 export type Contact = { name: string; address: string; network?: Remote };
-export type Settings = { keep: number; slip: number; from: Code | "ALL" };
+export type Settings = { keep: number; slip: number; from: Source | "ALL" };
 /** Bonds already sold for a payment to another network whose dollars have not left yet. */
 export type Pending = { sale: string; from: string; to: string; network: Remote; cents: number; fee: number };
 
@@ -18,10 +18,19 @@ function read<T>(key: string, fallback: T): T {
 const write = (key: string, v: unknown) =>
   v == null ? localStorage.removeItem(`snipbond.${key}`) : localStorage.setItem(`snipbond.${key}`, JSON.stringify(v));
 
-/** Contacts, settings and the test account live in this browser only. Nothing is sent to us. */
+/** Contacts, settings and test accounts live in this browser only. Nothing is sent to us. */
 export const store = {
   session: () => read<Session | null>("session", null),
   setSession: (s: Session | null) => write("session", s),
+  /** Test accounts made here. They stay when you disconnect, so nothing is lost by switching. */
+  accounts: () => read<Session[]>("accounts", []),
+  saveAccount: (s: Session) =>
+    write("accounts", [s, ...read<Session[]>("accounts", []).filter((x) => x.address !== s.address)]),
+  deleteAccount: (address: string) =>
+    write(
+      "accounts",
+      read<Session[]>("accounts", []).filter((x) => x.address !== address),
+    ),
   contacts: () => read<Contact[]>("contacts", []),
   setContacts: (c: Contact[]) => write("contacts", c),
   settings: () => ({ ...DEFAULTS, ...read<Partial<Settings>>("settings", {}) }),
@@ -33,4 +42,7 @@ export const store = {
       "pending",
       read<Pending[]>("pending", []).filter((p) => p.sale !== sale),
     ),
+  /** Where a payment landed on another network, kept so it is asked only once. */
+  arrival: (hash: string) => localStorage.getItem("snipbond.arrived." + hash),
+  setArrival: (hash: string, tx: string) => localStorage.setItem("snipbond.arrived." + hash, tx),
 };

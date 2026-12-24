@@ -1,16 +1,19 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { Logo } from "@/components/logo";
 import { short } from "@/lib/address";
+import { explorerAccount } from "@/lib/horizon";
+import { WALLET_NAME } from "@/wallet/session";
 import { Activity } from "./activity";
 import { AppContext, useApp, useAppState } from "./app-state";
 import { AddDialog, EntryDialog } from "./dialogs";
 import { Gate } from "./gate";
 import { Home } from "./home";
-import { Icon, type IconName } from "./parts";
+import { Icon, type IconName, Out } from "./parts";
 import { Pay } from "./pay";
 import { ContinueDialog } from "./pay-dialog";
-import { ContactDialog, Contacts, DisconnectDialog, SettingsScreen } from "./people";
+import { BackupDialog, ContactDialog, Contacts, DeleteDialog, SettingsScreen } from "./people";
 import { Savings } from "./savings";
 
 const PAGES = {
@@ -22,7 +25,10 @@ const PAGES = {
   settings: SettingsScreen,
 };
 type Page = keyof typeof PAGES;
+const ORDER = Object.keys(PAGES) as Page[];
+const title = (p: Page) => p[0].toUpperCase() + p.slice(1);
 
+/** The page in the address bar. A change slides softly where the browser can do it without extra code. */
 function usePage(): Page {
   const read = () => {
     const h = location.hash.slice(1);
@@ -30,11 +36,21 @@ function usePage(): Page {
   };
   const [page, setPage] = useState<Page>("home");
   useEffect(() => {
+    let now: Page = read();
+    setPage(now);
     const on = () => {
-      setPage(read());
-      scrollTo(0, 0);
+      const next = read();
+      if (next === now) return;
+      const swap = () => {
+        flushSync(() => setPage(next));
+        scrollTo(0, 0);
+      };
+      document.documentElement.dataset.way = ORDER.indexOf(next) > ORDER.indexOf(now) ? "on" : "back";
+      now = next;
+      if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+        document.startViewTransition(swap);
+      else swap();
     };
-    on();
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);
@@ -45,105 +61,151 @@ function Modals() {
   const { modal } = useApp();
   switch (modal?.kind) {
     case "add":
-      return <AddDialog code={modal.code} key={modal.code} />;
+      return <AddDialog first={modal.code} key={modal.code} />;
     case "entry":
       return <EntryDialog entry={modal.entry} />;
     case "contact":
       return <ContactDialog address={modal.address} network={modal.network} />;
     case "continue":
       return <ContinueDialog pending={modal.pending} />;
-    case "disconnect":
-      return <DisconnectDialog />;
+    case "backup":
+      return <BackupDialog />;
+    case "delete":
+      return <DeleteDialog />;
     default:
       return null;
   }
 }
 
+/** Says which network this is, in words people know. */
+export function TestLabel() {
+  return (
+    <>
+      <button className="test" popoverTarget="about-test">
+        Test money
+      </button>
+      <div popover="auto" id="about-test" className="pop">
+        <b>No real money here</b>
+        <p>
+          Snipbond runs on Stellar&apos;s test network, called testnet. Payments really happen there and anyone can look
+          them up, but the money has no value.
+        </p>
+      </div>
+    </>
+  );
+}
+
+function AccountMenu() {
+  const { session, setSession, setToast, go } = useApp();
+  const { address, kind } = session!;
+  const shut = () => document.getElementById("account")?.hidePopover();
+  const copy = () => {
+    shut();
+    navigator.clipboard.writeText(address).then(
+      () => setToast("Address copied"),
+      () => setToast("Your browser blocked copying"),
+    );
+  };
+  const leave = (word: string) => {
+    shut();
+    history.replaceState(null, "", "/app");
+    setSession(null);
+    setToast(word);
+  };
+  return (
+    <>
+      <button className="acct" popoverTarget="account" aria-label="Your account">
+        <Icon k="wallet" />
+        <span>{short(address)}</span>
+        <Icon k="down" />
+      </button>
+      <div popover="auto" id="account" className="pop menu">
+        <b>{WALLET_NAME[kind]}</b>
+        <p className="addr">{address}</p>
+        <button onClick={copy}>Copy address</button>
+        <Out className="" href={explorerAccount(address)}>
+          View on Stellar
+        </Out>
+        <button
+          onClick={() => {
+            shut();
+            go("settings");
+          }}
+        >
+          Settings
+        </button>
+        <hr />
+        <button onClick={() => leave("Choose a wallet")}>Switch wallet</button>
+        <button onClick={() => leave("Disconnected")}>Disconnect</button>
+        {kind === "test" && <p className="fine">This account stays saved in this browser, so you can come back to it.</p>}
+      </div>
+    </>
+  );
+}
+
 function Shell() {
-  const { session, data, offline, refresh, setModal, setToast, toast } = useApp();
+  const { data, offline, refresh } = useApp();
   const page = usePage();
   const Screen = PAGES[page];
-  // A wallet that holds no test bonds is offered some straight away, once per visit.
-  const offered = useRef(false);
-  useEffect(() => {
-    if (!data || offered.current) return;
-    offered.current = true;
-    if (data.holdings.every((h) => !h.units)) setModal({ kind: "add", code: "ALL" });
-  }, [data, setModal]);
-  const address = session!.address;
+  const link = (p: Page) => (
+    <a key={p} href={"#" + p} aria-current={p === page ? "page" : undefined} className={"t-" + p}>
+      <Icon k={p as IconName} />
+      {title(p)}
+    </a>
+  );
   return (
-    <div className="sh">
-      <aside aria-label="Main">
-        <Logo />
-        {(Object.keys(PAGES) as Page[]).map((p) => (
-          <a
-            key={p}
-            className={p === page ? "n on" : "n"}
-            href={"#" + p}
-            aria-current={p === page ? "page" : undefined}
-          >
-            <Icon k={p as IconName} />
-            {p[0].toUpperCase() + p.slice(1)}
-          </a>
-        ))}
-        <div className="ft">Test tokens. They have no value and earn no real interest.</div>
-      </aside>
-      <div>
-        <div className="tb">
-          <div className="mo">
-            <Logo style={{ margin: 0, padding: 0 }} />
-          </div>
-          <div className="hm" />
-          <div>
-            <span className="nt">Testnet</span>
-            <button
-              className="btn mono"
-              id="ad"
-              aria-label="Copy your address"
-              onClick={() =>
-                navigator.clipboard.writeText(address).then(
-                  () => setToast("Address copied"),
-                  () => setToast("Your browser blocked copying"),
-                )
-              }
-            >
-              {short(address)}
-              <Icon k="copy" />
-            </button>
-          </div>
+    <div className="shell">
+      <header>
+        <div className="w">
+          <Logo />
+          <nav aria-label="Main">{ORDER.map(link)}</nav>
+          <TestLabel />
+          <AccountMenu />
         </div>
-        <main>
-          {offline && (
-            <div className="c pd wait" role="alert">
-              <div>
-                <b>We cannot reach the test network</b>
-                <p className="mu">
-                  {data
-                    ? "These numbers may be out of date."
-                    : "Your bonds are safe. Check your connection and try again."}
-                </p>
-              </div>
-              <button className="btn" onClick={() => void refresh()}>
-                Try again
-              </button>
+      </header>
+      {offline && (
+        <div className="notice" role="alert">
+          <p>
+            <b>We cannot reach the test network.</b>{" "}
+            {data ? "These numbers may be out of date." : "Your savings are safe. Check your connection."}
+          </p>
+          <button className="btn" onClick={() => void refresh()}>
+            Try again
+          </button>
+        </div>
+      )}
+      <main>
+        {data ? (
+          <Screen />
+        ) : (
+          <div className="band">
+            <div className="w">
+              <h1 role="status">{offline ? "Waiting for the network" : "Opening your savings…"}</h1>
             </div>
-          )}
-          {data ? (
-            <Screen />
-          ) : (
-            !offline && (
-              <div className="empty" role="status">
-                Loading your savings…
-              </div>
-            )
-          )}
-        </main>
-      </div>
+          </div>
+        )}
+      </main>
+      <footer className="w">Test tokens. They have no value and earn no real interest.</footer>
       {data && <Modals />}
-      {toast && (
-        <div className="tst" role="status">
-          {toast}
-        </div>
+    </div>
+  );
+}
+
+function Message() {
+  const { toast, setToast } = useApp();
+  if (!toast) return null;
+  return (
+    <div className="toast" role="status" key={toast.text}>
+      {toast.text}
+      {toast.undo && (
+        <button
+          onClick={() => {
+            toast.undo!();
+            setToast("");
+          }}
+        >
+          Undo
+        </button>
       )}
     </div>
   );
@@ -151,6 +213,21 @@ function Shell() {
 
 export function App() {
   const state = useAppState();
-  if (state.session === undefined) return null;
-  return <AppContext value={state}>{state.session ? <Shell key={state.session.address} /> : <Gate />}</AppContext>;
+  if (state.session === undefined)
+    return (
+      <div className="shell">
+        <header>
+          <div className="w">
+            <Logo />
+          </div>
+        </header>
+        <div className="band" />
+      </div>
+    );
+  return (
+    <AppContext value={state}>
+      {state.session ? <Shell key={state.session.address} /> : <Gate />}
+      <Message />
+    </AppContext>
+  );
 }

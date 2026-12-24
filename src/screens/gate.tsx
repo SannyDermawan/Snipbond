@@ -1,9 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
+import { short } from "@/lib/address";
 import { PUBLIC_MARKET } from "@/lib/assets";
 import { explain } from "@/lib/pay";
-import { connect, createTestAccount, FriendlyError, type WalletKind } from "@/wallet/session";
+import { connect, createTestAccount, FriendlyError, type Session, type WalletKind } from "@/wallet/session";
+import { store } from "@/wallet/store";
+import { TestLabel } from "./app";
 import { useApp } from "./app-state";
 import { Icon } from "./parts";
 
@@ -14,10 +17,11 @@ export function sentence(e: unknown) {
 }
 
 export function Gate() {
-  const { setSession, setModal } = useApp();
+  const { setSession } = useApp();
+  const [saved] = useState(() => store.accounts());
   const [busy, setBusy] = useState<WalletKind | null>(null);
   const [progress, setProgress] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{ text: string; kind: WalletKind } | null>(null);
 
   // A clone may have to build its own practice market first. Say what is happening meanwhile.
   useEffect(() => {
@@ -33,73 +37,86 @@ export function Gate() {
 
   const start = async (kind: WalletKind) => {
     setBusy(kind);
-    setError("");
+    setError(null);
     try {
-      if (kind === "test") {
-        setSession((await createTestAccount(PUBLIC_MARKET)).session);
-      } else {
-        setSession(await connect(kind));
-      }
-      setModal(null);
+      setSession(kind === "test" ? await createTestAccount(PUBLIC_MARKET) : await connect(kind));
     } catch (e) {
-      setError(sentence(e));
+      setError({ text: sentence(e), kind });
       setBusy(null);
     }
   };
-  const option = (kind: WalletKind, title: string, note: string, tile: React.ReactNode, style: React.CSSProperties) => (
-    <button data-w={kind} disabled={!!busy} onClick={() => start(kind)}>
-      <span className="tk" style={style}>
-        {tile}
-      </span>
-      <span className="who">
-        <b>{title}</b>
+  const trouble = (kinds: WalletKind[]) =>
+    error &&
+    kinds.includes(error.kind) && (
+      <div className="notice" role="alert">
+        <p>{error.text}</p>
+        <button className="btn" onClick={() => start(error.kind)}>
+          Try again
+        </button>
+      </div>
+    );
+  const wallet = (kind: WalletKind, name: string, note: string) => (
+    <button className="pick" disabled={!!busy} onClick={() => start(kind)}>
+      <span>
+        <b>{name}</b>
         <small role={busy === kind ? "status" : undefined}>
-          {busy !== kind ? note : kind === "test" ? progress || "Creating and funding…" : "Waiting for approval…"}
+          {busy === kind ? "Waiting for your approval…" : note}
         </small>
       </span>
       <Icon k="r" />
     </button>
   );
   return (
-    <div className="gate">
-      <div className="hd">
-        <Logo />
-        <span className="nt">Testnet</span>
-      </div>
-      <div className="mid">
-        <h1>Connect to start paying</h1>
-        <p className="mu">Your keys stay in your wallet. Snipbond never holds your money.</p>
-        <section>
-          <h2>I have a wallet</h2>
-          <p className="mu">
-            Try Snipbond with your own Stellar wallet. Set it to testnet first. No real money is used.
-          </p>
-          <div className="wl">
-            {option("varial", "Varial", "Formerly Freighter", "V", { background: "#5b43d6" })}
-            {option("xbull", "xBull", "Browser and mobile", "xB", { background: "#d4452b" })}
+    <div className="shell gate">
+      <header>
+        <div className="w">
+          <Logo />
+          <TestLabel />
+        </div>
+      </header>
+      <main>
+        <div className="band">
+          <div className="w">
+            <h1>Pay people straight from your savings</h1>
+            <p>
+              Your money stays in bonds until the moment you pay. Snipbond sells just enough, and the other person gets
+              dollars.
+            </p>
           </div>
-        </section>
-        <section>
-          <h2>I don&apos;t have a wallet</h2>
-          <p className="mu">
-            Try Snipbond with a free practice account. It also runs on testnet, so no real money is used.
-          </p>
-          <div className="wl">
-            {option("test", "Create a test account", "Ready to pay, with test bonds inside", <Icon k="plus" />, {
-              background: "var(--ac)",
-              color: "#fff",
-            })}
-          </div>
-        </section>
-        {error && (
-          <p className="hint e" role="alert">
-            {error}
-          </p>
-        )}
-      </div>
-      <p className="mu" style={{ fontSize: 13 }}>
-        Runs on Stellar testnet. Tokens here have no real value.
-      </p>
+        </div>
+        <div className="w doors">
+          <section>
+            <h2>New here?</h2>
+            <p>Open a free test account. There is nothing to install and no real money involved.</p>
+            {saved.map((s: Session) => (
+              <button key={s.address} className="pick" disabled={!!busy} onClick={() => setSession(s)}>
+                <span>
+                  <b>Continue with your test account</b>
+                  <small>{short(s.address)}, saved in this browser</small>
+                </span>
+                <Icon k="r" />
+              </button>
+            ))}
+            <button className={saved.length ? "btn l" : "btn a l"} disabled={!!busy} onClick={() => start("test")}>
+              {busy === "test" ? "Opening your account…" : saved.length ? "Create another test account" : "Create a test account"}
+            </button>
+            {busy === "test" && (
+              <p className="fine" role="status">
+                {progress || "This takes about five seconds."}
+              </p>
+            )}
+            {trouble(["test"])}
+          </section>
+          <section>
+            <h2>Have a Stellar wallet?</h2>
+            <p>Connect it and you will see what it really holds. Your keys stay in the wallet.</p>
+            {wallet("varial", "Varial", "Formerly Freighter. Set it to testnet first.")}
+            {wallet("xbull", "xBull", "In the browser and on phones. Set it to testnet first.")}
+            {trouble(["varial", "xbull"])}
+          </section>
+        </div>
+      </main>
+      <footer className="w">Runs on Stellar testnet. Tokens here have no value.</footer>
     </div>
   );
 }

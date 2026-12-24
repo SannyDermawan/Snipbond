@@ -2,62 +2,70 @@
 import { type ReactNode, useState } from "react";
 import type { Transaction } from "@stellar/stellar-sdk";
 import { short } from "@/lib/address";
-import type { Code } from "@/lib/assets";
+import { type Market, PUBLIC_SITE, type Source } from "@/lib/assets";
 import { transferStatus } from "@/lib/circle";
+import type { Rate } from "@/lib/money";
 import type { Network, Remote } from "@/lib/networks";
-import { buildSale, buildSend, explain, type Part, type Problem } from "@/lib/pay";
-import { submit } from "@/lib/stellar";
-import { FriendlyError, sign } from "@/wallet/session";
+import { explain, type Part, type Problem } from "@/lib/pay";
+import { FriendlyError, sign, signing } from "@/wallet/session";
 import { type Pending, store } from "@/wallet/store";
-import { useApp, useData } from "./app-state";
-import { cents, plural, units } from "./format";
-import { Dialog, Rows } from "./parts";
+import { totalOf, useApp, useData } from "./app-state";
+import { BOND_TEXT, cents, codeText, nameOfBond, units } from "./format";
+import { ChainLinks, Dialog, Flag, Rows, useClose } from "./parts";
 
 export type Order = {
   to: string;
   network: Network;
   name?: string;
+  /** How the money gets there: USDC on Stellar, XLM, USDC kept for them to collect, or through Circle. */
+  way: "usdc" | "xlm" | "kept" | "bridge";
+  opens: boolean;
+  xlm?: { rate: Rate; units: bigint };
+  memo: string;
   cents: number;
   fee: number;
   parts: Part[];
-  /** Bonds the sender picked. Empty means an even split across all of them. */
-  chosen: Code[];
 };
 type Step =
+  | { at: "agree" }
   | { at: "review" }
   | { at: "running"; labels: string[]; now: number }
-  | { at: "done"; hash: string; arrived: boolean }
+  | { at: "done"; hash: string; arrival?: string; late?: boolean; claim?: string }
   | { at: "failed"; problem: Problem; pending?: Pending };
 
 const problemOf = (e: unknown, parts: Part[] = []): Problem =>
-  e instanceof FriendlyError ? { title: e.title, text: e.message + " Nothing was sold." } : explain(e, parts);
+  e instanceof FriendlyError
+    ? { title: e.title, text: e.message + " Nothing was sold." }
+    : explain(e, parts, nameOfBond);
 
 function Steps({ labels, now }: { labels: string[]; now: number }) {
   return (
-    <ul className="sp" role="status">
-      {labels.map((s, i) => (
-        <li key={s} className={i < now ? "ok" : i === now ? "on" : ""}>
-          <i>{i < now ? "✓" : i + 1}</i>
-          {s}
-        </li>
-      ))}
-    </ul>
+    <>
+      <ol className="steps" role="status">
+        {labels.map((s, i) => (
+          <li key={s} className={i < now ? "ok" : i === now ? "on" : ""}>
+            {s}
+          </li>
+        ))}
+      </ol>
+      <p className="fine">Keep this window open.</p>
+    </>
   );
 }
 
-/** Waits for Circle to deliver, for up to about a minute and a half. */
-async function waitForArrival(hash: string) {
+/** Waits for Circle to deliver, for up to about a minute and a half. Gives the transaction it arrived with. */
+async function waitForArrival(hash: string): Promise<string | undefined> {
   const end = Date.now() + 90_000;
   while (Date.now() < end) {
     const s = await transferStatus(hash).catch(() => null);
     if (s?.state === "done") {
-      localStorage.setItem("snipbond.arrived." + hash, s.destinationTx!);
-      return true;
+      store.setArrival(hash, s.destinationTx!);
+      return s.destinationTx;
     }
-    if (s?.state === "failed") return false;
+    if (s?.state === "failed") return undefined;
     await new Promise((r) => setTimeout(r, 2000));
   }
-  return false;
+  return undefined;
 }
 
 /** Signs and sends one transaction, moving the step list along. */
@@ -66,64 +74,122 @@ function useSender() {
   return async (tx: Transaction, onSigned: () => void) => {
     const signed = await sign(session!, tx);
     onSigned();
-    return submit(signed);
+    return (await signing()).submit(signed);
   };
+}
+function useCopy() {
+  const { setToast } = useApp();
+  return (text: string, said: string) =>
+    navigator.clipboard.writeText(text).then(
+      () => setToast(said),
+      () => setToast("Your browser blocked copying"),
+    );
+}
+/** Links people send to each other point at the public site when this copy runs on someone's own machine. */
+const linkTo = (path: string, m: Market) =>
+  (location.hostname === "localhost" && m.mode === "public" ? PUBLIC_SITE : location.origin) + path;
+
+const CloseButton = ({ children, plain }: { children: ReactNode; plain?: boolean }) => (
+  <button type="button" className={plain ? "btn l" : "btn a l"} onClick={useClose()}>
+    {children}
+  </button>
+);
+
+/** What leaves your savings, in words and dollars first. Token codes and amounts are the small print. */
+function SoldList({ parts, limits }: { parts: Part[]; limits?: boolean }) {
+  const { market } = useData();
+  return (
+    <ul className="list">
+      {parts.map((p) => (
+        <li key={p.code}>
+          <Flag code={p.code} />
+          <span className="who">
+            <b>{BOND_TEXT[p.code].name}</b>
+            <small>
+              {units(p.sell)} {codeText(market, p.code)}
+              {limits && p.code !== "USDC" && <>, never more than {units(p.max)}</>}
+            </small>
+          </span>
+          <span className="sum">{cents(p.cents)}</span>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function PayDialog({
-  order,
+  order: first,
   onClose,
   onWithout,
 }: {
   order: Order;
   onClose: () => void;
-  onWithout: (c: Code) => void;
+  onWithout: (c: Source) => void;
 }) {
   const { session, contacts, refresh, setModal, go, reloadPending } = useApp();
   const { market, holdings } = useData();
-  const [step, setStep] = useState<Step>({ at: "review" });
+  const [order, setOrder] = useState(first);
+  const [step, setStep] = useState<Step>({ at: first.way === "xlm" ? "agree" : "review" });
   // What was on screen when the payment was reviewed, before the balances change.
-  const [left] = useState(() => holdings.reduce((t, h) => t + h.cents, 0) - order.cents - order.fee);
+  const [left] = useState(() => totalOf(holdings) - order.cents - order.fee);
   const send = useSender();
-  const { to, network, parts } = order;
+  const copy = useCopy();
+  const { to, network, parts, way } = order;
+  const remote = way === "bridge" ? (network as Remote) : null;
   const who = order.name ?? short(to);
-  const wallet = session!.kind === "test" ? "with your test account" : "in your wallet";
-  const remote = network !== "Stellar";
+  const own = session!.kind !== "test";
+  const pays = cents(order.cents + order.fee);
+  const gets = order.xlm ? `${units(order.xlm.units)} XLM` : `${(order.cents / 100).toFixed(2)} USDC`;
+  const worth = order.xlm ? `${gets}, worth about ${cents(order.cents)}` : gets;
 
   const run = async () => {
+    const ask = own ? "Approve it in your wallet" : "Approving";
+    const sells = remote && parts.some((p) => p.code !== "USDC");
     const labels = remote
       ? [
-          "Approve the sale " + wallet,
-          "Selling " + plural(parts),
-          "Approve the transfer " + wallet,
-          "Sending to " + network + " through Circle",
+          ...(sells ? [own ? "Approve the sale in your wallet" : "Approving the sale", "Selling just enough bonds"] : []),
+          own ? "Approve the transfer in your wallet" : "Approving the transfer",
+          "Sending dollars to " + network,
         ]
-      : ["Approve " + wallet, "Selling and paying on Stellar"];
+      : [ask, way === "kept" ? "Selling and putting it in their name" : "Selling and paying in one go"];
     const show = (now: number) => setStep({ at: "running", labels, now });
     let sold: Pending | undefined;
     try {
       show(0);
       const me = session!.address;
-      const sale = await buildSale(market, me, parts, remote ? me : to);
-      let hash = await send(sale, () => show(1));
-      let arrived = true;
-      if (remote) {
-        sold = { sale: hash, from: me, to, network: network as Remote, cents: order.cents, fee: order.fee };
-        store.addPending(sold);
-        show(2);
-        hash = await send(await buildSend(me, to, network as Remote, order.cents, order.fee), () => show(3));
-        store.removePending(sold.sale);
+      const { buildHeld, buildSale, buildSend, buildXlmSale } = await signing();
+      let hash = "";
+      if (way === "kept") {
+        const { tx, id } = await buildHeld(market, me, parts, to);
+        hash = await send(tx, () => show(1));
+        setStep({ at: "done", hash, claim: id });
+      } else if (!remote) {
+        const tx = order.xlm
+          ? await buildXlmSale(market, me, parts, to, order.opens, order.xlm.rate, order.memo)
+          : await buildSale(market, me, parts, to, order.memo);
+        hash = await send(tx, () => show(1));
+        setStep({ at: "done", hash });
+      } else {
+        if (sells) {
+          hash = await send(await buildSale(market, me, parts, me), () => show(1));
+          sold = { sale: hash, from: me, to, network: remote, cents: order.cents, fee: order.fee };
+          store.addPending(sold);
+        }
+        const at = sells ? 2 : 0;
+        show(at);
+        hash = await send(await buildSend(me, to, remote, order.cents, order.fee), () => show(at + 1));
+        if (sold) store.removePending(sold.sale);
         sold = undefined;
-        arrived = await waitForArrival(hash);
+        const arrival = await waitForArrival(hash);
+        setStep({ at: "done", hash, arrival, late: !arrival });
       }
-      setStep({ at: "done", hash, arrived });
     } catch (e) {
       const problem = sold
         ? {
             title: "The transfer did not start",
-            text: "Your bonds are sold and the dollars are safe in your wallet as USDC. You can send them now or later from Home.",
+            text: "Your bonds are sold and the dollars are safe in your wallet as USDC. You can send them now, or later from Home.",
           }
-        : problemOf(e, parts);
+        : problemOf(e, remote ? parts.filter((p) => p.code !== "USDC") : parts);
       setStep({ at: "failed", problem, pending: sold });
     }
     reloadPending();
@@ -135,63 +201,115 @@ export function PayDialog({
     go("home");
   };
 
+  if (step.at === "agree")
+    return (
+      <Dialog title="Send XLM instead of USDC?" onClose={onClose} step="agree">
+        <p className="lead">
+          This wallet can&apos;t receive USDC yet. You still pay {cents(order.cents)} from your bonds, and they get about{" "}
+          {cents(order.cents)} in XLM. They don&apos;t need to do anything.
+        </p>
+        <Rows
+          rows={[
+            ["You pay", cents(order.cents)],
+            ["They get", worth],
+            ["You keep", cents(left)],
+          ]}
+        />
+        <p className="fine">
+          XLM is Stellar&apos;s own currency. Its price can go up or down.
+          {order.opens && " Stellar keeps 1 XLM of it in the new wallet, as it does in every wallet."}
+        </p>
+        <div className="stack">
+          <button className="btn a l" onClick={() => setStep({ at: "review" })}>
+            Send XLM
+          </button>
+          <CloseButton plain>Go back</CloseButton>
+        </div>
+        <details className="quiet-more">
+          <summary>It must be USDC</summary>
+          <p>
+            Then they have to approve once. On Stellar, a token only arrives after its owner says yes to it. The USDC waits
+            on Stellar in their name, you send them a link, and they collect it. Until they do, you can take it back.
+          </p>
+          <button
+            className="btn"
+            onClick={() => {
+              setOrder({ ...order, way: "kept", xlm: undefined, memo: "" });
+              setStep({ at: "review" });
+            }}
+          >
+            Keep USDC for them
+          </button>
+        </details>
+      </Dialog>
+    );
   if (step.at === "running")
     return (
-      <Dialog title={"Paying " + cents(order.cents)} onClose={onClose} lock key="run">
+      <Dialog title={`Paying ${cents(order.cents)}`} onClose={onClose} lock step="run">
         <Steps labels={step.labels} now={step.now} />
-        <p className="mu">Keep this window open.</p>
       </Dialog>
     );
   if (step.at === "done")
     return (
-      <Dialog title={step.arrived ? "Payment sent" : "Payment on its way"} onClose={leave} key="done">
-        <div className="big num">{cents(order.cents)}</div>
-        <p className="mu" style={{ margin: "4px 0 14px" }}>
-          {step.arrived
-            ? who + " received " + (order.cents / 100).toFixed(2) + " USDC on " + network
-            : "Circle is taking longer than usual. The money has left your wallet and will reach " +
-              who +
-              ". Activity shows when it lands."}
+      <Dialog title={step.late ? "On its way" : step.claim ? "Waiting for them" : "Payment sent"} onClose={leave} step="done">
+        <div className="big">{cents(order.cents)}</div>
+        <p className="lead">
+          {step.late
+            ? `Circle is taking longer than usual. The money has left your wallet and will reach ${who}. Activity shows when it lands.`
+            : step.claim
+              ? `${gets} is on Stellar in the name of ${who}. Send them the link below so they can collect it.`
+              : `${who} received ${worth}, on ${network}.`}
         </p>
+        {step.claim && (
+          <button className="btn a l" onClick={() => void copy(linkTo("/claim/" + step.claim, market), "Link copied")}>
+            Copy the link for them
+          </button>
+        )}
+        <ChainLinks hash={step.hash} remote={remote} arrival={step.arrival} />
+        {!remote && !step.claim && (
+          <p className="fine">
+            This is test money. Many wallets, MetaMask among them, may only show Stellar&apos;s real network, so it may not
+            appear there. The Stellar record above is the proof.
+          </p>
+        )}
+        <h3>Sold from your savings</h3>
+        <SoldList parts={parts} />
         <Rows
           rows={[
-            ["Sold", <Sold key="s" parts={parts} />],
-            ["Left in savings", cents(left)],
-            [
-              "Transaction",
-              <a key="t" className="lk" href={"/r/" + step.hash} target="_blank">
-                View receipt
-              </a>,
-            ],
+            ...(order.fee ? ([["Fee", cents(order.fee)]] as [string, string][]) : []),
+            ["You paid", pays],
+            ["You keep", cents(left)],
           ]}
         />
-        <div style={{ display: "grid", gap: 9, marginTop: 16 }}>
-          <button className="btn a l" onClick={leave}>
-            Done
-          </button>
-          {!contacts.some((c) => c.address === to) && (
-            <button
-              className="btn l"
-              onClick={() => {
-                leave();
-                setModal({ kind: "contact", address: to, network: remote ? network : "" });
-              }}
-            >
-              Save contact
+        <div className="stack">
+          <CloseButton plain={!!step.claim}>Done</CloseButton>
+          <div className="pair">
+            <button className="btn" onClick={() => void copy(linkTo("/r/" + step.hash, market), "Receipt link copied")}>
+              Copy receipt link
             </button>
-          )}
+            {!contacts.some((c) => c.address === to) && (
+              <button
+                className="btn"
+                onClick={() => {
+                  leave();
+                  setModal({ kind: "contact", address: to, network: remote ?? "" });
+                }}
+              >
+                Save contact
+              </button>
+            )}
+          </div>
         </div>
       </Dialog>
     );
   if (step.at === "failed") {
     const { problem, pending } = step;
-    const others = parts.length > 1;
     return (
-      <Dialog title={problem.title} onClose={pending ? leave : onClose} key="fail">
-        <p className="mu why" role="alert">
+      <Dialog title={problem.title} onClose={pending ? leave : onClose} step="failed">
+        <p className="lead" role="alert">
           {problem.text}
         </p>
-        <div style={{ display: "grid", gap: 9 }}>
+        <div className="stack">
           {pending ? (
             <button
               className="btn a l"
@@ -203,13 +321,11 @@ export function PayDialog({
               Continue sending
             </button>
           ) : (
-            <button className="btn a l" onClick={onClose}>
-              Review again
-            </button>
+            <CloseButton>Review again</CloseButton>
           )}
-          {!pending && problem.code && others && (
+          {!pending && problem.code && parts.length > 1 && (
             <button className="btn l" onClick={() => onWithout(problem.code!)}>
-              Pay without {problem.code}
+              Pay without {nameOfBond(problem.code)}
             </button>
           )}
         </div>
@@ -217,53 +333,33 @@ export function PayDialog({
     );
   }
   return (
-    <Dialog title="Review payment" onClose={onClose} key="review">
-      <div className="big num">{cents(order.cents)}</div>
-      <p className="mu" style={{ margin: "4px 0 14px" }}>
+    <Dialog title="Check and pay" onClose={onClose} step="review">
+      <div className="big">{cents(order.cents)}</div>
+      <p className="lead">
         to {who} on {network}
-        <span className="mono full">{to}</span>
+        <span className="addr">{to}</span>
       </p>
-      <table className="sl">
-        <thead>
-          <tr>
-            <th>You sell</th>
-            <th>Amount</th>
-            <th>Never more than</th>
-          </tr>
-        </thead>
-        <tbody>
-          {parts.map((p) => (
-            <tr key={p.code}>
-              <td>{p.code}</td>
-              <td>{units(p.sell)}</td>
-              <td>{units(p.max)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
       <Rows
         rows={[
+          ["You pay", pays],
+          [way === "kept" ? "They collect" : "They get", worth],
           ["Network fee", remote ? cents(order.fee) : "Under $0.01"],
-          [
-            "Approvals",
-            (remote ? "2 " : "1 ") + (session!.kind === "test" ? "by your test account" : "in your wallet"),
-          ],
-          ["Left in savings", cents(left)],
+          ...(order.memo ? ([["Memo", order.memo]] as [string, string][]) : []),
+          ["You keep", cents(left)],
         ]}
       />
-      <button className="btn a l" style={{ marginTop: 16 }} onClick={run}>
-        Confirm and pay
+      <h3>Sold from your savings</h3>
+      <SoldList parts={parts} limits />
+      <p className="fine">
+        {own && remote ? "Your wallet asks you twice: once to sell, once to send. " : ""}
+        If a price moves past its limit, everything is cancelled and you keep your bonds.
+      </p>
+      <button className="btn a l" onClick={run}>
+        Pay {cents(order.cents)}
       </button>
     </Dialog>
   );
 }
-
-const Sold = ({ parts }: { parts: Part[] }): ReactNode =>
-  parts.map((p) => (
-    <span key={p.code} style={{ display: "block" }}>
-      {units(p.sell)} {p.code}
-    </span>
-  ));
 
 /** Finishes a payment to another network that stopped after the bonds were sold. */
 export function ContinueDialog({ pending }: { pending: Pending }) {
@@ -274,16 +370,18 @@ export function ContinueDialog({ pending }: { pending: Pending }) {
   const who = contacts.find((c) => c.address === pending.to)?.name ?? short(pending.to);
   const run = async () => {
     const labels = [
-      "Approve the transfer " + (session!.kind === "test" ? "with your test account" : "in your wallet"),
-      "Sending to " + pending.network + " through Circle",
+      session!.kind === "test" ? "Approving the transfer" : "Approve the transfer in your wallet",
+      "Sending dollars to " + pending.network,
     ];
     try {
       setStep({ at: "running", labels, now: 0 });
+      const { buildSend } = await signing();
       const tx = await buildSend(pending.from, pending.to, pending.network, pending.cents, pending.fee);
       const hash = await send(tx, () => setStep({ at: "running", labels, now: 1 }));
       store.removePending(pending.sale);
       reloadPending();
-      setStep({ at: "done", hash, arrived: await waitForArrival(hash) });
+      const arrival = await waitForArrival(hash);
+      setStep({ at: "done", hash, arrival, late: !arrival });
     } catch (e) {
       const { title } = problemOf(e);
       setStep({
@@ -295,49 +393,32 @@ export function ContinueDialog({ pending }: { pending: Pending }) {
   };
   if (step.at === "running")
     return (
-      <Dialog title={"Sending " + cents(pending.cents)} onClose={close} lock key="run">
+      <Dialog title={`Sending ${cents(pending.cents)}`} onClose={close} lock step="run">
         <Steps labels={step.labels} now={step.now} />
-        <p className="mu">Keep this window open.</p>
       </Dialog>
     );
   const done = step.at === "done" ? step : null;
   const failed = step.at === "failed" ? step.problem : null;
   return (
     <Dialog
-      title={done ? (done.arrived ? "Payment sent" : "Payment on its way") : (failed?.title ?? "Continue sending")}
+      title={done ? (done.late ? "On its way" : "Payment sent") : (failed?.title ?? "Continue sending")}
       onClose={close}
-      key="ask"
+      step={done ? "done" : "ask"}
     >
-      <div className="big num">{cents(pending.cents)}</div>
-      <p className="mu" style={{ margin: "4px 0 14px" }} role={failed ? "alert" : undefined}>
-        {failed ? failed.text : "to " + who + " on " + pending.network}
-        <span className="mono full">{pending.to}</span>
+      <div className="big">{cents(pending.cents)}</div>
+      <p className="lead" role={failed ? "alert" : undefined}>
+        {failed ? failed.text : `to ${who} on ${pending.network}`}
+        <span className="addr">{pending.to}</span>
       </p>
       {done ? (
         <>
-          <Rows
-            rows={[
-              [
-                "Transaction",
-                <a key="t" className="lk" href={"/r/" + done.hash} target="_blank">
-                  View receipt
-                </a>,
-              ],
-            ]}
-          />
-          <button className="btn a l" style={{ marginTop: 16 }} onClick={close}>
-            Done
-          </button>
+          <ChainLinks hash={done.hash} remote={pending.network} arrival={done.arrival} />
+          <CloseButton>Done</CloseButton>
         </>
       ) : (
         <>
-          <Rows
-            rows={[
-              ["Network fee", cents(pending.fee)],
-              ["Approvals", "1"],
-            ]}
-          />
-          <button className="btn a l" style={{ marginTop: 16 }} onClick={run}>
+          <Rows rows={[["Network fee", cents(pending.fee)]]} />
+          <button className="btn a l" onClick={run}>
             {failed ? "Try again" : "Send now"}
           </button>
         </>

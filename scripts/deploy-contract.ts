@@ -3,15 +3,17 @@
  *   stellar contract build && npx tsx scripts/deploy-contract.ts
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { Address, hash, Keypair, Operation, scValToNative, TransactionBuilder, type xdr } from "@stellar/stellar-sdk";
+import { Address, hash, Keypair, Operation, rpc, scValToNative, TransactionBuilder, type xdr } from "@stellar/stellar-sdk";
 import published from "../src/config/public-market.json";
 import { USDC } from "../src/lib/assets";
-import { activate, FEE, PASSPHRASE, soroban, toHex } from "../src/lib/stellar";
+import { activate, PASSPHRASE } from "../src/lib/horizon";
+import { FEE, RPC_URL, toAsset } from "../src/lib/tx";
 
 /** Circle's TokenMessengerMinter on Stellar testnet. */
 const MESSENGER = "CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP";
 const wasm = readFileSync(new URL("../target/wasm32v1-none/release/snipbond.wasm", import.meta.url));
 const k = Keypair.random();
+const soroban = new rpc.Server(RPC_URL);
 
 async function run(op: xdr.Operation) {
   const source = await soroban.getAccount(k.publicKey());
@@ -29,13 +31,13 @@ async function run(op: xdr.Operation) {
 
 await activate(k.publicKey());
 const up = await run(Operation.uploadContractWasm({ wasm }));
-console.log("wasm", toHex(hash(wasm)), up.hash);
+console.log("wasm", Buffer.from(hash(wasm)).toString("hex"), up.hash);
 const made = await run(
   Operation.createCustomContract({
     address: new Address(k.publicKey()),
     wasmHash: hash(wasm),
     salt: crypto.getRandomValues(new Uint8Array(32)),
-    constructorArgs: [new Address(USDC.contractId(PASSPHRASE)).toScVal(), new Address(MESSENGER).toScVal()],
+    constructorArgs: [new Address(toAsset(USDC).contractId(PASSPHRASE)).toScVal(), new Address(MESSENGER).toScVal()],
   }),
 );
 const contract = String(scValToNative(made.value!));

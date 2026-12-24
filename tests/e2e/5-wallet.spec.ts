@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
-import { confirm, done, fill, log, PAYEE, picture } from "./helpers";
+import { confirm, done, fill, giveBack, heading, log, newStellar, onStellar, openAccount, pay, PAYEE, picture, review } from "./helpers";
 
 /**
  * Stands in for the Varial browser extension: it answers the same window messages the real
@@ -71,24 +71,85 @@ test("a Varial-style wallet connects, gets test bonds and pays", async ({ page }
   wallet.network = TESTNET;
   await connect.click();
 
-  // A connected wallet without test bonds is offered them at once.
+  // A connected wallet shows what it really holds, and nothing is added without asking.
+  await expect(page.locator("[data-total]")).toHaveText("$0.00");
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Your Varial wallet");
+  await expect(dialog).toHaveCount(0);
   await picture(page, "app-wallet-empty");
+  await page.getByRole("button", { name: "Get free test bonds" }).first().click();
+  await expect(dialog).toContainText("Varial will ask you to approve");
   await dialog.getByRole("button", { name: "Add test bonds" }).click();
-  await expect(dialog.getByRole("heading")).toHaveText("Added", { timeout: 90_000 });
+  await expect(heading(page)).toHaveText("Your test bonds are here", { timeout: 90_000 });
   expect(wallet.asked).toBe(1);
-  await done(page);
+  await dialog.getByRole("button", { name: "Not now" }).click();
+
+  // No signature is asked for before the sender agrees to XLM.
+  await fill(page, newStellar().publicKey(), "1");
+  await review(page);
+  await dialog.getByRole("button", { name: "Go back" }).click();
+  expect(wallet.asked).toBe(1);
 
   await fill(page, PAYEE, "2");
   wallet.reject = true;
-  await page.getByRole("button", { name: "Review payment" }).click();
-  await expect(dialog).toContainText("1 in your wallet");
-  await page.getByRole("button", { name: "Confirm and pay" }).click();
-  await expect(dialog.getByRole("heading")).toHaveText("You did not approve it");
+  await review(page);
+  await dialog.getByRole("button", { name: /^Pay \$/ }).click();
+  await expect(heading(page)).toHaveText("You did not approve it");
   await picture(page, "error-rejected");
   await page.getByRole("button", { name: "Review again" }).click();
   wallet.reject = false;
   log("wallet", await confirm(page));
   await done(page);
+});
+
+test("USDC kept for a new wallet is collected with one approval, or taken back", async ({ browser }) => {
+  const sender = await browser.newPage();
+  await openAccount(sender);
+  const dialog = sender.getByRole("dialog");
+  const key = Keypair.random();
+  const keep = async (to: string) => {
+    await fill(sender, to, "1");
+    await review(sender);
+    await dialog.getByText("It must be USDC").click();
+    await dialog.getByRole("button", { name: "Keep USDC for them" }).click();
+    return pay(sender, "Waiting for them");
+  };
+  await sender.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const sent = await keep(key.publicKey());
+  await picture(sender, "app-kept");
+  await dialog.getByRole("button", { name: "Copy the link for them" }).click();
+  const link = await sender.evaluate(() => navigator.clipboard.readText());
+  await done(sender);
+
+  // The receiver: a wallet that was never opened and holds no XLM.
+  const page = await browser.newPage();
+  await fakeWallet(page, key);
+  await page.goto(new URL(link).pathname);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("$1.00 is waiting for you");
+  await picture(page, "claim");
+  await page.getByRole("button", { name: /Varial/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("It is yours", { timeout: 60_000 });
+  const collected = (await page.getByRole("link", { name: "View on Stellar" }).getAttribute("href"))!.split("/").pop();
+  expect((await onStellar(key.publicKey()))!.usdc).toBe("1.0000000");
+  log("kept", { to: key.publicKey(), sent: sent.hash, collected });
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Already collected");
+  await page.close();
+
+  await keep(newStellar().publicKey());
+  await done(sender);
+  await sender.goto("/app#activity");
+  await sender.getByRole("button", { name: /Waiting for them to collect/ }).click();
+  await dialog.getByRole("button", { name: "Take it back" }).click();
+  await expect(sender.getByText("$1.00 is back in your wallet as USDC")).toBeVisible();
+
+  // Those dollars can pay someone, without selling a bond.
+  await sender.goto("/app#home");
+  await expect(sender.getByText("Digital dollars")).toBeVisible();
+  await fill(sender, PAYEE, "1");
+  await sender.getByText("What pays for it").click();
+  await sender.getByRole("group", { name: "Pay from" }).getByRole("button", { name: /Digital dollars/ }).click();
+  await confirm(sender);
+  await done(sender);
+  await giveBack(sender);
+  await sender.close();
 });

@@ -28,7 +28,7 @@ const readLocal = (): Local | null => (!deployed() && existsSync(FILE) ? JSON.pa
 async function practice(): Promise<Local> {
   const saved = readLocal();
   if (saved) return saved;
-  state.building ??= buildPracticeMarket(usd, (s) => (state.progress = s))
+  state.building ??= buildPracticeMarket(usd, prices.xlm.usd, (s) => (state.progress = s))
     .then((made) => {
       mkdirSync(join(process.cwd(), ".snipbond"), { recursive: true });
       writeFileSync(FILE, JSON.stringify(made, null, 2), { mode: 0o600 });

@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { type Keypair, Memo } from "@stellar/stellar-sdk";
-import { horizon } from "../lib/stellar";
+import { list } from "../lib/horizon";
 import { MarketError } from "./engine";
 
 /** Free grants per day. An "account" and an "add" count the same. */
@@ -24,17 +24,19 @@ function enforce(all: number, mine: number) {
 export async function ledgerLimit(maker: Keypair, visitor: string): Promise<Memo> {
   const tag = visitorTag(maker.rawSecretKey(), visitor);
   const day = today();
-  let page = await horizon.transactions().forAccount(maker.publicKey()).order("desc").limit(200).call();
-  let [all, mine] = [0, 0];
+  let [all, mine, cursor] = [0, 0, ""];
   for (let i = 0; i < 6; i++) {
-    const rows = page.records.filter((t) => t.created_at.startsWith(day));
+    const page = await list<{ created_at: string; memo_type: string; memo?: string; paging_token: string }>(
+      `/accounts/${maker.publicKey()}/transactions?order=desc&limit=200&cursor=${cursor}`,
+    );
+    const rows = page.filter((t) => t.created_at.startsWith(day));
     for (const t of rows) {
       if (t.memo_type !== "hash" || !t.memo) continue;
       all++;
       if (tag.equals(Buffer.from(t.memo, "base64"))) mine++;
     }
     if (rows.length < 200) break;
-    page = await page.next();
+    cursor = rows[199].paging_token;
   }
   enforce(all, mine);
   return Memo.hash(tag);

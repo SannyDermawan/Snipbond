@@ -1,5 +1,6 @@
 {
   "note": "Dollar prices used by the test market. Real market prices, copied on the dates shown.",
+  "xlm": { "usd": "0.115186", "date": "2026-12-23", "source": "Stellar mainnet, last XLM/USDC trade of the day" },
   "bonds": {
     "USTRY": { "usd": "1.084835", "date": "2026-12-23", "source": "Stellar mainnet, last USTRY/USDC trade of the day" },
     "CETES": { "usd": "0.060132", "date": "2026-12-23", "source": "Stellar mainnet, last CETES/USDC trade of the day" },

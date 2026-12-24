@@ -464,8 +464,15 @@ export default function Landing() {
               <details>
                 <summary>Does the other person need Snipbond too?</summary>
                 <p>
-                  No. They just need a wallet that accepts USDC on Stellar, Solana, Base, Arbitrum, Ethereum, Polygon or
-                  Avalanche.
+                  No. They just need a wallet address on Stellar, Solana, Base, Arbitrum, Ethereum, Polygon or Avalanche.
+                </p>
+              </details>
+              <details>
+                <summary>Why would someone get XLM instead of dollars?</summary>
+                <p>
+                  On Stellar, a person has to accept a token before it can reach them. That keeps unwanted tokens out, but
+                  a new wallet has not accepted USDC yet. XLM, Stellar&apos;s own currency, needs no such step. So we ask
+                  you first, then send XLM of the same value, and the other person does nothing.
                 </p>
               </details>
               <details>

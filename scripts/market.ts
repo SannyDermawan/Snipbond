@@ -2,18 +2,21 @@
  * Runs the public test market. Only the maintainer needs this; judges and developers do not.
  *   npm run market setup    create the market once, writes keys to $MARKET_KEYS (outside the repo)
  *   npm run market status   stock, prices and USDC left
+ *   npm run market fund     add free test XLM to the market
  *   npm run market reprice  update offers from src/config/prices.json
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { Asset, Keypair, Operation } from "@stellar/stellar-sdk";
 import prices from "../src/config/prices.json";
 import published from "../src/config/public-market.json";
-import { assetOf, type Code, CODES, type Market, PUBLIC_MARKET, routeOf, USDC } from "../src/lib/assets";
+import { assetOf, type Code, CODES, keyOf, type Market, PUBLIC_MARKET, routeOf, USDC as USDC_TOKEN } from "../src/lib/assets";
+import { activate, failureOf, getBalances } from "../src/lib/horizon";
 import { usdFromRate } from "../src/lib/money";
 import { getQuotes, maxAdd } from "../src/lib/quotes";
-import { activate, buildTx, failureOf, getBalances, keyOf, submit } from "../src/lib/stellar";
+import { buildTx, submit, toAsset } from "../src/lib/tx";
 import { buyOps, channelOps, existingOffers, offerOps } from "../src/server/engine";
 
+const USDC = toAsset(USDC_TOKEN);
 const file = process.env.MARKET_KEYS;
 const usd = Object.fromEntries(CODES.map((c) => [c, prices.bonds[c].usd])) as Record<Code, string>;
 
@@ -26,6 +29,14 @@ async function send(k: Keypair, label: string, ops: Parameters<typeof buildTx>[1
   const tx = await buildTx(k.publicKey(), ops);
   tx.sign(k, ...extra);
   console.log(label, await submit(tx));
+}
+
+/** More free XLM: open spare accounts with the public faucet and merge them into the maker. */
+async function fund(maker: Keypair) {
+  const spare = Array.from({ length: 5 }, () => Keypair.random());
+  for (const s of spare) await activate(s.publicKey());
+  const merges = spare.map((s) => Operation.accountMerge({ source: s.publicKey(), destination: maker.publicKey() }));
+  await send(maker, "merge spare XLM", merges, spare);
 }
 
 async function setup() {
@@ -49,15 +60,11 @@ async function setup() {
   const target = new URL("../src/config/public-market.json", import.meta.url);
   writeFileSync(target, `${JSON.stringify({ ...published, market: saved }, null, 2)}\n`);
 
-  // More free XLM: open spare accounts and merge them into the maker.
-  const spare = Array.from({ length: 5 }, () => Keypair.random());
-  for (const s of spare) await activate(s.publicKey());
-  const merges = spare.map((s) => Operation.accountMerge({ source: s.publicKey(), destination: me }));
-  await send(maker, "merge spare XLM", merges, spare);
+  await fund(maker);
 
-  const route = routeOf(market);
-  const usdy = assetOf(market, "USDY");
-  const trusted = [route, USDC, ...CODES.map((c) => assetOf(market, c))];
+  const route = toAsset(routeOf(market));
+  const usdy = toAsset(assetOf(market, "USDY"));
+  const trusted = [route, USDC, ...CODES.map((c) => toAsset(assetOf(market, c)))];
   await send(
     maker,
     "trustlines and practice tokens",
@@ -77,7 +84,7 @@ async function setup() {
       sendAsset: from,
       sendMax: max,
       destination: me,
-      destAsset: assetOf(market, code),
+      destAsset: toAsset(assetOf(market, code)),
       destAmount: amount,
     });
     try {
@@ -90,7 +97,7 @@ async function setup() {
   await buy("TESOURO", "10000", USDC, "2100");
   await buy("GILTS", "400", Asset.native(), "900");
   try {
-    await send(maker, "buy CETES", [await buyOps(me, assetOf(market, "CETES"), "12000")]);
+    await send(maker, "buy CETES", [await buyOps(me, toAsset(assetOf(market, "CETES")), "12000")]);
   } catch (e) {
     console.log("buy CETES failed", JSON.stringify(failureOf(e)), (e as Error).message);
   }
@@ -99,15 +106,18 @@ async function setup() {
 
 async function reprice(market: Market = PUBLIC_MARKET) {
   const maker = Keypair.fromSecret(keys().maker);
-  const usdc = (await getBalances(market.maker)).tokens[keyOf(USDC)];
-  await send(maker, "offers", offerOps(market, usd, usdc, await existingOffers(market.maker)));
+  const b = await getBalances(market.maker);
+  // Part of the XLM pays people who cannot hold USDC yet. The rest opens test accounts.
+  const amounts = { usdc: b.tokens[keyOf(USDC_TOKEN)], xlm: String(Math.floor(Number(b.xlm) * 0.6)) };
+  const old = await existingOffers(market.maker);
+  await send(maker, "offers", offerOps(market, usd, prices.xlm.usd, amounts, old));
   await status(market);
 }
 
 async function status(market: Market = PUBLIC_MARKET) {
   const q = await getQuotes(market);
   const max = maxAdd(q);
-  console.log("USDC left", Number(q.usdc) / 1e7);
+  console.log("USDC left", Number(q.usdc) / 1e7, "XLM left", Number(q.xlm?.left ?? 0) / 1e7);
   for (const c of CODES) {
     const b = q.bonds[c];
     const line = b
@@ -117,7 +127,12 @@ async function status(market: Market = PUBLIC_MARKET) {
   }
 }
 
-const commands: Record<string, () => Promise<void>> = { setup, status: () => status(), reprice: () => reprice() };
+const commands: Record<string, () => Promise<void>> = { 
+  setup,
+  fund: () => fund(Keypair.fromSecret(keys().maker)),
+  status: () => status(),
+  reprice: () => reprice(),
+};
 const run = commands[process.argv[2] ?? ""];
 if (run) {
   run().catch((e) => {
@@ -125,5 +140,5 @@ if (run) {
     process.exitCode = 1;
   });
 } else {
-  console.log("Use: npm run market setup | status | reprice");
+  console.log("Use: npm run market setup | fund | status | reprice");
 }

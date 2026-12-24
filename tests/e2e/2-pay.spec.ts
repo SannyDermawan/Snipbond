@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { confirm, done, fill, log, newEvm, newSolana, openAccount, PAYEE, picture } from "./helpers";
+import { BOND, confirm, done, fill, log, newEvm, newSolana, openAccount, PAYEE, picture } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 let page: Page;
@@ -20,7 +20,7 @@ for (const [bond, amount] of [
   test(`pays from ${bond} alone`, async () => {
     await fill(page, PAYEE, amount, [bond]);
     const paid = await confirm(page);
-    await expect(page.getByRole("dialog")).toContainText(bond);
+    await expect(page.getByRole("dialog")).toContainText(BOND[bond]);
     log("stellar", { bond, amount, ...paid });
     await done(page);
   });
@@ -40,22 +40,25 @@ for (const [network, to] of [
       await page.getByRole("group", { name: "Network" }).getByRole("button", { name: network }).click();
     }
     await expect(page.getByRole("button", { name: "Review payment" })).toBeEnabled();
-    const fee = await page.locator("#sm > div", { hasText: "Network fee" }).locator("dd").textContent();
+    const fee = await page.locator("#sm > div", { hasText: "Fee" }).locator("dd").textContent();
     if (network === "Base") await picture(page, "app-pay-base");
     const paid = await confirm(page);
     await expect(page.getByRole("dialog")).toContainText("received 1.00 USDC on " + network);
-    if (network === "Base") await picture(page, "app-sent-base");
-    log("remote", { network, to, fee, ...paid });
+    // Straight to the other network's own record, without a detour.
+    const there = await page.getByRole("link", { name: "View on " + network }).getAttribute("href");
+    if (network === "Solana") await picture(page, "app-sent-solana");
+    log("remote", { network, to, fee, there, ...paid });
     await done(page);
   });
 
 test("every payment is in Activity with its status", async () => {
   await page.goto("/app#activity");
-  await expect(page.getByRole("row")).toHaveCount(13);
-  await expect(page.getByText("Checking…")).toHaveCount(0);
-  await expect(page.getByText("Completed")).toHaveCount(12);
+  const rows = page.locator("[data-days] > li");
+  await expect(rows).toHaveCount(12);
+  await expect(page.getByText("On its way")).toHaveCount(0);
   await picture(page, "app-activity");
-  await page.getByRole("row", { name: /Solana/ }).click();
+  await rows.filter({ hasText: "Solana" }).getByRole("button").click();
+  await expect(page.getByText("Completed")).toBeVisible();
   await expect(page.getByRole("link", { name: "View on Solana" })).toBeVisible();
   await picture(page, "app-activity-solana");
 });

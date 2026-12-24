@@ -1,9 +1,11 @@
 import { createHash } from "node:crypto";
-import { Asset, Keypair, Memo, Operation, type xdr } from "@stellar/stellar-sdk";
-import { assetOf, type Code, CODES, type Market, routeOf, USDC } from "../lib/assets";
+import { Asset, Keypair, type Memo, Operation, type xdr } from "@stellar/stellar-sdk";
+import { assetOf, type Code, CODES, keyOf, type Market, routeOf, USDC } from "../lib/assets";
+import { getHeld } from "../lib/held";
+import { activate, failureOf, getBalances, list } from "../lib/horizon";
 import { bondsFor, centsToUnits, fromUnits, rateFromUsd } from "../lib/money";
 import { getQuotes, maxAdd, type Quotes, starterSet } from "../lib/quotes";
-import { activate, buildTx, failureOf, getBalances, horizon, keyOf, submit } from "../lib/stellar";
+import { buildTx, submit, toAsset } from "../lib/tx";
 
 /** Transactions start from these small accounts, so many visitors can be served at once. */
 const CHANNELS = 8;
@@ -38,24 +40,21 @@ function gifts(m: Market, q: Quotes, want: Partial<Record<Code, number>>) {
     if (!Number.isInteger(cents) || cents < 1) throw new MarketError("input", "Enter an amount.");
     if (!quote || cents > max[code])
       throw new MarketError("stock", `The test market does not have that much ${code} left.`);
-    return { asset: assetOf(m, code), amount: fromUnits(bondsFor(centsToUnits(cents), quote.rate)) };
+    return { token: assetOf(m, code), amount: fromUnits(bondsFor(centsToUnits(cents), quote.rate)) };
   });
 }
 
 /**
- * Prepares one transaction that opens a test account, adds its trustlines and fills it with
- * bonds. The browser adds the new account's own signature, so its key never reaches a server.
+ * Prepares one transaction that opens an empty account which can hold bonds and dollars. The browser
+ * adds the new account's own signature, so its key never reaches a server.
  */
 export async function openAccount(m: Market, maker: Keypair, address: string, memo: Memo) {
-  const [q, b] = await Promise.all([getQuotes(m), getBalances(address)]);
-  if (b.exists) throw new MarketError("exists", "This account is already open.");
-  const list = gifts(m, q, starterSet(m, q));
-  if (!list.length) throw new MarketError("stock", "The test market is out of bonds.");
-  const source = maker.publicKey();
+  if ((await getBalances(address)).exists) throw new MarketError("exists", "This account is already open.");
   const ops = [
-    Operation.createAccount({ source, destination: address, startingBalance: START_XLM }),
-    ...[...CODES.map((c) => assetOf(m, c)), USDC].map((asset) => Operation.changeTrust({ source: address, asset })),
-    ...list.map((g) => Operation.payment({ source, destination: address, ...g })),
+    Operation.createAccount({ source: maker.publicKey(), destination: address, startingBalance: START_XLM }),
+    ...[...CODES.map((c) => assetOf(m, c)), USDC].map((t) =>
+      Operation.changeTrust({ source: address, asset: toAsset(t) }),
+    ),
   ];
   return (await fromChannel(maker, ops, memo)).toXDR();
 }
@@ -70,11 +69,18 @@ export async function addBonds(
   memo: Memo,
 ) {
   const [q, b] = await Promise.all([getQuotes(m), getBalances(address)]);
-  const list = gifts(m, q, want === "ALL" ? starterSet(m, q) : { [want]: cents });
-  if (!list.length) throw new MarketError("stock", "The test market is out of bonds.");
-  const blocked = list.find((g) => !(keyOf(g.asset) in b.tokens));
-  if (blocked) throw new MarketError("trust", `This account cannot receive ${blocked.asset.getCode()} yet.`);
-  const ops = list.map((g) => Operation.payment({ source: maker.publicKey(), destination: address, ...g }));
+  const give = gifts(m, q, want === "ALL" ? starterSet(m, q) : { [want]: cents });
+  if (!give.length) throw new MarketError("stock", "The test market is out of bonds.");
+  const blocked = give.find((g) => !(keyOf(g.token) in b.tokens));
+  if (blocked) throw new MarketError("trust", `This account cannot receive ${blocked.token.code} yet.`);
+  const ops = give.map((g) =>
+    Operation.payment({
+      source: maker.publicKey(),
+      destination: address,
+      asset: toAsset(g.token),
+      amount: g.amount,
+    }),
+  );
   for (let i = 0; ; i++) {
     try {
       return await submit(await fromChannel(maker, ops, memo));
@@ -86,40 +92,78 @@ export async function addBonds(
   }
 }
 
+/** A little XLM for the fees of someone's next payment, when their account is opened here. */
+const CLAIM_XLM = "2";
+/**
+ * Prepares the one transaction that lets someone collect USDC kept in their name. It opens their account
+ * if needed, lets it hold USDC, and collects. We pay the fee and the reserve, so they need no XLM.
+ * Only these exact steps are signed, and only for a balance that really is waiting for this address.
+ */
+export async function prepareClaim(maker: Keypair, address: string, id: string, memo: Memo) {
+  const held = await getHeld(id);
+  if (!held || held.to !== address) throw new MarketError("input", "Nothing is waiting for this wallet here.");
+  const b = await getBalances(address);
+  const source = maker.publicKey();
+  const setup = [
+    ...(b.exists ? [] : [Operation.createAccount({ source, destination: address, startingBalance: CLAIM_XLM })]),
+    ...(keyOf(USDC) in b.tokens ? [] : [Operation.changeTrust({ source: address, asset: toAsset(USDC) })]),
+  ];
+  const ops = [
+    ...(setup.length
+      ? [
+          Operation.beginSponsoringFutureReserves({ source, sponsoredId: address }),
+          ...setup,
+          Operation.endSponsoringFutureReserves({ source: address }),
+        ]
+      : []),
+    Operation.claimClaimableBalance({ source: address, balanceId: id }),
+  ];
+  return (await fromChannel(maker, ops, memo)).toXDR();
+}
+
 const MAX_OFFER = "100000000";
-/** Offers that make "bond -> ROUTE -> USDC" work at the given dollar prices. */
+/** Offers that make "bond -> ROUTE -> USDC" and "bond -> ROUTE -> XLM" work at the given dollar prices. */
 export function offerOps(
   m: Market,
   usd: Record<Code, string>,
-  usdcAmount: string,
+  xlmUsd: string,
+  amounts: { usdc: string; xlm: string },
   existing: Record<string, string> = {},
 ) {
-  const route = routeOf(m);
+  const route = toAsset(routeOf(m));
+  const name = (a: Asset) => (a.isNative() ? "XLM" : a.getCode());
   const sell = (selling: Asset, buying: Asset, amount: string, price: { n: number; d: number }) =>
     Operation.manageSellOffer({
       selling,
       buying,
       amount,
       price,
-      offerId: existing[`${selling.getCode()}>${buying.getCode()}`] ?? "0",
+      offerId: existing[`${name(selling)}>${name(buying)}`] ?? "0",
     });
+  // XLM is sold for ROUTE at its dollar price, which is a bond's rate turned over.
+  const xlm = rateFromUsd(xlmUsd);
   return [
     ...CODES.map((c) => {
       const r = rateFromUsd(usd[c]);
-      return sell(route, assetOf(m, c), MAX_OFFER, { n: Number(r.n), d: Number(r.d) });
+      return sell(route, toAsset(assetOf(m, c)), MAX_OFFER, { n: Number(r.n), d: Number(r.d) });
     }),
-    sell(USDC, route, usdcAmount, { n: 1, d: 1 }),
+    sell(toAsset(USDC), route, amounts.usdc, { n: 1, d: 1 }),
+    sell(Asset.native(), route, amounts.xlm, { n: Number(xlm.d), d: Number(xlm.n) }),
   ];
 }
+type AssetRow = { asset_type: string; asset_code?: string; asset_issuer?: string };
 export async function existingOffers(maker: string) {
-  const { records } = await horizon.offers().seller(maker).limit(50).call();
-  return Object.fromEntries(records.map((o) => [`${o.selling.asset_code}>${o.buying.asset_code}`, String(o.id)]));
+  const rows = await list<{ id: string; selling: AssetRow; buying: AssetRow }>(`/offers?seller=${maker}&limit=50`);
+  const name = (a: AssetRow) => a.asset_code ?? "XLM";
+  return Object.fromEntries(rows.map((o) => [`${name(o.selling)}>${name(o.buying)}`, String(o.id)]));
 }
 
-/** Test USDC bought with free test XLM on the testnet exchange. */
+/** Test tokens bought with free test XLM on the testnet exchange. */
 export async function buyOps(maker: string, want: Asset, xlm: string, slippage = 0.03) {
-  const { records } = await horizon.strictSendPaths(Asset.native(), xlm, [want]).call();
-  const best = records.sort((a, b) => Number(b.destination_amount) - Number(a.destination_amount))[0];
+  const rows = await list<{ destination_amount: string; path: AssetRow[] }>(
+    `/paths/strict-send?source_asset_type=native&source_amount=${xlm}&destination_assets=${want.getCode()}:${want.getIssuer()}`,
+  );
+  const best = rows.sort((a, b) => Number(b.destination_amount) - Number(a.destination_amount))[0];
   if (!best) throw new MarketError("stock", `Nobody sells test ${want.getCode()} right now.`);
   return Operation.pathPaymentStrictSend({
     sendAsset: Asset.native(),
@@ -135,11 +179,14 @@ export async function buyOps(maker: string, want: Asset, xlm: string, slippage =
 export const channelOps = (maker: Keypair, xlm = "20") =>
   channels(maker).map((c) => Operation.createAccount({ destination: c.publicKey(), startingBalance: xlm }));
 
+/** Kept for people who can only be paid in XLM. The rest opens test accounts. */
+const PRACTICE_XLM = "2000";
+
 /**
  * Builds a complete practice market from nothing: fresh keys, free XLM, five practice tokens
  * and the offers that make them spendable. Only used on a developer's own machine.
  */
-export async function buildPracticeMarket(usd: Record<Code, string>, say: (s: string) => void) {
+export async function buildPracticeMarket(usd: Record<Code, string>, xlmUsd: string, say: (s: string) => void) {
   const maker = Keypair.random();
   const issuer = Keypair.random();
   say("Creating a practice market (1 of 3)…");
@@ -150,11 +197,11 @@ export async function buildPracticeMarket(usd: Record<Code, string>, say: (s: st
     routeIssuer: issuer.publicKey(),
     issuers: Object.fromEntries(CODES.map((c) => [c, issuer.publicKey()])) as Record<Code, string>,
   };
-  const own = [routeOf(market), ...CODES.map((c) => assetOf(market, c))];
+  const own = [routeOf(market), ...CODES.map((c) => assetOf(market, c))].map(toAsset);
   say("Making practice bonds (2 of 3)…");
   const first = await buildTx(maker.publicKey(), [
     ...own.map((asset) => Operation.changeTrust({ asset })),
-    Operation.changeTrust({ asset: USDC }),
+    Operation.changeTrust({ asset: toAsset(USDC) }),
     Operation.payment({
       source: issuer.publicKey(),
       destination: maker.publicKey(),
@@ -167,13 +214,13 @@ export async function buildPracticeMarket(usd: Record<Code, string>, say: (s: st
         Operation.payment({ source: issuer.publicKey(), destination: maker.publicKey(), asset, amount: "10000000" }),
       ),
     ...channelOps(maker),
-    await buyOps(maker.publicKey(), USDC, "4000", 0.1),
+    await buyOps(maker.publicKey(), toAsset(USDC), "4000", 0.1),
   ]);
   first.sign(maker, issuer);
   await submit(first);
   say("Opening the practice market (3 of 3)…");
   const usdc = (await getBalances(maker.publicKey())).tokens[keyOf(USDC)];
-  const second = await buildTx(maker.publicKey(), offerOps(market, usd, usdc));
+  const second = await buildTx(maker.publicKey(), offerOps(market, usd, xlmUsd, { usdc, xlm: PRACTICE_XLM }));
   second.sign(maker);
   await submit(second);
   return { market, secret: maker.secret() };

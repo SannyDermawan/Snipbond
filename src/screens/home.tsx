@@ -1,207 +1,146 @@
 "use client";
-import { useState } from "react";
-import { type Code, CODES, labelOf } from "@/lib/assets";
 import { networkOf } from "@/lib/address";
-import { change30, valueLine } from "@/lib/candles";
-import { usdFromRate } from "@/lib/money";
-import { useApp, useData } from "./app-state";
+import { totalOf, useApp, useData } from "./app-state";
 import { EntryRow } from "./activity";
-import { BOND_TEXT, cents, initials, units, usd } from "./format";
-import { Flag, Icon } from "./parts";
-
-const RANGES = { "1W": 8, "1M": 31, "3M": 90 } as const;
-type Range = keyof typeof RANGES;
-
-function Chart({ line, range }: { line: number[]; range: Range }) {
-  const lo = Math.min(...line);
-  const hi = Math.max(...line);
-  const x = (i: number) => ((i / (line.length - 1)) * 800).toFixed(1);
-  const y = (v: number) => (140 - ((v - lo) / (hi - lo || 1)) * 125).toFixed(1);
-  const d = line.map((v, i) => (i ? "L" : "M") + x(i) + " " + y(v)).join("");
-  return (
-    <svg
-      className="ch"
-      viewBox="0 0 800 150"
-      preserveAspectRatio="none"
-      role="img"
-      aria-label={"Savings value over " + range}
-    >
-      <path d={d + "L800 150L0 150Z"} fill="#2b62ea" opacity=".2" />
-      <path d={d} fill="none" stroke="#7ea6ff" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
-
-function Change({ value }: { value: number | null }) {
-  if (value === null) return <span className="mu">–</span>;
-  return <span className={value < 0 ? "dn" : "up"}>{(value > 0 ? "+" : "") + value.toFixed(2) + "%"}</span>;
-}
+import { BOND_TEXT, cents, codeText, initials, kinds, usd } from "./format";
+import { Flag, Strip } from "./parts";
 
 export function Home() {
-  const { candles, contacts, pending, setModal, setPrefill, go } = useApp();
-  const { holdings, market, history } = useData();
-  const [range, setRange] = useState<Range>("1M");
-  const total = holdings.reduce((t, h) => t + h.cents, 0);
-  const amounts = Object.fromEntries(holdings.map((h) => [h.code, Number(h.units) / 1e7])) as Record<Code, number>;
-  const line = candles && total ? valueLine(candles.candles, amounts, RANGES[range]) : null;
-  const month = candles && total ? valueLine(candles.candles, amounts, 31) : null;
-  const gain = month ? month.at(-1)! - month[0] : null;
+  const { contacts, pending, setModal, setPrefill, go } = useApp();
+  const { holdings, market, history, waiting } = useData();
+  const total = totalOf(holdings);
+  const held = holdings.filter((h) => h.units);
   return (
     <>
-      {pending.map((p) => (
-        <div className="c pd wait" key={p.sale}>
+      <div className="band">
+        <div className="w hero">
           <div>
-            <b>
-              {cents(p.cents)} for {p.network} has not left yet
-            </b>
-            <p className="mu">The bonds are sold and the dollars are in your wallet. One more approval sends them.</p>
+            <h1 className="quiet">Your savings</h1>
+            <div className="total" data-total>
+              {cents(total)}
+            </div>
           </div>
-          <button className="btn a" onClick={() => setModal({ kind: "continue", pending: p })}>
+          {total > 0 ? (
+            <div className="does">
+              <a className="btn a" href="#pay">
+                Pay someone
+              </a>
+              <button className="btn" onClick={() => setModal({ kind: "add", code: "ALL" })}>
+                Add test bonds
+              </button>
+            </div>
+          ) : (
+            <div className="start">
+              <p>Your account is open and empty. You need some savings before you can pay someone.</p>
+              <button className="btn a l" onClick={() => setModal({ kind: "add", code: "ALL" })}>
+                Get free test bonds
+              </button>
+            </div>
+          )}
+          {total > 0 && <Strip holdings={holdings} />}
+        </div>
+      </div>
+      {pending.map((p) => (
+        <div className="notice" key={p.sale}>
+          <p>
+            <b>
+              {cents(p.cents)} for {p.network} has not left yet.
+            </b>{" "}
+            The bonds are sold and the dollars are in your wallet. One more approval sends them.
+          </p>
+          <button className="btn" onClick={() => setModal({ kind: "continue", pending: p })}>
             Continue sending
           </button>
         </div>
       ))}
-      <div className="g">
-        <div className="st">
-          <div className="c pd">
-            <div className="bt">
-              <div>
-                <span className="mu">Total savings</span>
-                <div className="bal num">{cents(total)}</div>
-                {gain !== null && (
-                  <>
-                    <span className={gain < 0 ? "dn num" : "up num"}>{(gain < 0 ? "" : "+") + usd(gain)}</span>{" "}
-                    <span className="mu">past 30 days</span>
-                  </>
-                )}
-              </div>
-              <div className="bb">
-                <a className="btn a" href="#pay">
-                  <Icon k="pay" />
-                  Pay
-                </a>
-                <button className="btn" onClick={() => setModal({ kind: "add", code: total ? "TESOURO" : "ALL" })}>
-                  <Icon k="plus" />
-                  Add
-                </button>
-              </div>
-            </div>
-            {line && (
-              <>
-                <Chart line={line} range={range} />
-                <div className="sg" style={{ marginTop: 12 }}>
-                  {(Object.keys(RANGES) as Range[]).map((r) => (
-                    <button
-                      key={r}
-                      className={r === range ? "on" : ""}
-                      aria-pressed={r === range}
-                      onClick={() => setRange(r)}
-                    >
-                      {r}
-                    </button>
-                  ))}
-                  <span className="mu src">
-                    {candles!.copiedOn
-                      ? "Market prices copied on " + candles!.copiedOn
-                      : "Real market prices for the bonds you hold now"}
-                    {amounts.GILTS ? ", without GILTS" : ""}
-                  </span>
-                </div>
-              </>
-            )}
-          </div>
-          <div className="c">
-            <div className="h">
-              <h2>Your bonds</h2>
-              <a href="#savings">View all</a>
-            </div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Asset</th>
-                  <th className="hm">Price</th>
-                  <th className="hm">30 days</th>
-                  <th>Value</th>
-                </tr>
-              </thead>
-              <tbody>
-                {holdings.map((h) => {
-                  const label = labelOf(market, h.code);
-                  return (
-                    <tr key={h.code}>
-                      <td>
-                        <span className="as">
-                          <Flag code={h.code} />
-                          <span>
-                            <b>{BOND_TEXT[h.code].name}</b>
-                            <small>{label === "Official test token" ? h.code : h.code + " · " + label}</small>
-                          </span>
-                        </span>
-                      </td>
-                      <td className="hm">{h.rate ? "$" + usdFromRate(h.rate).toFixed(4) : "–"}</td>
-                      <td className="hm">
-                        <Change value={change30(candles?.candles[h.code])} />
-                      </td>
-                      <td>
-                        {cents(h.cents)}
-                        <small>{units(h.units)}</small>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+      {waiting.map((h) => (
+        <div className="notice good" key={h.id}>
+          <p>
+            <b>{usd(Number(h.amount))} is waiting for you.</b> Someone paid you in USDC. Approve once to collect it.
+          </p>
+          <a className="btn" href={"/claim/" + h.id}>
+            Collect it
+          </a>
         </div>
-        <div className="st">
-          <div className="c">
-            <div className="h">
-              <h2>Pay again</h2>
-              <a href="#contacts">Contacts</a>
+      ))}
+      <div className="w page two">
+        {held.length > 0 ? (
+          <section>
+            <div className="head">
+              <h2>What you own</h2>
+              <a className="lk" href="#savings">
+                See details
+              </a>
             </div>
-            {contacts.length ? (
-              <ul className="ls">
-                {contacts.slice(0, 3).map((c) => (
-                  <li key={c.address + c.network}>
+            <ul className="list">
+              {held.map((h) => (
+                <li key={h.code}>
+                  <Flag code={h.code} />
+                  <span className="who">
+                    <b>{BOND_TEXT[h.code].name}</b>
+                    <small>{codeText(market, h.code)}</small>
+                  </span>
+                  <span className="sum">{cents(h.cents)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : (
+          <section>
+            <h2>How a payment works</h2>
+            <ol className="how">
+              <li>You keep your savings in bonds.</li>
+              <li>You type an amount and paste the other person&apos;s wallet address.</li>
+              <li>Snipbond sells just enough of your bonds, and they get dollars.</li>
+            </ol>
+          </section>
+        )}
+        {(contacts.length > 0 || history.length > 0) && (
+          <div>
+            {contacts.length > 0 && (
+              <section>
+                <div className="head">
+                  <h2>Pay again</h2>
+                  <a className="lk" href="#contacts">
+                    All contacts
+                  </a>
+                </div>
+                <div className="faces">
+                  {contacts.slice(0, 5).map((c) => (
                     <button
+                      key={c.address + c.network}
                       onClick={() => {
-                        setPrefill({ to: c.address, network: c.network ?? "", name: c.name, from: [] });
+                        setPrefill({ to: c.address, network: c.network ?? "", from: [] });
                         go("pay");
                       }}
                     >
-                      <span className="av">{initials(c.name)}</span>
-                      <span className="who">
-                        <b>{c.name}</b>
-                        <small>{networkOf(c.address, c.network)}</small>
-                      </span>
-                      <span className="r mu">
-                        <Icon k="r" />
-                      </span>
+                      <span className="face">{initials(c.name)}</span>
+                      <b>{c.name}</b>
+                      <small>{networkOf(c.address, c.network)}</small>
                     </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="empty">Save a contact and pay them again in two clicks.</div>
+                  ))}
+                </div>
+              </section>
+            )}
+            {history.length > 0 && (
+              <section>
+                <div className="head">
+                  <h2>Latest</h2>
+                  <a className="lk" href="#activity">
+                    See all
+                  </a>
+                </div>
+                <ul className="list">
+                  {history.slice(0, 4).map((e) => (
+                    <EntryRow key={e.hash} entry={e} />
+                  ))}
+                </ul>
+              </section>
             )}
           </div>
-          <div className="c">
-            <div className="h">
-              <h2>Recent activity</h2>
-              <a href="#activity">View all</a>
-            </div>
-            {history.length ? (
-              <ul className="ls">
-                {history.slice(0, 4).map((e) => (
-                  <EntryRow key={e.hash} entry={e} />
-                ))}
-              </ul>
-            ) : (
-              <div className="empty">Nothing here yet.</div>
-            )}
-          </div>
-        </div>
+        )}
       </div>
+      {total > 0 && held.length > 0 && <p className="w fine">{kinds(held.length)}, valued at today&apos;s test prices.</p>}
     </>
   );
 }

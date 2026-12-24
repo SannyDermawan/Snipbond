@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { confirm, done, fill, giveBack, log, me, newEvm, newStellar, openAccount, PAYEE, picture } from "./helpers";
+import { confirm, done, fill, giveBack, heading, log, me, newEvm, newStellar, openAccount, PAYEE, picture, review } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 let page: Page;
@@ -11,40 +11,64 @@ test.afterAll(() => page.close());
 test.afterEach(() => page.unrouteAll({ behavior: "ignoreErrors" }));
 const blocked = () => expect(page.getByRole("button", { name: "Review payment" })).toBeDisabled();
 
-test("refuses addresses that cannot be paid", async () => {
+const press = (name: string | RegExp) => page.getByRole("button", { name }).click();
+const amount = () => page.getByLabel("How much do they get?");
+const to = () => page.getByLabel("Who gets it?");
+
+test("every wrong address comes with a way forward", async () => {
   await fill(page, "GABC123", "1");
-  await expect(page.getByText("This is not a valid wallet address.")).toBeVisible();
+  await expect(page.getByText("That is not a complete wallet address.")).toBeVisible();
   await blocked();
   await picture(page, "error-address");
-  await fill(page, await me(page), "1");
+  await press("Clear it");
+  await expect(to()).toHaveValue("");
+  await to().fill(await me(page));
   await expect(page.getByText("This is your own address.")).toBeVisible();
   await blocked();
-  const fresh = newStellar().publicKey();
-  await fill(page, fresh, "1");
-  await expect(page.getByText("This Stellar account is not open yet.")).toBeVisible();
-  await blocked();
-  await fetch("https://friendbot.stellar.org?addr=" + fresh);
-  await fill(page, PAYEE, "1");
-  await fill(page, fresh, "1");
-  await expect(page.getByText("They cannot receive USDC yet.")).toBeVisible();
-  await blocked();
-  await picture(page, "error-no-usdc");
+  await press("Use our test wallet");
+  await expect(page.getByRole("button", { name: "Review payment" })).toBeEnabled();
 });
 
-test("refuses amounts that cannot be paid", async () => {
+test("every wrong amount comes with a button that fixes it", async () => {
+  const ready = () => expect(page.getByRole("button", { name: "Review payment" })).toBeEnabled();
   await fill(page, PAYEE, "5000");
-  await expect(page.getByText("This is more than you have in savings.")).toBeVisible();
+  await expect(page.getByText(/to pay with\./)).toBeVisible();
   await blocked();
+  await press(/^Pay \$/);
+  await ready();
   await fill(page, PAYEE, "1", ["CETES"]);
-  await expect(page.getByText("Not enough in the bonds you chose.")).toBeVisible();
+  await expect(page.getByText(/The savings you picked hold/)).toBeVisible();
   await picture(page, "error-not-enough");
-  await fill(page, PAYEE, "1.234");
-  await expect(page.getByText("Enter a valid amount.")).toBeVisible();
-  await page.reload();
+  await press("Use all my bonds");
+  await ready();
+  await amount().fill("1.234");
+  await expect(page.getByText("Type an amount in dollars and cents")).toBeVisible();
+  await blocked();
+
   await fill(page, newEvm(), "0.5");
   await page.getByRole("group", { name: "Network" }).getByRole("button", { name: "Base" }).click();
-  await expect(page.getByText("The minimum for Base is $1.00.")).toBeVisible();
+  await expect(page.getByText("Payments to Base start at $1.00.")).toBeVisible();
+  await press("Make it $1.00");
+  await ready();
+
+  // Too little to open a wallet that was never used.
+  await fill(page, newStellar().publicKey(), "0.05");
+  await expect(page.getByText(/Stellar only opens a wallet that holds at least 1 XLM/)).toBeVisible();
   await blocked();
+  await picture(page, "error-too-small-to-open");
+  await press(/^Make it \$0\./);
+  await ready();
+});
+
+test("a lost lookup can be tried again", async () => {
+  const fresh = newStellar().publicKey();
+  await page.route(new RegExp("/accounts/" + fresh), (r) => r.abort());
+  await fill(page, fresh, "1");
+  await expect(page.getByText("We could not look up this address.")).toBeVisible();
+  await blocked();
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await press("Try again");
+  await expect(page.getByText(/This wallet is new to Stellar/)).toBeVisible();
 });
 
 test("a price past the limit cancels everything", async () => {
@@ -58,52 +82,51 @@ test("a price past the limit cancels everything", async () => {
   });
   await page.reload();
   await fill(page, PAYEE, "4", ["TESOURO", "GILTS"]);
-  await page.getByRole("button", { name: "Review payment" }).click();
-  await page.getByRole("button", { name: "Confirm and pay" }).click();
-  await expect(page.getByRole("dialog").getByRole("heading")).toHaveText("The price moved");
-  await expect(page.getByRole("dialog")).toContainText("TESOURO went past your price limit, so nothing was sold.");
+  await review(page);
+  await page.getByRole("button", { name: /^Pay \$/ }).click();
+  await expect(heading(page)).toHaveText("The price moved");
+  await expect(page.getByRole("dialog")).toContainText("Brazilian government bonds went past your price limit");
   await picture(page, "error-price");
-  await page.getByRole("button", { name: "Pay without TESOURO" }).click();
-  await expect(page.getByText("$4.00 from")).toHaveCount(0);
+  await page.getByRole("button", { name: "Pay without Brazilian government bonds" }).click();
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.goto("/app#activity");
   await page.reload();
-  await expect(page.getByRole("row")).toHaveCount(2); // the heading and the added bonds: nothing was sold
+  await expect(page.locator("[data-days] > li")).toHaveCount(1); // only the added bonds: nothing was sold
 });
 
 test("says so when the connection drops", async () => {
   await fill(page, PAYEE, "1", ["USDY"]);
   await page.getByRole("button", { name: "Review payment" }).click();
   await page.context().setOffline(true);
-  await page.getByRole("button", { name: "Confirm and pay" }).click();
-  await expect(page.getByRole("dialog").getByRole("heading")).toHaveText("Connection problem", { timeout: 60_000 });
+  await page.getByRole("button", { name: /^Pay \$/ }).click();
+  await expect(heading(page)).toHaveText("Connection problem", { timeout: 60_000 });
   await picture(page, "error-connection");
   await page.context().setOffline(false);
   await page.getByRole("button", { name: "Review again" }).click();
 });
 
 test("a payment cut off after the sale can be continued later", async () => {
-  const to = newEvm();
+  const them = newEvm();
   await page.reload();
-  await fill(page, to, "1", ["USDY"]);
+  await fill(page, them, "1", ["USDY"]);
   await page.getByRole("group", { name: "Network" }).getByRole("button", { name: "Base" }).click();
   await page.route(/soroban-testnet/, (r) => r.abort());
-  await page.getByRole("button", { name: "Review payment" }).click();
-  await page.getByRole("button", { name: "Confirm and pay" }).click();
-  await expect(page.getByRole("dialog").getByRole("heading")).toHaveText("The transfer did not start", {
+  await review(page);
+  await page.getByRole("button", { name: /^Pay \$/ }).click();
+  await expect(heading(page)).toHaveText("The transfer did not start", {
     timeout: 90_000,
   });
   await picture(page, "error-half-way");
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.goto("/");
   await page.goto("/app");
-  await expect(page.getByText("$1.00 for Base has not left yet")).toBeVisible();
+  await expect(page.getByText("$1.00 for Base has not left yet.")).toBeVisible();
   await picture(page, "app-continue");
   await page.getByRole("button", { name: "Continue sending" }).click();
   await page.getByRole("button", { name: "Send now" }).click();
-  await expect(page.getByRole("dialog").getByRole("heading")).toHaveText("Payment sent", { timeout: 120_000 });
-  const href = await page.getByRole("link", { name: "View receipt" }).getAttribute("href");
-  log("continued", { to, hash: href!.split("/").pop() });
+  await expect(heading(page)).toHaveText("Payment sent", { timeout: 120_000 });
+  const href = await page.getByRole("link", { name: "View on Stellar" }).getAttribute("href");
+  log("continued", { to: them, hash: href!.split("/").pop() });
   await done(page);
   await expect(page.getByText("has not left yet")).toHaveCount(0);
 });
@@ -112,12 +135,13 @@ test("says so when Circle is late or silent", async () => {
   await page.route(/iris-api-sandbox.*\/fees\//, (r) => r.fulfill({ status: 500, body: "{}" }));
   await fill(page, newEvm(), "1", ["USDY"]);
   await page.getByRole("group", { name: "Network" }).getByRole("button", { name: "Avalanche" }).click();
-  await expect(page.getByText("Circle did not tell us the fee.")).toBeVisible();
+  await expect(page.getByText(/did not tell us its fee/)).toBeVisible();
   await blocked();
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.route(/iris-api-sandbox.*\/messages\//, (r) => r.fulfill({ status: 404, body: "{}" }));
+  await press("Ask again");
   await expect(page.getByRole("button", { name: "Review payment" })).toBeEnabled({ timeout: 40_000 });
-  await confirm(page, "Payment on its way");
+  await confirm(page, "On its way");
   await picture(page, "error-circle-late");
   await done(page);
 });
@@ -133,6 +157,7 @@ test("out of stock and used up for today", async ({ browser }) => {
     await other.reload();
     await other.getByRole("button", { name: "Create a test account" }).click();
     await expect(other.getByText(message)).toBeVisible();
+    await expect(other.getByRole("button", { name: "Try again" })).toBeVisible();
     await picture(other, name);
     await other.unrouteAll();
   }
@@ -143,5 +168,6 @@ test("out of stock and used up for today", async ({ browser }) => {
 test("a wrong receipt address says so", async () => {
   await page.goto("/r/" + "0".repeat(64));
   await expect(page.getByText(/There is no Snipbond payment/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "See your payments" })).toBeVisible();
   await picture(page, "error-receipt");
 });
