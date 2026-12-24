@@ -81,7 +81,10 @@ export function AddDialog({ code }: { code: Code | "ALL" }) {
                 value={text}
                 disabled={!!step || empty}
                 autoComplete="off"
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  setError("");
+                }}
               />
               <b>USD</b>
             </div>
