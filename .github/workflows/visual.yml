@@ -13,7 +13,7 @@ jobs:
   landing:
     # The approved pictures were taken on Windows. Letters are drawn differently on Linux.
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 12
     defaults:
       run:
         shell: bash
@@ -33,6 +33,7 @@ jobs:
           node tests/visual/shoot.cjs "$URL" out
         env:
           URL: ${{ inputs.url }}
+          CHROME_FLAGS: --disable-gpu --disable-features=CalculateNativeWinOcclusion --disable-renderer-backgrounding
       - run: python tests/visual/compare.py tests/visual/approved out report
       - if: always()
         uses: actions/upload-artifact@v5
