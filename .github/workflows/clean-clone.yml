@@ -1,0 +1,39 @@
+name: Clean clone
+# Follows the README from nothing: clone, npm install, npm run dev, then a first $5 payment.
+# No secrets and no settings. The second pair runs as if the public test market did not exist.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        market: [public, practice]
+    name: ${{ matrix.os }}, ${{ matrix.market }} market
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: npm install
+        run: |
+          ls -a; S=$SECONDS; npm install; echo "RESULT install $((SECONDS-S)) seconds"
+          node -v; git status --short
+      - name: npm run dev
+        run: |
+          ${{ matrix.market == 'practice' && 'export SNIPBOND_PUBLIC_MARKET=off' || '' }}
+          S=$SECONDS; (npm run dev > dev.log 2>&1 &)
+          until curl -sf -o /dev/null http://localhost:3000/app; do sleep 1; [ $((SECONDS-S)) -lt 120 ]; done
+          echo "RESULT first page $((SECONDS-S)) seconds"
+      - run: npx playwright install --with-deps chromium
+      - name: Pay $5
+        run: npm run test:e2e -- 1-judge
+        env: { PRACTICE: "${{ matrix.market == 'practice' && '1' || '' }}" }
+      - if: always()
+        run: cat dev.log; git status --short; ls .snipbond || true
