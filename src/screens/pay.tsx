@@ -382,7 +382,7 @@ export function Pay({ band }: { band?: boolean }) {
                 {!used ? (
                   <span className="none-of">{blocked ? "Not for XLM" : "Not used"}</span>
                 ) : even ? (
-                  <span className="sum">{pays.get(h.code) ? cents(pays.get(h.code)!) : cents(0)}</span>
+                  <span className="sum">{pays.get(h.code) ? cents(pays.get(h.code)!) : ""}</span>
                 ) : (
                   <label className="own" id={"own-" + h.code}>
                     <span aria-hidden="true">$</span>

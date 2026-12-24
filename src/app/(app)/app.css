@@ -291,7 +291,7 @@ header.on-home h1 {
   position: absolute;
   clip-path: inset(50%);
 }
-header .seg {
+header > .seg {
   display: none;
 }
 header.on-settings {
@@ -451,7 +451,7 @@ nav a[aria-current] i {
 .btn.danger {
   color: var(--bad);
 }
-a.btn svg.i:last-child {
+a[target].btn svg.i {
   width: 15px;
   height: 15px;
   color: var(--link);
@@ -522,6 +522,13 @@ a.btn svg.i:last-child {
   background: #e3f6fc center / cover;
   color: #0a4456;
   font-size: 13px;
+}
+.f-USDY {
+  background-color: #3cc8ea;
+  color: #0a3a48;
+}
+.bond .f-USDY {
+  background-color: #e3f6fc;
 }
 .f-USDC {
   background-color: #dfe7f7;
@@ -648,6 +655,7 @@ a.btn svg.i:last-child {
   line-height: 1.25;
 }
 .bond > span:not(.flag) {
+  justify-self: end;
   font-weight: 600;
   font-size: 17.5px;
   font-variant-numeric: tabular-nums;
@@ -685,7 +693,7 @@ a.btn svg.i:last-child {
   grid-column: 1 / 3;
 }
 .stack-cards small + small {
-  grid-column: 3;
+  grid-column: 2 / 4;
   text-align: right;
 }
 .bond.one {
@@ -976,6 +984,12 @@ input::placeholder {
 .fit input {
   width: 100%;
 }
+.fit input:focus-visible,
+.find input:focus-visible,
+.slot input:focus-visible,
+.money input:focus-visible {
+  outline: 0;
+}
 
 /* Pay */
 .pay {
@@ -1082,7 +1096,7 @@ input::placeholder {
   color: var(--pale);
 }
 .even .tick {
-  border-color: currentColor;
+  border-color: var(--pale);
 }
 .even[aria-checked="true"] {
   color: var(--link);
@@ -2240,11 +2254,11 @@ li {
   h1 {
     font-size: 25px;
   }
-  header .seg {
+  header > .seg {
     display: flex;
     background: var(--card);
   }
-  header .seg [aria-pressed="true"] {
+  header > .seg [aria-pressed="true"] {
     background: var(--soft);
     color: var(--link);
   }
@@ -2304,6 +2318,7 @@ li {
     view-transition-name: none;
   }
   .saved {
+    padding: 0;
     justify-content: flex-start;
     gap: 4px 20px;
   }
@@ -2347,8 +2362,8 @@ li {
     --open: 186px;
   }
   .stack-cards:has(> :nth-child(4)) {
-    --k: 68px;
-    --open: 146px;
+    --k: 64px;
+    --open: 134px;
   }
   .stack-cards .bond {
     height: calc(var(--k) + 50px);
@@ -2367,6 +2382,7 @@ li {
     font-size: 19px;
   }
   .stack-cards .bond > span:not(.flag) {
+  justify-self: end;
     font-size: 22px;
   }
   .stack-cards .bond:last-child {
@@ -2386,6 +2402,11 @@ li {
     padding: 12px 20px;
     min-height: 250px;
     overflow: hidden;
+  }
+  .latest > .fine {
+    margin-top: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
   }
   .latest .list > li,
   .latest .list > li > button {
@@ -2424,6 +2445,9 @@ li {
   }
   .band .even {
     color: #b7caff;
+  }
+  .band .even .tick {
+    border-color: #b7caff;
   }
   .band .even[aria-checked="true"] {
     color: #fff;

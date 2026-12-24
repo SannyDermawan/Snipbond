@@ -4,7 +4,7 @@ on:
     inputs:
       url: { description: "Address to test", default: "https://snipbond.vercel.app" }
       only: { description: "Test files to run, for example 1-judge", default: "" }
-      print: { description: "Write pictures into the log: landing, or the start of their names", default: "" }
+      print: { description: "Write pictures into the log: landing, or the start of their names, with commas", default: "" }
 permissions:
   contents: read
 jobs:
@@ -29,7 +29,7 @@ jobs:
             const sharp = require("sharp");
             const { readdirSync } = require("node:fs");
             const landing = [["photo-home", "app-home", 1440], ["photo-review", "app-pay", 880]];
-            const some = readdirSync("out/pictures").filter((f) => f.startsWith(process.env.PRINT)).map((f) => [f.slice(0, -4), f.slice(0, -4), 0]);
+            const some = readdirSync("out/pictures").filter((f) => process.env.PRINT.split(",").some((p) => f.startsWith(p))).map((f) => [f.slice(0, -4), f.slice(0, -4), 0]);
             (async () => {
               for (const [from, to, width] of process.env.PRINT === "landing" ? landing : some) {
                 const picture = sharp(`out/pictures/${from}.png`);

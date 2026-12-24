@@ -87,6 +87,7 @@ function Latest() {
           <EntryRow key={e.hash} entry={e} />
         ))}
       </ul>
+      {wide && history.length < rows && history.length < 4 && <p className="fine">Your next payments show up here.</p>}
     </section>
   );
 }

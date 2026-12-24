@@ -66,6 +66,7 @@ test("the large keys type the amount", async () => {
   await both("home");
   await page.getByRole("main").getByRole("link", { name: "Pay someone" }).tap();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pay");
+  await page.waitForTimeout(400);
   await picture(page, "phone-light-pay-start");
   await page.getByRole("button", { name: /Use our test wallet/ }).tap();
   await goesTo(page, PAYEE);
