@@ -194,7 +194,7 @@ export default function Landing() {
             <ol className="g4" id="g4">
               <li className="cd">
                 <div className="im">
-                  <img loading="lazy" width="760" height="900" data-i="us" src={stills["us"]} alt="A full pad of bond savings" />
+                  <img fetchPriority="low" width="760" height="900" data-i="us" src={stills["us"]} alt="A full pad of bond savings" />
                 </div>
                 <div className="tx">
                   <h3>You approve $5</h3>
@@ -203,7 +203,7 @@ export default function Landing() {
               </li>
               <li className="cd">
                 <div className="im">
-                  <img loading="lazy" width="760" height="900" data-i="cut" src={stills["cut"]} alt="A slice cut from the bond pad" />
+                  <img fetchPriority="low" width="760" height="900" data-i="cut" src={stills["cut"]} alt="A slice cut from the bond pad" />
                 </div>
                 <div className="tx">
                   <h3>$5 of bonds is sold</h3>
@@ -212,7 +212,7 @@ export default function Landing() {
               </li>
               <li className="cd">
                 <div className="im">
-                  <img loading="lazy" width="760" height="900" data-i="cash" src={stills["cash"]} alt="A stack of dollars" />
+                  <img fetchPriority="low" width="760" height="900" data-i="cash" src={stills["cash"]} alt="A stack of dollars" />
                 </div>
                 <div className="tx">
                   <h3 id="s3">It becomes dollars</h3>
@@ -221,7 +221,7 @@ export default function Landing() {
               </li>
               <li className="cd">
                 <div className="im">
-                  <img loading="lazy" data-i="phone" src={stills["phone"]} alt="A phone showing five dollars received" />
+                  <img fetchPriority="low" data-i="phone" src={stills["phone"]} alt="A phone showing five dollars received" />
                 </div>
                 <div className="tx">
                   <h3>Maya gets $5</h3>
@@ -265,15 +265,15 @@ export default function Landing() {
                     <span style={{ position: "absolute", clipPath: "inset(50%)" }}>Feature</span>
                   </th>
                   <th>
-                    <img loading="lazy" width="760" height="900" data-i="cash" src={stills["cash"]} alt="" />
+                    <img fetchPriority="low" width="760" height="900" data-i="cash" src={stills["cash"]} alt="" />
                     Digital dollars
                   </th>
                   <th>
-                    <img loading="lazy" width="760" height="900" data-i="lock" src={stills["lock"]} alt="" />
+                    <img fetchPriority="low" width="760" height="900" data-i="lock" src={stills["lock"]} alt="" />
                     Bonds only
                   </th>
                   <th className="us">
-                    <img loading="lazy" width="760" height="900" data-i="us" src={stills["us"]} alt="" />
+                    <img fetchPriority="low" width="760" height="900" data-i="us" src={stills["us"]} alt="" />
                     Snipbond
                   </th>
                 </tr>
@@ -321,7 +321,7 @@ export default function Landing() {
                   className={k === "us" ? "on" : ""}
                   style={{ "--ca": b.a, "--cb": b.b, "--cd": b.d } as CSSProperties}
                 >
-                  <img loading="lazy" width="760" height="900" data-i={k} src={stills[k]} alt="" />
+                  <img fetchPriority="low" width="760" height="900" data-i={k} src={stills[k]} alt="" />
                   <span className="tag">{b.status}</span>
                   <h3>{k === "usdy" ? "Dollar token" : b.name}</h3>
                   <span className="m">
@@ -386,8 +386,8 @@ export default function Landing() {
               <p>See your savings, pay someone, save the people you pay often and download your history.</p>
             </div>
             <a className="pn ap" href="/app" aria-label="Open the app">
-              <img loading="lazy" src="/img/app-home.jpg" alt="Snipbond app showing total savings, bonds and recent payments" />
-              <img loading="lazy" className="s2" src="/img/app-pay.jpg" alt="Payment review in the app" />
+              <img fetchPriority="low" src="/img/app-home.jpg" alt="Snipbond app showing total savings, bonds and recent payments" />
+              <img fetchPriority="low" className="s2" src="/img/app-pay.jpg" alt="Payment review in the app" />
             </a>
           </div>
         </section>

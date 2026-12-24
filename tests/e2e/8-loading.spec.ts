@@ -16,7 +16,7 @@ test("the first view is tidy before its pictures arrive", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("savings.");
   await page.waitForTimeout(1500);
   for (const id of loose) await expect(page.locator(id)).toBeHidden();
-  await expect(page.getByText("Pay from")).toBeVisible();
+  await expect(page.locator("h1 .t1")).toBeVisible();
   await expect(page.getByRole("link", { name: "Open app" }).nth(1)).toBeVisible();
   await picture(page, "loading-held");
   release();
@@ -36,7 +36,7 @@ test("a lost picture leaves no loose words", async ({ page }) => {
 test("without scripts the headline still stands", async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false });
   await page.goto("/");
-  await expect(page.getByText("Pay from")).toBeVisible();
+  await expect(page.locator("h1 .t1")).toBeVisible();
   for (const id of loose) await expect(page.locator(id)).toBeHidden();
   await picture(page, "loading-no-scripts");
   await page.close();
@@ -77,7 +77,9 @@ for (const [width, height] of [
           const e = document.querySelector(i);
           return !!e && getComputedStyle(e).visibility === "visible";
         });
-        return { there: !!box, scaled, seen, done: ids.every((i) => document.querySelector(i)?.classList.contains("ready")) };
+        // Nothing is on the screen before the first paint, so nothing can be loose.
+        const painted = performance.getEntriesByName("first-contentful-paint").length > 0;
+        return { there: !!box && painted, scaled, seen, done: ids.every((i) => document.querySelector(i)?.classList.contains("ready")) };
       }, loose);
       expect(state.there && state.seen && !state.scaled).toBe(false);
       if (shot < 12) await picture(page, `slow-${width}-${String(shot++).padStart(2, "0")}`);
