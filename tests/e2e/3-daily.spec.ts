@@ -37,7 +37,8 @@ test("saves a contact and pays them again in two clicks", async () => {
 
 test("adds more of one bond, and shows its real price history", async () => {
   await page.goto("/app#savings");
-  await page.getByText("Brazilian government bonds").click();
+  await expect(page.getByRole("heading", { name: "Savings", level: 1 })).toBeVisible();
+  await page.getByRole("main").getByText("Brazilian government bonds").click();
   await expect(page.getByRole("img", { name: "Price over 90 days" })).toBeVisible();
   await picture(page, "app-savings");
   await page.getByRole("button", { name: "Add more" }).click();

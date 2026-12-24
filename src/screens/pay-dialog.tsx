@@ -258,7 +258,7 @@ export function PayDialog({
             ? `Circle is taking longer than usual. The money has left your wallet and will reach ${who}. Activity shows when it lands.`
             : step.claim
               ? `${gets} is on Stellar in the name of ${who}. Send them the link below so they can collect it.`
-              : `${who} received ${worth}, on ${network}.`}
+              : `${who} received ${worth}${order.xlm ? "," : ""} on ${network}.`}
         </p>
         {step.claim && (
           <button className="btn a l" onClick={() => void copy(linkTo("/claim/" + step.claim, market), "Link copied")}>

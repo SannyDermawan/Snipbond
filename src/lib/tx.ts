@@ -133,9 +133,20 @@ export async function buildSend(
     owner ? xdr.ScVal.scvBytes(owner) : xdr.ScVal.scvVoid(),
   );
   const soroban = new rpc.Server(RPC_URL);
-  const draft = new TransactionBuilder(await soroban.getAccount(from), { fee: FEE, networkPassphrase: PASSPHRASE })
-    .addOperation(call)
-    .setTimeout(120)
-    .build();
-  return soroban.prepareTransaction(draft);
+  const known = BigInt((await loadAccount(from)).sequence);
+  for (let i = 0; ; i++) {
+    try {
+      const account = await soroban.getAccount(from);
+      // This server can be a moment behind, and would not see the dollars from the sale yet.
+      if (BigInt(account.sequenceNumber()) < known) throw new Error("The network has not caught up yet");
+      const draft = new TransactionBuilder(account, { fee: FEE, networkPassphrase: PASSPHRASE })
+        .addOperation(call)
+        .setTimeout(120)
+        .build();
+      return await soroban.prepareTransaction(draft);
+    } catch (e) {
+      if (i === 4) throw e;
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+  }
 }
