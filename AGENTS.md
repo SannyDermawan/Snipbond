@@ -38,7 +38,7 @@ Pay from tokenized bonds on Stellar testnet. Next.js app, one Soroban contract, 
 
 ## Rules that must hold
 
-- Testnet only. `src/lib/stellar.ts` has the one network passphrase and there is no switch.
+- Testnet only. `src/lib/stellar.ts` has the one network passphrase and there is no switch. The one mainnet address, in `src/lib/candles.ts`, only reads public price history for the chart.
 - Money is `bigint` in 7 decimals or whole cents. Never use floating point for an amount.
 - `rate` is bonds per dollar. A dollar price is its inverse. Tests cover the direction.
 - One bond is one operation, and all of them go in one transaction.

@@ -39,6 +39,9 @@ export const me = (page: Page) =>
   page.evaluate(() => (JSON.parse(localStorage.getItem("snipbond.session")!) as { address: string }).address);
 
 export async function fill(page: Page, to: string, amount: string, bonds: string[] = []) {
+  // Start from Home, so the form never keeps choices from the payment before.
+  await page.goto("/app#home");
+  await expect(page.getByText("Total savings")).toBeVisible();
   await page.goto("/app#pay");
   await expect(page.getByRole("heading", { name: "Pay", exact: true })).toBeVisible();
   await page.getByLabel("To", { exact: true }).fill(to);
