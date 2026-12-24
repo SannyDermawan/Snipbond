@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { confirm, done, fill, heading, newEvm, newSolana, openAccount, PAYEE, picture, review } from "./helpers";
+import { expect } from "@playwright/test";
+import { confirm, done, fill, heading, newEvm, newSolana, openAccount, PAYEE, picture, review, test } from "./helpers";
 
 /** Takes the app pictures used on the landing page and in the README. The names are examples. */
 test("photographs the app after a few real payments", async ({ browser }) => {

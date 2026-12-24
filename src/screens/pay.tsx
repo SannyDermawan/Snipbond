@@ -209,18 +209,18 @@ export function Pay() {
       parts: parts!,
     });
   };
-  const get = !amount ? "–" : viaXlm ? `${units(xlmUnits)} XLM, about ${cents(amount)}` : `${(amount / 100).toFixed(2)} USDC`;
+  const knows = !!remote || !!them;
+  const get = viaXlm ? `${units(xlmUnits)} XLM, about ${cents(amount)}` : `${(amount / 100).toFixed(2)} USDC`;
   const rows: RowList = [
-    ["You pay", amount && typeof fee === "number" ? cents(cost) : "–"],
-    ["They get", net ? get : "–"],
-    [
-      "Fee, included in what you pay",
-      !net ? "–" : !remote ? "Under $0.01" : typeof fee === "number" ? cents(fee) : fee === null ? "–" : "Checking…",
-    ],
-    ["Arrives in", !net ? "–" : remote ? "About 30 seconds" : "About 5 seconds"],
-    ["You keep", total < cost ? "–" : cents(total - cost)],
+    ["You pay", typeof fee === "number" ? cents(cost) : "Checking…"],
+    ["They get", knows ? get : "Checking…"],
+    remote
+      ? ["Fee, part of what you pay", typeof fee === "number" ? cents(fee) : "Checking…"]
+      : ["Network fee", "Under $0.01"],
+    ["Arrives in", remote ? "About 30 seconds" : "About 5 seconds"],
+    ["You keep", cents(total - cost)],
   ];
-  if (!remote) rows[2][0] = "Network fee";
+  const shows = amount > 0 && !!net && !wrong && total >= cost;
   const from = usable(spendable, chosen).filter((h) => h.cents);
   return (
     <form onSubmit={review}>
@@ -385,24 +385,20 @@ export function Pay() {
         </div>
         <section className="bill">
           <h2>Before you pay</h2>
-          <Rows id="sm" rows={rows} />
+          {shows ? (
+            <Rows id="sm" rows={rows} />
+          ) : (
+            <p className="lead">
+              {amount
+                ? "Add the address, and you will see exactly what you pay and what they get."
+                : "Type an amount and add their address. You will see exactly what you pay and what they get."}
+            </p>
+          )}
           {viaXlm && <p className="fine">The price of XLM moves, so it can be worth a little more or less later.</p>}
           <button className="btn a l" disabled={!ready}>
             Review payment
           </button>
-          {!ready && !trouble && !wrong && (
-            <p className="fine">
-              {!amount
-                ? "Type an amount first."
-                : !to
-                  ? "Add the other person's address."
-                  : memoMissing
-                    ? "Add the memo first."
-                    : to && !net
-                      ? "Choose their network."
-                      : "One moment…"}
-            </p>
-          )}
+          {shows && !ready && !trouble && memoMissing && <p className="fine">Add the memo first.</p>}
         </section>
       </div>
       {order && (

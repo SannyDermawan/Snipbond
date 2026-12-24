@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { log, picture } from "./helpers";
+import { expect } from "@playwright/test";
+import { log, picture, test } from "./helpers";
 
 /** The page before everything has arrived. The finished look is checked elsewhere. */
 const HERO = /\/img\/(pad_us|phone|strip_us|scA_r|scB_r|shade)\.webp/;

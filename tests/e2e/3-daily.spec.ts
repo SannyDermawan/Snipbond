@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { expect, type Page, test } from "@playwright/test";
-import { confirm, done, fill, giveBack, log, me, openAccount, PAYEE, picture, review } from "./helpers";
+import { expect, type Page } from "@playwright/test";
+import { confirm, done, fill, giveBack, log, me, openAccount, PAYEE, picture, review, test } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 let page: Page;
@@ -85,7 +85,7 @@ test("finds things in Activity and exports it", async () => {
   await page.getByLabel("Search activity").fill("");
   const [file] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: "Download as CSV" }).click(),
+    page.getByRole("button", { name: "Save as CSV" }).click(),
   ]);
   const csv = readFileSync(await file.path(), "utf8").split("\n");
   expect(csv[0]).toBe("Name,Date,Type,USD,Delivered,Asset,Sold,Network,Address,Transaction");

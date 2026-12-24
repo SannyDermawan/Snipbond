@@ -1,6 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
-import { confirm, done, fill, giveBack, heading, log, newStellar, onStellar, openAccount, pay, PAYEE, picture, review } from "./helpers";
+import { confirm, done, fill, giveBack, heading, log, newStellar, onStellar, openAccount, pay, PAYEE, picture, review, test } from "./helpers";
 
 /**
  * Stands in for the Varial browser extension: it answers the same window messages the real

@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { addMix, createAccount, done, fill, heading, log, newStellar, onStellar, pay, PAYEE, picture, review } from "./helpers";
+import { expect } from "@playwright/test";
+import { addMix, createAccount, done, fill, heading, log, newStellar, onStellar, pay, PAYEE, picture, review, test } from "./helpers";
 
 test("a new visitor starts from nothing, gets test bonds and pays $5", async ({ page }) => {
   const problems: string[] = [];

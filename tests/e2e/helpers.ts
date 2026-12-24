@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
-import { expect, type Page } from "@playwright/test";
+import { test as base, expect, type Page } from "@playwright/test";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { Keypair } from "@stellar/stellar-sdk";
 
@@ -13,6 +13,17 @@ export const picture = (page: Page, name: string, fullPage = false) =>
   page.screenshot({ path: `${PICTURES}/${name}.png`, fullPage });
 /** One line per fact, so a run's log can be read without its files. */
 export const log = (what: string, facts: object) => console.log(`RESULT ${what} ${JSON.stringify(facts)}`);
+
+/** When a test fails, its log says what the page was showing. */
+export const test = base.extend({
+  page: async ({ page }, use, info) => {
+    const problems: string[] = [];
+    page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
+    await use(page);
+    if (info.status !== info.expectedStatus)
+      log("page", { problems, text: await page.locator("body").innerText().catch(() => "gone") });
+  },
+});
 
 const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 function base58(bytes: Uint8Array) {

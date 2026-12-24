@@ -178,7 +178,7 @@ function Shell() {
         {data ? (
           <Screen />
         ) : (
-          <div className="band">
+          <div className="band wait">
             <div className="w">
               <h1 role="status">{offline ? "Waiting for the network" : "Opening your savings…"}</h1>
             </div>
@@ -221,7 +221,7 @@ export function App() {
             <Logo />
           </div>
         </header>
-        <div className="band" />
+        <div className="band wait" />
       </div>
     );
   return (

@@ -17,7 +17,7 @@
 }
 html {
   -webkit-text-size-adjust: 100%;
-  scrollbar-gutter: stable;
+  overflow-y: scroll;
 }
 body {
   background: #fff;
@@ -222,6 +222,10 @@ footer.w {
   color: #fff;
   padding: 22px 0 44px;
 }
+/* As tall as Home, so nothing jumps when the numbers arrive */
+.band.wait {
+  min-height: 254px;
+}
 .band.slim {
   padding: 14px 0 32px;
 }
@@ -378,7 +382,8 @@ footer.w {
 .page {
   padding: 34px 0 20px;
 }
-.page.narrow {
+/* Starts under the title, not in the middle of the page */
+.page.narrow > * {
   max-width: 720px;
 }
 .two {
@@ -442,7 +447,7 @@ section + section {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.sum.in {
+.sum.plus {
   color: var(--good);
 }
 .flag,
@@ -521,6 +526,9 @@ section + section {
 }
 .none p {
   margin-bottom: 16px;
+}
+.tools .btn {
+  white-space: nowrap;
 }
 .tools {
   display: flex;
@@ -1298,6 +1306,9 @@ td small {
   .band {
     padding: 10px 0 34px;
   }
+  .band.wait {
+    min-height: 262px;
+  }
   .page {
     padding-top: 26px;
   }
@@ -1326,12 +1337,6 @@ td small {
   }
 }
 @media (max-width: 400px) {
-  .tools {
-    flex-wrap: wrap;
-  }
-  .tools .btn {
-    width: 100%;
-  }
   .btn {
     padding: 0 14px;
   }

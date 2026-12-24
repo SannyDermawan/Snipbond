@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { confirm, done, fill, giveBack, heading, log, me, newEvm, newStellar, openAccount, PAYEE, picture, review } from "./helpers";
+import { expect, type Page } from "@playwright/test";
+import { confirm, done, fill, giveBack, heading, log, me, newEvm, newStellar, openAccount, PAYEE, picture, review, test } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 let page: Page;

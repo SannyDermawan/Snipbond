@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { giveBack, openAccount, picture } from "./helpers";
+import { expect } from "@playwright/test";
+import { giveBack, openAccount, picture, test } from "./helpers";
 
 const SIZES = [
   [1440, 900],

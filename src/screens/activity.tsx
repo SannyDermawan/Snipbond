@@ -120,7 +120,7 @@ export function EntryRow({ entry }: { entry: Entry }) {
           <b>{name}</b>
           <small>{[clock(entry.at), done ? what : arrival.text].filter(Boolean).join(", ")}</small>
         </span>
-        <span className={isIn(entry) ? "sum in" : "sum"}>
+        <span className={isIn(entry) ? "sum plus" : "sum"}>
           {(isIn(entry) ? "+" : "-") + usd(valueOf(entry, holdings, quotes))}
         </span>
       </button>
@@ -192,7 +192,7 @@ export function Activity() {
         </div>
       </div>
       <div className="w page narrow">
-        {history.length > 0 && (
+        {history.length > 1 && (
           <div className="tools">
             <input
               className="in"
@@ -203,7 +203,7 @@ export function Activity() {
               onChange={(e) => setFilter(e.target.value)}
             />
             <button className="btn" onClick={download}>
-              Download as CSV
+              Save as CSV
             </button>
           </div>
         )}
