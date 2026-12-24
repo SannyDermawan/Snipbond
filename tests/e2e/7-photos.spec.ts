@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { confirm, done, fill, heading, newEvm, newSolana, openAccount, PAYEE, picture, review, test } from "./helpers";
+import { confirm, done, fill, giveBack, heading, newEvm, newSolana, openAccount, PAYEE, picture, review, test } from "./helpers";
 
 /** Takes the app pictures used on the landing page and in the README. The names are examples. */
 test("photographs the app after a few real payments", async ({ browser }) => {
@@ -42,5 +42,6 @@ test("photographs the app after a few real payments", async ({ browser }) => {
   await page.getByRole("button", { name: /^Pay \$/ }).click();
   await expect(heading(page)).toHaveText("Payment sent");
   await page.getByRole("dialog").screenshot({ path: "out/pictures/photo-sent.png" });
+  await giveBack(page);
   await page.close();
 });

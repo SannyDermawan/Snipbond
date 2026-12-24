@@ -194,7 +194,7 @@ Either way the other person does nothing and gets the same value. If it has to b
 | USDC | Circle's own test USDC |
 | Prices | We set the offers ourselves, using real prices copied on the dates in [`prices.json`](src/config/prices.json). [Status](https://snipbond.vercel.app/status) shows them. |
 | Interest | Test tokens earn none. The chart shows real market prices from Stellar mainnet, once a day. A single trade far from that week's price is left out. GILTS has no market there, so it has no chart. |
-| Stock | USTRY and CETES test tokens are scarce, so a new account gets only a few cents of each. |
+| Stock | Official test tokens are scarce. One request can take at most a twentieth of what is left, so a new account gets a few cents of USTRY and CETES and a few dollars of GILTS. Bonds you pay with go back into stock. |
 
 ## Risks and limits
 

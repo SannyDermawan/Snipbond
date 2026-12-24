@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { addMix, createAccount, done, fill, goesTo, heading, log, newStellar, notNow, onStellar, pay, PAYEE, picture, review, test } from "./helpers";
+import { addMix, createAccount, done, fill, giveBack, goesTo, heading, log, newStellar, notNow, onStellar, pay, PAYEE, picture, review, test } from "./helpers";
 
 test("a new visitor starts from nothing, gets test bonds and pays $5", async ({ page }) => {
   const problems: string[] = [];
@@ -43,6 +43,7 @@ test("a new visitor starts from nothing, gets test bonds and pays $5", async ({ 
   await expect(page.getByText(PAYEE)).toBeVisible();
   await picture(page, "receipt");
   log("console", { problems });
+  await giveBack(page);
 });
 
 test("pays a wallet nobody ever opened, and one that never accepted USDC", async ({ page }) => {
@@ -106,4 +107,5 @@ test("pays a wallet nobody ever opened, and one that never accepted USDC", async
   await page.goto("/r/" + first.hash);
   await expect(page.getByText(/paid in XLM on Stellar testnet/)).toBeVisible();
   await expect(page.getByText(fresh)).toBeVisible();
+  await giveBack(page);
 });

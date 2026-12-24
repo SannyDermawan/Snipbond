@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { BOND, confirm, done, fill, log, newEvm, newSolana, openAccount, PAYEE, picture, test } from "./helpers";
+import { BOND, confirm, done, fill, giveBack, log, newEvm, newSolana, openAccount, PAYEE, picture, test } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 let page: Page;
@@ -61,4 +61,6 @@ test("every payment is in Activity with its status", async () => {
   await expect(page.getByText("Completed")).toBeVisible();
   await expect(page.getByRole("link", { name: "View on Solana" })).toBeVisible();
   await picture(page, "app-activity-solana");
+  await page.keyboard.press("Escape");
+  await giveBack(page);
 });

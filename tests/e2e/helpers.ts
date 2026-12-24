@@ -117,9 +117,25 @@ export const done = async (page: Page) => {
   await expect(page.getByRole("dialog")).toHaveCount(0);
 };
 
-/** Test bonds are scarce, so each test ends by spending the rare ones back into the market. */
+/**
+ * Official test bonds are scarce and nobody can print more, so each test ends by selling the rare ones
+ * back to the market. Otherwise our own tests would empty it for the people who try the app.
+ */
 export async function giveBack(page: Page) {
-  await fill(page, PAYEE, "2");
+  await page.goto("/app#savings");
+  await page.reload();
+  const rare = ["USTRY", "CETES", "GILTS"];
+  let sum = 0;
+  const held: string[] = [];
+  await expect(page.locator(".held li, button.bond").first()).toBeVisible();
+  for (const code of rare) {
+    const row = page.locator(".held li, button.bond").filter({ hasText: BOND[code] });
+    if (!(await row.count())) continue;
+    held.push(code);
+    sum += Math.round(Number((await row.innerText()).match(/^\$([\d.]+)$/m)![1]) * 100);
+  }
+  if (!sum) return;
+  await fill(page, PAYEE, (sum / 100).toFixed(2), held);
   await confirm(page);
   await done(page);
 }

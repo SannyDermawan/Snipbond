@@ -44,7 +44,7 @@ test("a new account starts with nothing, and Add fills it", async () => {
 
 test("an address nobody opened gets XLM in one transaction, without doing anything", async () => {
   const to = payee.publicKey();
-  expect(await lookUp(to, 100)).toEqual({ gets: "XLM", opens: true, needsMemo: false });
+  expect(await lookUp(to, 100)).toEqual({ gets: "XLM", opens: true, needsMemo: false, full: false });
   const { xlm } = await getQuotes(market);
   const parts = planSale(await holdings(), 100, [], 0.5) as Part[];
   const hash = await run(await buildXlmSale(market, me, parts, to, true, xlm!.rate), payer);
@@ -74,7 +74,7 @@ test("too little to open an account cancels everything", async () => {
 test("an open account without USDC gets XLM too", async () => {
   const other = Keypair.random();
   await activate(other.publicKey());
-  expect(await lookUp(other.publicKey(), 100)).toEqual({ gets: "XLM", opens: false, needsMemo: false });
+  expect(await lookUp(other.publicKey(), 100)).toEqual({ gets: "XLM", opens: false, needsMemo: false, full: false });
   const { xlm } = await getQuotes(market);
   const before = (await getBalances(other.publicKey())).xlm;
   const parts = planSale(await holdings(), 100, ["USDY", "TESOURO"], 0.5) as Part[];
@@ -145,4 +145,11 @@ test("the sender can take back what nobody collected", async () => {
   await run(await buildTakeBack(me, id), payer);
   expect(await usdcOf(payer)).toBe("0.5000000");
   expect((await getHistory(me, market))[0]).toMatchObject({ kind: "back", usd: "0.5000000" });
+});
+
+test("scarce test bonds go back into the market", async () => {
+  const rare = (await holdings()).filter((h) => ["USTRY", "CETES", "GILTS"].includes(h.code) && h.cents);
+  const parts = planSale(rare, rare.reduce((t, h) => t + h.cents, 0), rare.map((h) => h.code), 0.5) as Part[];
+  await run(await buildSale(market, me, parts, payee.publicKey()), payer);
+  expect((await holdings()).filter((h) => ["USTRY", "CETES", "GILTS"].includes(h.code) && h.cents)).toEqual([]);
 });
