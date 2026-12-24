@@ -7,7 +7,7 @@ test("a new visitor pays $5 from the landing page and opens the receipt", async 
   page.on("pageerror", (e) => problems.push(e.message.slice(0, 300)));
 
   await page.goto("/");
-  await page.getByRole("link", { name: "Open app" }).click();
+  await page.getByRole("link", { name: "Open app" }).first().click();
   await expect(page).toHaveURL(/\/app/);
   await picture(page, "app-0-connect");
   const opened = await openAccount(page);

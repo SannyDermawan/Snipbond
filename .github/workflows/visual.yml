@@ -8,7 +8,7 @@ on:
   push:
     paths: ["src/app/(landing)/**", "src/landing/**", "public/**", "tests/visual/**", ".github/workflows/visual.yml"]
 permissions:
-  contents: read
+  contents: write
 jobs:
   landing:
     # The approved pictures were taken on Windows. Letters are drawn differently on Linux.
@@ -35,6 +35,11 @@ jobs:
           URL: ${{ inputs.url }}
           CHROME_FLAGS: --disable-gpu --disable-features=CalculateNativeWinOcclusion --disable-renderer-backgrounding
       - run: python tests/visual/compare.py tests/visual/approved out report
-      - if: always()
-        uses: actions/upload-artifact@v5
-        with: { name: visual, path: "report\nout", retention-days: 5 }
+      - name: Keep the pictures on their own branch
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/p" && cp -r out report "$RUNNER_TEMP/p/"
+          git checkout --orphan pictures-visual && git rm -rfq --cached . && git clean -fdxq
+          cp -r "$RUNNER_TEMP"/p/* .
+          git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Pictures from the visual comparison"
+          git push -f origin pictures-visual
