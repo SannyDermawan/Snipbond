@@ -1,0 +1,61 @@
+# Submission text
+
+**Title:** Snipbond
+
+**Short description:** Pay straight from your bond savings. Snipbond sells only what you spend, sends USDC to 7 networks, and leaves the rest earning. No loan.
+
+## Long description
+
+People already save in digital dollars and get paid in them. But dollars sitting in your own wallet earn nothing by default. The Block estimates that holders give up about $12 billion of interest a year, and a US law passed in 2025 bars issuers from paying it.
+
+Tokenized government bonds do earn. The catch is spending them. Few people accept a bond as payment, so you sell first, wait, then send.
+
+Snipbond joins the sale and the payment. Type $5 and approve. Snipbond sells $5 of your bonds and delivers exactly 5.00 USDC. The rest stays invested, and there is no loan.
+
+**What you can do today, on testnet**
+
+- Open a test account with one click, with five kinds of test bonds inside. No wallet or faucet needed.
+- Pay any Stellar address. The sale and the payment are one transaction with one approval. If anything fails, nothing is sold.
+- Pay a wallet on Solana, Base, Arbitrum, Ethereum, Polygon or Avalanche with two approvals. The other person presses nothing and needs no gas token.
+- Pay from all your bonds evenly, or pick the ones you want.
+- See what is sold, the most that can be sold, the fee and what is left before you approve.
+- Share a receipt that is read from the network itself.
+
+**How it uses Stellar**
+
+- One Path Payment Strict Receive for each bond, all in one transaction, so the amount that arrives is exact.
+- A small Soroban contract that hands USDC to Circle CCTP with a forwarding request, in one call. It has no owner and never keeps money.
+- Official Etherfuse test bonds, Circle's test USDC, and offers on Stellar's own exchange.
+
+**What is a test copy:** all tokens are test tokens with no value. USDY is a practice copy we made, and it is not a government bond. GILTS exists on testnet only. We set the test prices ourselves, from real prices with their dates shown. The contract has not been audited.
+
+**Where do I buy bonds?** You buy bonds from the issuer or on the Stellar market. Snipbond lets you spend them. To try it today, the app gives you free test bonds.
+
+## Links
+
+- Live app: https://snipbond.vercel.app
+- Code: https://github.com/SannyDermawan/snipbond
+- Test market stock: https://snipbond.vercel.app/status
+
+## Contract
+
+`CDVUJU335HMT2UHFTUMOBSUTTOOUW7SQA6VKDSO6AYEP3CI4MEVVIRVI` on Stellar testnet
+
+https://stellar.expert/explorer/testnet/contract/CDVUJU335HMT2UHFTUMOBSUTTOOUW7SQA6VKDSO6AYEP3CI4MEVVIRVI
+
+## Transactions made with the finished app
+
+| What | Received | Transaction |
+|---|---|---|
+| US Treasury bond (USTRY), to Stellar | 0.10 USDC | https://stellar.expert/explorer/testnet/tx/86e9719183c118a32383cd04c747158d47e223cbfc82f1194a6d56261362f7d4 |
+| Mexican government bond (CETES), to Stellar | 0.02 USDC | https://stellar.expert/explorer/testnet/tx/d6bd2ad28855a56757281dd2070410989e8d8a6f449f4e23ee9741e41b996755 |
+| Brazilian government bond (TESOURO), to Stellar | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/54c35d5cf5b0e1a22424b54d9566e77c596fc25ff6dea16976210479bd68044e |
+| UK government bond (GILTS), to Stellar | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/d402751ebf8e5521a86d2309eabf7ffeed2e5a14b458a701a7b2f32e00d1b258 |
+| Ondo dollar token (USDY, practice copy), to Stellar | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/67db127f04dd6fac93b3245f41b2d636105be50328a11a3852fa71d56fe4a438 |
+| All five, split evenly, to Stellar | 5.00 USDC | https://stellar.expert/explorer/testnet/tx/b9f8ad83d9c9466039cd379d4693abb8cd95c00c11852b0af799882fe009caf7 |
+| Five bonds to Solana | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/7c5d904eeee9618bd326702be611098bbae168aaaa757903d47ba54171b4e25b |
+| Three bonds to Base | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/97614c6d93ebeae43b5ca91820741d34440e205a2a14d420cc5d2ca560e409df |
+| Three bonds to Arbitrum | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/c801126b6c7cedc0997125bbd1b569cc8ba62c5ff55a9d5df622cee84627766f |
+| Three bonds to Ethereum | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/e10b95ae6cff5ff97ddff7988e8e0daa12d2887bc931de2b8fdad782fcacabbc |
+| Three bonds to Polygon | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/a4c154ab4b1c9126230ee79bb93fe312bb889a98a33114d04ba8024cebb08126 |
+| Three bonds to Avalanche | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/474ac3ea8bd3e97b7b589afb09359c2668d905c37bfeb371e6ffef3329690dd2 |

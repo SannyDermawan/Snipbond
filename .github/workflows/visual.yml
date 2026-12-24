@@ -6,7 +6,7 @@ on:
         description: Page to check. Empty builds this commit and checks it locally.
         default: ""
 permissions:
-  contents: write
+  contents: read
 jobs:
   landing:
     # The approved pictures were taken on Windows. Letters are drawn differently on Linux.
@@ -33,10 +33,6 @@ jobs:
           URL: ${{ inputs.url }}
           CHROME_FLAGS: --disable-gpu --disable-features=CalculateNativeWinOcclusion --disable-renderer-backgrounding
       - run: python tests/visual/compare.py tests/visual/approved out report
-      - name: Keep the pictures on their own branch
-        if: always()
-        run: |
-          git worktree add -q --orphan -b pictures-visual "$RUNNER_TEMP/w"
-          cp -r out report "$RUNNER_TEMP/w/" && cd "$RUNNER_TEMP/w"
-          git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Pictures from the visual comparison"
-          git push -f origin pictures-visual
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with: { name: visual, path: "report\nout", retention-days: 5 }

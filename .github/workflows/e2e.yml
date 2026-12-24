@@ -5,7 +5,7 @@ on:
       url: { description: "Address to test", default: "https://snipbond.vercel.app" }
       only: { description: "Test files to run, for example 1-judge", default: "" }
 permissions:
-  contents: write
+  contents: read
 jobs:
   browser:
     runs-on: ubuntu-latest
@@ -18,10 +18,6 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e -- $ONLY
         env: { BASE_URL: "${{ inputs.url }}", ONLY: "${{ inputs.only }}" }
-      - name: Keep the pictures on their own branch
-        if: always()
-        run: |
-          git worktree add -q --orphan -b pictures "$RUNNER_TEMP/w"
-          cp -r out/pictures/* "$RUNNER_TEMP/w/" && cd "$RUNNER_TEMP/w"
-          git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Pictures from the end-to-end tests"
-          git push -f origin pictures
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with: { name: pictures, path: "out/pictures", retention-days: 5 }
