@@ -527,6 +527,9 @@ section + section {
 .none p {
   margin-bottom: 16px;
 }
+h2 + .lead {
+  margin-top: 8px;
+}
 .tools .btn {
   white-space: nowrap;
 }

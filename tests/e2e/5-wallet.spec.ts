@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
-import { confirm, done, fill, giveBack, heading, log, newStellar, onStellar, openAccount, pay, PAYEE, picture, review, test } from "./helpers";
+import { confirm, done, fill, giveBack, heading, log, newStellar, notNow, onStellar, openAccount, pay, PAYEE, picture, review, test } from "./helpers";
 
 /**
  * Stands in for the Varial browser extension: it answers the same window messages the real
@@ -81,7 +81,7 @@ test("a Varial-style wallet connects, gets test bonds and pays", async ({ page }
   await dialog.getByRole("button", { name: "Add test bonds" }).click();
   await expect(heading(page)).toHaveText("Your test bonds are here", { timeout: 90_000 });
   expect(wallet.asked).toBe(1);
-  await dialog.getByRole("button", { name: "Not now" }).click();
+  await notNow(page);
 
   // No signature is asked for before the sender agrees to XLM.
   await fill(page, newStellar().publicKey(), "1");

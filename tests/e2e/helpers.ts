@@ -55,10 +55,15 @@ export async function addMix(page: Page) {
   await expect(dialog.getByRole("heading")).toHaveText("Your test bonds are here", { timeout: 200_000 });
   return (Date.now() - from) / 1000;
 }
+export async function notNow(page: Page) {
+  await page.getByRole("button", { name: "Not now" }).click();
+  // Until the sheet has slid away, the page behind it takes no typing.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+}
 export async function openAccount(page: Page) {
   await createAccount(page);
   await addMix(page);
-  await page.getByRole("button", { name: "Not now" }).click();
+  await notNow(page);
   await expect(total(page)).not.toHaveText("$0.00");
 }
 export const me = (page: Page) =>

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
-import { confirm, done, fill, giveBack, log, me, openAccount, PAYEE, picture, review, test } from "./helpers";
+import { confirm, done, fill, giveBack, log, me, notNow, openAccount, PAYEE, picture, review, test } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 let page: Page;
@@ -51,7 +51,7 @@ test("adds more of one bond, and shows its real price history", async () => {
   await dialog.getByRole("button", { name: "Add test bonds" }).click();
   await expect(dialog.getByRole("heading")).toHaveText("Your test bonds are here");
   log("add", { link: await dialog.getByRole("link", { name: "View on Stellar" }).getAttribute("href") });
-  await dialog.getByRole("button", { name: "Not now" }).click();
+  await notNow(page);
 });
 
 test("savings you want to keep block a payment before anything is signed", async () => {

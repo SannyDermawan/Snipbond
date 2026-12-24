@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { addMix, createAccount, done, fill, heading, log, newStellar, onStellar, pay, PAYEE, picture, review, test } from "./helpers";
+import { addMix, createAccount, done, fill, heading, log, newStellar, notNow, onStellar, pay, PAYEE, picture, review, test } from "./helpers";
 
 test("a new visitor starts from nothing, gets test bonds and pays $5", async ({ page }) => {
   const problems: string[] = [];
@@ -46,7 +46,7 @@ test("a new visitor starts from nothing, gets test bonds and pays $5", async ({ 
 test("pays a wallet nobody ever opened, and one that never accepted USDC", async ({ page }) => {
   await createAccount(page);
   await addMix(page);
-  await page.getByRole("button", { name: "Not now" }).click();
+  await notNow(page);
   const dialog = page.getByRole("dialog");
 
   const fresh = newStellar().publicKey();
