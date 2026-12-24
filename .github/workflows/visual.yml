@@ -11,20 +11,28 @@ permissions:
   contents: read
 jobs:
   landing:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The approved pictures were taken on Windows. Letters are drawn differently on Linux.
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - if: ${{ !inputs.url }}
-        run: |
-          npm ci
-          npm run build
-          (npx next start -p 3000 &)
-          npx --yes wait-on@8 http://localhost:3000
+        run: npm ci && npm run build
       - run: pip install --quiet pillow
-      - run: node tests/visual/shoot.cjs "${{ inputs.url || 'http://localhost:3000' }}" out
+      - run: |
+          if [ -z "$URL" ]; then
+            URL=http://localhost:3000
+            npx next start -p 3000 > server.log 2>&1 &
+            for i in $(seq 60); do curl -sf -o /dev/null "$URL" && break; sleep 1; done
+          fi
+          node tests/visual/shoot.cjs "$URL" out
+        env:
+          URL: ${{ inputs.url }}
       - run: python tests/visual/compare.py tests/visual/approved out report
       - if: always()
         uses: actions/upload-artifact@v5

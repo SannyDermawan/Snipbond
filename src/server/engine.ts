@@ -11,7 +11,7 @@ const CHANNELS = 8;
 const START_XLM = "40";
 /** What a new test account gets, in cents. Scarce official tokens get less. */
 export const GRANT: Record<Market["mode"], Record<Code, number>> = {
-  public: { USTRY: 30, CETES: 4, TESOURO: 4000, GILTS: 2500, USDY: 3000 },
+  public: { USTRY: 30, CETES: 4, TESOURO: 3500, GILTS: 1000, USDY: 3000 },
   local: { USTRY: 3000, CETES: 2000, TESOURO: 2000, GILTS: 2000, USDY: 3000 },
 };
 /** One request may take at most this part of the stock that is left. */
