@@ -27,9 +27,9 @@ Measured from a fresh clone on GitHub's hosted machines, 24 December 2026, with 
 
 | | Linux | Windows |
 |---|---|---|
-| `npm install` | 22 to 32 seconds | about 100 seconds |
-| First page after `npm run dev` | 6 to 9 seconds | about 12 seconds |
-| Test account ready | 8 seconds | 10 seconds |
+| `npm install` | 22 to 34 seconds | 49 to 104 seconds |
+| First page after `npm run dev` | 6 to 9 seconds | 6 to 12 seconds |
+| Test account ready | 8 seconds | 9 to 10 seconds |
 | Test account ready when your copy builds its own market | 23 seconds | 29 seconds |
 | $5 payment | 4 seconds | 3 to 4 seconds |
 
