@@ -1,0 +1,28 @@
+name: End to end
+on:
+  workflow_dispatch:
+    inputs:
+      url: { description: "Address to test", default: "https://snipbond.vercel.app" }
+      only: { description: "Test files to run, for example 1-judge", default: "" }
+permissions:
+  contents: write
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- $ONLY
+        env: { BASE_URL: "${{ inputs.url }}", ONLY: "${{ inputs.only }}" }
+      - name: Keep the pictures on their own branch
+        if: always()
+        run: |
+          cp -r out/pictures "$RUNNER_TEMP/pictures"
+          git checkout --orphan pictures && git rm -rfq --cached . && git clean -fdxq
+          cp "$RUNNER_TEMP"/pictures/* .
+          git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Pictures from the end-to-end tests"
+          git push -f origin pictures
