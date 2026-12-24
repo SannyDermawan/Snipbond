@@ -87,7 +87,7 @@ export const BOND: Record<BondKey, Bond> = {
   },
 };
 export const BONDS = Object.entries(BOND) as [BondKey, Bond][];
-const img = (n: string) => `/img/${n}.webp`;
+const img = (n: string) => `/img/${n}.avif`;
 /** Pictures used outside the hero. "lock" and "cut" have one version for each bond. */
 export const stills: Record<string, string> = {
   us: img("s_us"),

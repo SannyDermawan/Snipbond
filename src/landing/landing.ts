@@ -1,4 +1,4 @@
-import { BOND, type BondKey, FEE_CENTS, type LandingNetwork, NOTE, stills } from "./data";
+import { BOND, BONDS, type BondKey, FEE_CENTS, type LandingNetwork, NOTE, stills } from "./data";
 import { type Hero, startHero } from "./hero";
 
 declare global {
@@ -22,64 +22,122 @@ let started = false;
 export function startLanding() {
   if (started) return;
   started = true;
-  let hero: Hero | undefined;
-  bonds(() => hero);
+  const hero = startHero();
+  bonds(hero);
   flow();
 
   const nav = () => $("nav").classList.toggle("on", scrollY > 40);
   addEventListener("scroll", nav, { passive: true });
   nav();
-
-  const slider = $("rg") as HTMLInputElement;
-  startHero()
-    .then((h) => {
-      hero = window.H = h;
-      h.amount(+slider.value);
-      // Someone may have chosen another bond while the pictures were still on their way.
-      h.pick(document.querySelector<HTMLElement>("#pk [aria-pressed=true]")!.dataset.k as BondKey);
-    })
-    .catch((e) => console.error("hero", e));
   void wordmark();
 }
 
 /** Bond pickers and the amount slider. */
-function bonds(hero: () => Hero | undefined) {
-  const timers = new WeakMap<Element, ReturnType<typeof setTimeout>>();
-  const pick = (k: BondKey) => {
+function bonds(hero: ReturnType<typeof startHero>) {
+  // current = what the page shows. wanted = the last bond someone pressed.
+  let current: BondKey = "us";
+  let wanted: BondKey = "us";
+  let started = false;
+  const picker = all("#pk button");
+
+  /** Swaps a picture further down the page once the new one can be drawn. */
+  const swap = async (i: HTMLImageElement, src: string) => {
+    i.dataset.next = src;
+    const { top, bottom } = i.getBoundingClientRect();
+    if (bottom < 0 || top > innerHeight) {
+      i.src = src;
+      i.style.opacity = "1";
+      return;
+    }
+    const next = new Image();
+    next.src = src;
+    i.style.opacity = "0";
+    await Promise.all([next.decode().catch(() => {}), new Promise((r) => setTimeout(r, 230))]);
+    if (i.dataset.next !== src) return;
+    i.src = src;
+    await i.decode().catch(() => {});
+    if (i.dataset.next === src) i.style.opacity = "1";
+  };
+
+  /** Everything on the page that carries the bond's colours or pictures, in one step. */
+  const apply = (k: BondKey) => {
     const o = BOND[k];
     const root = document.documentElement.style;
-    for (const [name, colour] of [
-      ["--a", o.a],
-      ["--b", o.b],
-      ["--d", o.d],
-      ["--ac", o.ac],
-    ])
-      root.setProperty(name, colour);
-    all("#acc button").forEach((x) => x.classList.toggle("on", x.dataset.k === k));
-    all("#pk button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.k === k)));
-    const swaps = [
+    const top = $("hero");
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches && scrollY < top.offsetHeight) {
+      const was = document.createElement("div");
+      was.className = "was";
+      const look = getComputedStyle(document.documentElement);
+      for (const name of ["--a", "--b", "--d"]) was.style.setProperty(name, look.getPropertyValue(name));
+      top.prepend(was);
+      was.animate({ opacity: [1, 0] }, { duration: 700, easing: "ease", fill: "forwards" }).onfinish = () => was.remove();
+    }
+    for (const name of ["a", "b", "d", "ac"] as const) root.setProperty(`--${name}`, o[name]);
+    picker.forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.k === k)));
+    const pictures = [
       ["section:not(#bonds) img[data-i=us]", k],
       ["img[data-i=lock]", `lock_${k}`],
       ["img[data-i=cut]", `cut_${k}`],
     ];
-    for (const [selector, picture] of swaps)
-      all<HTMLImageElement>(selector).forEach((i) => {
-        i.style.opacity = "0";
-        clearTimeout(timers.get(i));
-        timers.set(
-          i,
-          setTimeout(() => {
-            i.src = stills[picture];
-            i.decode()
-              .catch(() => {})
-              .then(() => (i.style.opacity = "1"));
-          }, 230),
-        );
-      });
+    for (const [selector, picture] of pictures)
+      all<HTMLImageElement>(selector).forEach((i) => void swap(i, stills[picture]));
     ($("tb") as HTMLImageElement).src = slip(k);
-    hero()?.pick(k);
+    current = k;
   };
-  all("#acc button,#pk button").forEach((b) => (b.onclick = () => pick(b.dataset.k as BondKey)));
+  const open = (k: BondKey) => all("#acc button").forEach((x) => x.classList.toggle("on", x.dataset.k === k));
+  const waiting = (k?: BondKey) => picker.forEach((x) => x.toggleAttribute("aria-busy", x.dataset.k === k));
+
+  /** The page keeps the bond it shows until every picture of the new one is ready. Only the last press counts. */
+  const pick = async (k: BondKey) => {
+    wanted = k;
+    open(k);
+    if (k === current) return waiting();
+    // Before the first bond is on the page there is no picture that could disagree with the colours.
+    if (!started) return apply(k);
+    waiting(k);
+    const ready = await hero.prepare(k);
+    if (wanted !== k) return;
+    waiting();
+    if (ready) {
+      apply(k);
+      hero.show(k);
+    } else {
+      wanted = current;
+      open(current);
+    }
+  };
+  all("#acc button,#pk button").forEach((b) => (b.onclick = () => void pick(b.dataset.k as BondKey)));
+
+  /** Fetches the other bonds quietly, so a press is answered at once. */
+  let fetched = false;
+  const others = async () => {
+    if (fetched) return;
+    fetched = true;
+    for (const [k] of BONDS) await hero.prepare(k);
+  };
+  const first = async () => {
+    // The words on the bond and the phone belong to the pictures, so neither shows without the other.
+    // Until then the page is the headline, the text and the buttons, which need nothing.
+    await Promise.race([
+      document.fonts.load("italic 900 100px Fraunces"),
+      new Promise((r) => setTimeout(r, 3000)),
+    ]).catch(() => {});
+    void hero.phone();
+    for (;;) {
+      const k = wanted;
+      const ready = await hero.prepare(k);
+      if (k !== wanted) continue;
+      started = true;
+      if (ready) hero.show(k);
+      break;
+    }
+    window.H = hero;
+    const saving = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+    for (const e of ["pointerenter", "focusin", "touchstart"])
+      $("pk").addEventListener(e, () => void others(), { once: true, passive: true });
+    if (!saving && innerWidth > 860) setTimeout(() => void others(), 4000);
+  };
+  first().catch((e) => console.error("hero", e));
 
   const slider = $("rg") as HTMLInputElement;
   const slide = () => {
@@ -87,13 +145,13 @@ function bonds(hero: () => Hero | undefined) {
     $("p").textContent = `$${v}`;
     $("k").textContent = `$${120 - v}`;
     slider.style.setProperty("--v", `${((v - 1) / 49) * 100}%`);
-    hero()?.amount(v);
+    hero.amount(v);
   };
   slider.oninput = () => {
-    hero()?.drag(true);
+    hero.drag(true);
     slide();
   };
-  slider.onchange = () => hero()?.drag(false);
+  slider.onchange = () => hero.drag(false);
   slide();
 }
 
@@ -141,6 +199,14 @@ function flow() {
   const cards = all("#g4 .cd");
   const nodes = all(".nd");
   const [bond, note] = all(".tk span");
+  const [token, line, time] = [$("tk"), $("tf"), $("tt")];
+  let width = 0;
+  const measure = () => (width = $("trk").clientWidth);
+  measure();
+  addEventListener("resize", () => {
+    measure();
+    if (force != null) draw(0);
+  });
   const draw = (now: number) => {
     const stellar = net === "Stellar";
     const length = stellar ? 5 : 10;
@@ -148,12 +214,12 @@ function flow() {
     const x = Math.min(1, t / length);
     const at = (ease((x - 0.08) / 0.2) + ease((x - 0.36) / 0.2) + ease((x - 0.7) / 0.2)) / 3;
     const flip = ease((x - 0.46) / 0.12);
-    $("tk").style.left = `${12.5 + 75 * at}%`;
-    $("tf").style.width = `${75 * at}%`;
-    $("tk").style.transform = `scale(${1 - 0.25 * ease((x - 0.93) / 0.07)})`;
+    token.style.transform = `translateX(${width * 0.75 * at}px) scale(${1 - 0.25 * ease((x - 0.93) / 0.07)})`;
+    line.style.transform = `scaleX(${at})`;
     bond.style.transform = `perspective(500px) rotateX(${flip * 180}deg)`;
     note.style.transform = `perspective(500px) rotateX(${flip * 180 - 180}deg)`;
-    $("tt").textContent = `${Math.round(x * (stellar ? 5 : 30))}s`;
+    const clock = `${Math.round(x * (stellar ? 5 : 30))}s`;
+    if (time.textContent !== clock) time.textContent = clock;
     const step = at > 0.985 ? 3 : at > 0.65 ? 2 : at > 0.32 ? 1 : 0;
     cards.forEach((c, i) => c.classList.toggle("on", i === step || x >= 1));
     nodes.forEach((c, i) => c.classList.toggle("on", i <= step));
@@ -164,19 +230,26 @@ function flow() {
     draw(0);
     buttons.forEach((b) => b.addEventListener("click", () => draw(0)));
   } else {
+    let going = false;
+    const loop = (now: number) => {
+      going = seen;
+      if (!seen) return;
+      draw(now);
+      requestAnimationFrame(loop);
+    };
+    draw(0);
     new IntersectionObserver(
       (e) => {
         const now = e[0].isIntersecting;
-        if (now && !seen) start = performance.now();
+        if (now && !seen) {
+          start = performance.now();
+          if (!going) requestAnimationFrame(loop);
+          going = true;
+        }
         seen = now;
       },
       { threshold: 0.35 },
     ).observe($("g4"));
-    const loop = (now: number) => {
-      if (seen) draw(now);
-      requestAnimationFrame(loop);
-    };
-    loop(0);
   }
   window.F = (t) => {
     force = t;

@@ -21,10 +21,6 @@
   --mu: #aeb4c0;
   --p: #101319;
   --ln: #262b36;
-  transition:
-    --a 0.8s,
-    --b 0.8s,
-    --d 0.8s;
   color-scheme: dark;
 }
 * {
@@ -104,8 +100,7 @@ nav {
   transition: background 0.3s;
 }
 nav.on {
-  background: rgba(0, 0, 0, 0.88);
-  backdrop-filter: blur(14px);
+  background: rgba(0, 0, 0, 0.94);
 }
 nav .w {
   transform: translateY(var(--air));
@@ -171,10 +166,23 @@ nav .bt {
 }
 #hero {
   --u: calc(clamp(610px, 100svh, 900px)/830);
+  /* Right column, top to bottom: menu, bond buttons, phone. Each starts clear of the one above. */
+  --pick: calc(var(--air) + max(var(--u) * 92, 94px));
+  --tile: max(var(--u) * 90, 74px);
+  --pocket: calc(var(--u) * 186);
   position: relative;
   height: clamp(610px, 100svh, 900px);
   overflow: hidden;
+}
+#hero,
+.was {
   background: radial-gradient(ellipse 58% 74% at 53% 48%, var(--a), var(--b) 52%, var(--d) 108%);
+}
+/* The colours of the bond that was shown before. It fades away on top of the new ones. */
+.was {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 #hero h1 {
   display: contents;
@@ -267,9 +275,6 @@ nav .bt {
   position: absolute;
   max-width: none;
 }
-#gp img {
-  will-change: transform;
-}
 .gp {
   position: absolute;
   inset: 0;
@@ -303,14 +308,19 @@ nav .bt {
   }
 }
 /* Hidden until hero.ts has the pictures and has set the scale. Without scripts they stay hidden. */
-#gp:not(.ready),
+.gp:not(.ready),
 #pw:not(.ready) {
   visibility: hidden;
 }
-#mask {
+/* The shadow of the scissors stays on the pad. The corners are those of the pad in its picture. */
+[data-p="mask"] {
   overflow: hidden;
-  -webkit-mask: var(--m) 0 0/100% 100%;
-  mask: var(--m) 0 0/100% 100%;
+  clip-path: polygon(21.6% 0.4%, 99.6% 17%, 82% 100%, 0.3% 85.3%);
+}
+/* A bond on its way out keeps its pad and slice, without the scissors. */
+.gp.out :is([data-p^="sc"], [data-p="mask"]),
+.gp.cut.out .sg {
+  visibility: hidden;
 }
 .sg {
   left: 0;
@@ -349,9 +359,9 @@ nav .bt {
 #pw {
   position: absolute;
   z-index: 3;
-  right: calc(154px - var(--u) * 98);
-  top: calc(var(--u) * 214);
-  width: calc(var(--u) * 196);
+  right: calc(154px - var(--pocket) / 2);
+  top: calc(var(--pick) + var(--tile) + 14px);
+  width: var(--pocket);
   aspect-ratio: 0.53;
 }
 #scr {
@@ -422,15 +432,14 @@ nav .bt {
   position: absolute;
   z-index: 5;
   right: 0;
-  top: calc(var(--u) * 90 + var(--air));
+  top: var(--pick);
   display: flex;
   gap: 7px;
 }
 .pk button {
   width: 56px;
-  height: calc(var(--u) * 92);
+  height: var(--tile);
   border-radius: 16px;
-  backdrop-filter: blur(14px);
   background: rgba(0, 0, 0, 0.26);
   font-size: 13px;
   font-weight: 600;
@@ -448,9 +457,23 @@ nav .bt {
   background: rgba(255, 255, 255, 0.2);
   box-shadow: inset 0 0 0 1.5px #fff;
 }
+.pk button:active {
+  background: rgba(255, 255, 255, 0.28);
+}
 .pk img {
-  height: calc(100% - 14px);
-  margin-top: -16px;
+  height: calc(100% - 24px);
+}
+/* Pressed, and its pictures are still on their way. */
+.pk [aria-busy] {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.6);
+}
+.pk [aria-busy] img {
+  animation: busy 0.7s 0.12s ease-in-out infinite alternate;
+}
+@keyframes busy {
+  to {
+    opacity: 0.35;
+  }
 }
 #sa {
   color: var(--b) !important;
@@ -642,8 +665,8 @@ img[data-i] {
   background: #2a303d;
 }
 .trk .f {
-  right: auto;
-  width: 0;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
   background: var(--ac);
 }
 .nd {
