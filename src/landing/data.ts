@@ -118,6 +118,6 @@ export const strip = (k: BondKey) => img(`strip_${k}`);
 export const scissor = (half: "A" | "B", colour: "r" | "b") => img(`sc${half}_${colour}`);
 
 /** Cents Circle charges to forward USDC, as measured on test networks. The app asks Circle for the live fee. */
-export const FEE_CENTS = { Stellar: 0, Solana: 12, Base: 5, Arbitrum: 8, Ethereum: 8, Polygon: 5, Avalanche: 5 };
+export const FEE_CENTS = { Stellar: 0, Solana: 13, Base: 6, Arbitrum: 8, Ethereum: 15, Polygon: 6, Avalanche: 6 };
 export type LandingNetwork = keyof typeof FEE_CENTS;
 export const NETWORKS = Object.keys(FEE_CENTS) as LandingNetwork[];

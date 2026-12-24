@@ -46,7 +46,7 @@ export const holdingsOf = (m: Market, q: Quotes, b: Balances): Holding[] =>
 const SHARE = 20n;
 /** What a new account gets, in cents. Official USTRY and CETES test tokens are scarce, so those are small. */
 const STARTER: Record<Market["mode"], Record<Code, number>> = {
-  public: { USTRY: 30, CETES: 4, TESOURO: 3500, GILTS: 1000, USDY: 3000 },
+  public: { USTRY: 30, CETES: 4, TESOURO: 2500, GILTS: 700, USDY: 4500 },
   local: { USTRY: 3000, CETES: 2000, TESOURO: 2000, GILTS: 2000, USDY: 3000 },
 };
 /** Largest single request for each bond, in cents, given the stock left right now. */

@@ -1,8 +1,40 @@
-{ "payments": [
-  { "from": "US Treasury bond (USTRY)", "network": "Stellar", "received": "1.00 USDC", "url": "#a" },
-  { "from": "Mexican government bond (CETES)", "network": "Stellar", "received": "1.00 USDC", "url": "#b" },
-  { "from": "Brazilian government bond (TESOURO)", "network": "Stellar", "received": "1.00 USDC", "url": "#c" },
-  { "from": "UK government bond (GILTS)", "network": "Stellar", "received": "1.00 USDC", "url": "#d" },
-  { "from": "Practice bond", "network": "Solana", "received": "1.08 USDC", "url": "#e" },
-  { "from": "Practice bond", "network": "Base", "received": "1.14 USDC", "url": "#f" }
-] }
+{
+  "payments": [
+    {
+      "from": "US Treasury bond (USTRY)",
+      "network": "Stellar",
+      "received": "0.10 USDC",
+      "url": "https://snipbond.vercel.app/r/86e9719183c118a32383cd04c747158d47e223cbfc82f1194a6d56261362f7d4"
+    },
+    {
+      "from": "Mexican government bond (CETES)",
+      "network": "Stellar",
+      "received": "0.02 USDC",
+      "url": "https://snipbond.vercel.app/r/d6bd2ad28855a56757281dd2070410989e8d8a6f449f4e23ee9741e41b996755"
+    },
+    {
+      "from": "Brazilian government bond (TESOURO)",
+      "network": "Stellar",
+      "received": "1.00 USDC",
+      "url": "https://snipbond.vercel.app/r/54c35d5cf5b0e1a22424b54d9566e77c596fc25ff6dea16976210479bd68044e"
+    },
+    {
+      "from": "UK government bond (GILTS)",
+      "network": "Stellar",
+      "received": "1.00 USDC",
+      "url": "https://snipbond.vercel.app/r/d402751ebf8e5521a86d2309eabf7ffeed2e5a14b458a701a7b2f32e00d1b258"
+    },
+    {
+      "from": "Five bonds, split evenly",
+      "network": "Solana",
+      "received": "1.00 USDC",
+      "url": "https://snipbond.vercel.app/r/7c5d904eeee9618bd326702be611098bbae168aaaa757903d47ba54171b4e25b"
+    },
+    {
+      "from": "Three bonds, split evenly",
+      "network": "Base",
+      "received": "1.00 USDC",
+      "url": "https://snipbond.vercel.app/r/97614c6d93ebeae43b5ca91820741d34440e205a2a14d420cc5d2ca560e409df"
+    }
+  ]
+}

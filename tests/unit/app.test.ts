@@ -78,7 +78,7 @@ describe("test market", () => {
     expect(q.bonds.TESOURO?.rate).toEqual({ n: 4n, d: 1n });
     expect(q.bonds.USTRY).toBeUndefined();
     expect(maxAdd(q).TESOURO).toBe(5000);
-    expect(starterSet(m, q)).toEqual({ TESOURO: 3500 });
+    expect(starterSet(m, q)).toEqual({ TESOURO: 2500 });
   });
   test("ignores a token with the right name from the wrong issuer", () => {
     expect(readQuotes(m, [dollars, sale(G)], stock).bonds).toEqual({});

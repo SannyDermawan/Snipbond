@@ -248,7 +248,7 @@ export default function Landing() {
             <div className="hd">
               <h2>Stop choosing between earning and spending</h2>
               <p>
-                Digital dollars are easy to spend but earn nothing. Bonds earn, but shops and friends do not accept
+                Digital dollars in your own wallet are easy to spend but earn nothing by default. Bonds earn, but shops and friends do not accept
                 them.
               </p>
             </div>
@@ -451,7 +451,7 @@ export default function Landing() {
               <details>
                 <summary>What does it cost, and how long does it take?</summary>
                 <p>
-                  On Stellar, less than one cent and about 5 seconds. To another network, about 5 to 12 cents and
+                  On Stellar, less than one cent and about 5 seconds. To another network, about 6 to 15 cents and
                   usually under 30 seconds. Snipbond itself is free while it runs on the test network.
                 </p>
               </details>
@@ -515,8 +515,12 @@ export default function Landing() {
               <h3>Resources</h3>
               <a href="#proof">Test payments</a>
               <a href="#faq">FAQ</a>
-              <a href="#">Documentation</a>
-              <a href="#">GitHub</a>
+              <a href="https://github.com/SannyDermawan/snipbond#readme" target="_blank" rel="noopener">
+                Documentation
+              </a>
+              <a href="https://github.com/SannyDermawan/snipbond" target="_blank" rel="noopener">
+                GitHub
+              </a>
             </div>
             <div className="fl">
               <h3>Built on</h3>
