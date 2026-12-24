@@ -1,0 +1,31 @@
+name: Visual
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Page to check. Empty builds this commit and checks it locally.
+        default: ""
+  push:
+    paths: ["src/app/(landing)/**", "src/landing/**", "public/**", "tests/visual/**", ".github/workflows/visual.yml"]
+permissions:
+  contents: read
+jobs:
+  landing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - if: ${{ !inputs.url }}
+        run: |
+          npm ci
+          npm run build
+          (npx next start -p 3000 &)
+          npx --yes wait-on@8 http://localhost:3000
+      - run: pip install --quiet pillow
+      - run: node tests/visual/shoot.cjs "${{ inputs.url || 'http://localhost:3000' }}" out
+      - run: python tests/visual/compare.py tests/visual/approved out report
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with: { name: visual, path: "report\nout", retention-days: 5 }

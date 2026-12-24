@@ -1,0 +1,10 @@
+{
+  "note": "Dollar prices used by the test market. Real market prices, copied on the dates shown.",
+  "bonds": {
+    "USTRY": { "usd": "1.084835", "date": "2026-12-23", "source": "Stellar mainnet, last USTRY/USDC trade of the day" },
+    "CETES": { "usd": "0.060132", "date": "2026-12-23", "source": "Stellar mainnet, last CETES/USDC trade of the day" },
+    "TESOURO": { "usd": "0.228949", "date": "2026-12-23", "source": "Stellar mainnet, last TESOURO/USDC trade of the day" },
+    "GILTS": { "usd": "1.430716", "date": "2026-10-27", "source": "Etherfuse public price lookup" },
+    "USDY": { "usd": "1.150842", "date": "2026-12-23", "source": "Stellar mainnet, last USDY/USDC trade of the day" }
+  }
+}

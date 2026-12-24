@@ -1,0 +1,22 @@
+// Photographs the landing page at five screen sizes, plus frozen moments of the two animations.
+//   node tests/visual/shoot.cjs http://localhost:3000 out
+// The page must offer window.H.seek(seconds) and window.F(seconds). Needs Chrome; set CHROME to its path if it is not found.
+const {spawn}=require('child_process'),fs=require('fs'),os=require('os'),path=require('path');
+const [,,url,out]=process.argv;if(!url||!out){console.log('Use: node shoot.cjs <url> <folder>');process.exit(1)}
+fs.mkdirSync(out,{recursive:true});const zz=t=>new Promise(r=>setTimeout(r,t)),base=9400+Math.floor(Math.random()*400);
+const exe=process.env.CHROME||['C:/Program Files/Google/Chrome/Application/chrome.exe','/usr/bin/google-chrome','/usr/bin/chromium'].find(f=>fs.existsSync(f));
+const kids=[];// one Chrome per size, four at a time
+const SEC=['how','why','bonds','control','demo','proof','faq'],SIZES=[[1440,900],[1536,730],[1366,650],[1920,1000],[390,844]];
+async function tab(w,h,job){const port=base+kids.length,ch=spawn(exe,['--headless=new','--remote-debugging-port='+port,'--user-data-dir='+path.join(os.tmpdir(),'shoot'+port),'--hide-scrollbars','--ignore-gpu-blocklist','about:blank'],{stdio:'ignore'});kids.push(ch);let t;for(let i=0;i<60&&!t;i++){await zz(250);try{t=(await(await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x=>x.type=='page')}catch{}}
+ const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let id=0;const P={};ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id)P[m.id](m.result||m);else if(m.method=='Runtime.exceptionThrown')console.log('PAGE ERROR',w,m.params.exceptionDetails.exception?.description?.slice(0,200))};
+ const c=(method,params={})=>new Promise(r=>{P[++id]=r;ws.send(JSON.stringify({id,method,params}))});await c('Runtime.enable');await c('Page.enable');await c('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:w<800});
+ const js=async x=>(await c('Runtime.evaluate',{expression:x,awaitPromise:true,returnByValue:true})).result?.value;
+ const shot=async n=>{for(let i=0;;i++){const r=await c('Page.captureScreenshot',{format:'png'});if(r.data)return fs.writeFileSync(path.join(out,n+'.png'),Buffer.from(r.data,'base64'));if(i>3)throw Error('Could not photograph '+n+' '+JSON.stringify(r.error));await zz(400)}};
+ const load=async still=>{await c('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:still?'reduce':'no-preference'}]});await c('Page.navigate',{url});for(let i=0;i<40&&!await js('!!window.H&&document.readyState=="complete"');i++)await zz(250);const F='document.fonts.check("italic 900 40px Fraunces")&&document.fonts.check("400 16px Geist")&&document.fonts.size>0';for(let i=0;i<40&&!await js(F);i++)await zz(250);if(!await js(F))console.log('FONTS NOT LOADED, result is not valid',w);await js('document.fonts.ready.then(()=>1)');await js("document.documentElement.style.scrollBehavior='auto';1");await zz(1200)};
+ await job({js,shot,load});ws.close();ch.kill()}
+(async()=>{
+ const still=([w,h])=>tab(w,h,async({js,shot,load})=>{await load(true);await shot(`${w}-0-hero`);if(w==1440)for(const k of['mx','br','uk','usdy','us']){await js(`document.querySelector('#pk [data-k=${k}]').click();1`);await zz(900);if(k!='us')await shot(`1440-color-${k}`)}
+  for(const[i,s]of SEC.entries()){const y=await js(`(()=>{const e=document.getElementById('${s}');if(!e)return -1;scrollTo(0,e.getBoundingClientRect().top+scrollY);return scrollY})()`);if(y<0){console.log('SECTION MISSING',w,s);continue}await zz(350);await shot(`${w}-${i+1}-${s}`)}
+  await js('scrollTo(0,document.body.scrollHeight);1');await zz(350);await shot(`${w}-8-footer`);const o=await js('document.documentElement.scrollWidth-innerWidth');if(o>0)console.log('SIDEWAYS SCROLL',w,o+'px')});
+ const motion=()=>tab(1440,900,async({js,shot,load})=>{await load(false);for(const t of[.4,1.3,2.1,2.9,4,6.5]){await js(`H.seek(${t});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1))))`);await shot(`motion-hero-${t}`)}await js("document.getElementById('how').scrollIntoView();1");await zz(500);for(const t of[.6,2.55,3.6,5]){await js(`F(${t});1`);await zz(500);await shot(`motion-flow-${t}`)}});
+ const Q=[motion,...SIZES.map(s=>()=>still(s))];await Promise.all([1,2,3,4].map(async()=>{while(Q.length)await Q.shift()()}));console.log('Done,',fs.readdirSync(out).filter(f=>f.endsWith('.png')).length,'pictures in',out)})().catch(e=>{console.log(e);process.exitCode=1}).finally(()=>{kids.forEach(k=>k.kill());setTimeout(()=>process.exit(),300)});

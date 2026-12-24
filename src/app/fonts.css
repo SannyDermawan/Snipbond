@@ -1,0 +1,23 @@
+/* Served from our own domain, so the page never waits for, or reports to, a font service.
+   Fraunces is a fixed cut: optical size 144, softness 100, weight 900, italic. */
+@font-face {
+  font-family: Fraunces;
+  font-style: italic;
+  font-weight: 900;
+  font-display: swap;
+  src: url(/fonts/fraunces.woff2) format("woff2");
+}
+@font-face {
+  font-family: Geist;
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url(/fonts/geist.woff2) format("woff2");
+}
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url(/fonts/geist-mono.woff2) format("woff2");
+}

@@ -1,0 +1,8 @@
+{ "payments": [
+  { "from": "US Treasury bond (USTRY)", "network": "Stellar", "received": "1.00 USDC", "url": "#a" },
+  { "from": "Mexican government bond (CETES)", "network": "Stellar", "received": "1.00 USDC", "url": "#b" },
+  { "from": "Brazilian government bond (TESOURO)", "network": "Stellar", "received": "1.00 USDC", "url": "#c" },
+  { "from": "UK government bond (GILTS)", "network": "Stellar", "received": "1.00 USDC", "url": "#d" },
+  { "from": "Practice bond", "network": "Solana", "received": "1.08 USDC", "url": "#e" },
+  { "from": "Practice bond", "network": "Base", "received": "1.14 USDC", "url": "#f" }
+] }
