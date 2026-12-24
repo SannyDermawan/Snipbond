@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
-import { confirm, done, fill, giveBack, log, me, notNow, openAccount, PAYEE, picture, review, test } from "./helpers";
+import { confirm, done, fill, giveBack, goesTo, log, me, notNow, openAccount, PAYEE, picture, review, test } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 let page: Page;
@@ -13,7 +13,8 @@ test.afterAll(() => page.close());
 test("saves a contact and pays them again in two clicks", async () => {
   await fill(page, PAYEE, "1", ["TESOURO", "USDY"]);
   await confirm(page);
-  await page.getByRole("button", { name: "Save contact" }).click();
+  await page.getByRole("button", { name: "Save this person" }).click();
+  await page.getByLabel("Name").fill("");
   await page.getByRole("button", { name: "Save contact" }).click();
   await expect(page.getByText("Type a name you will recognise.")).toBeVisible();
   await page.getByLabel("Name").fill("Sam");
@@ -26,20 +27,27 @@ test("saves a contact and pays them again in two clicks", async () => {
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("button", { name: "Pay Sam" })).toBeVisible();
 
-  await page.getByRole("link", { name: "Home" }).click();
-  await page.getByRole("button", { name: "Sam Stellar" }).click(); // click one
-  await expect(page.getByLabel("Who gets it?")).toHaveValue(PAYEE);
+  await page.getByRole("button", { name: "Pay Sam" }).click(); // click one
+  await goesTo(page, PAYEE);
   await page.getByLabel("How much do they get?").fill("1");
   await review(page); // click two
-  await expect(page.getByRole("dialog")).toContainText("to Sam on Stellar");
+  await expect(page.getByRole("dialog")).toContainText("to Sam, on Stellar");
   await page.getByRole("button", { name: "Close" }).click();
 });
 
 test("adds more of one bond, and shows its real price history", async () => {
   await page.goto("/app#savings");
   await expect(page.getByRole("heading", { name: "Savings", level: 1 })).toBeVisible();
-  await page.getByRole("main").getByText("Brazilian government bonds").click();
-  await expect(page.getByRole("img", { name: "Price over 90 days" })).toBeVisible();
+  await page.getByRole("main").getByRole("button", { name: "Brazilian government bonds" }).click();
+  const line = page.getByRole("slider", { name: "Price of Brazilian government bonds, 1 month" });
+  await expect(line).toHaveAttribute("aria-valuetext", /^\w+ \d+, \$0\.\d{4}$/);
+  await page.getByRole("button", { name: "1 year" }).click();
+  await expect(page.getByText(/ in 1 year$/)).toBeVisible();
+  // The keyboard reads any day too.
+  const year = page.getByRole("slider");
+  const last = await year.getAttribute("aria-valuetext");
+  await year.press("Home");
+  await expect(year).not.toHaveAttribute("aria-valuetext", last!);
   await picture(page, "app-savings");
   await page.getByRole("button", { name: "Add more" }).click();
   const dialog = page.getByRole("dialog");
@@ -58,7 +66,7 @@ test("adds more of one bond, and shows its real price history", async () => {
 test("savings you want to keep block a payment before anything is signed", async () => {
   await page.goto("/app#settings");
   await picture(page, "app-settings");
-  const keep = page.getByLabel("Savings you never want to spend");
+  const keep = page.getByLabel("Never spend my last");
   await keep.fill("lots");
   await keep.blur();
   await expect(page.getByText("Type an amount from 0 to 1,000,000.")).toBeVisible();
@@ -72,7 +80,7 @@ test("savings you want to keep block a payment before anything is signed", async
   await page.getByRole("button", { name: "Change that" }).click();
   await keep.fill("");
   await keep.blur();
-  await expect(page.getByText("Leave it empty and you can spend everything.")).toBeVisible();
+  await expect(page.getByText(/^Payments that would leave you/)).toHaveCount(0);
 });
 
 test("finds things in Activity and exports it", async () => {

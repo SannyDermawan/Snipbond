@@ -3,6 +3,7 @@ import type { Source } from "../lib/assets";
 import type { Remote } from "../lib/networks";
 
 export type Contact = { name: string; address: string; network?: Remote };
+export type Theme = "light" | "dark";
 export type Settings = { keep: number; slip: number; from: Source | "ALL" };
 /** Bonds already sold for a payment to another network whose dollars have not left yet. */
 export type Pending = { sale: string; from: string; to: string; network: Remote; cents: number; fee: number };
@@ -42,6 +43,9 @@ export const store = {
       "pending",
       read<Pending[]>("pending", []).filter((p) => p.sale !== sale),
     ),
+  /** Read by the small script in the page head too, before anything is drawn. */
+  theme: () => read<Theme>("theme", "light"),
+  setTheme: (t: Theme) => write("theme", t),
   /** Where a payment landed on another network, kept so it is asked only once. */
   arrival: (hash: string) => localStorage.getItem("snipbond.arrived." + hash),
   setArrival: (hash: string, tx: string) => localStorage.setItem("snipbond.arrived." + hash, tx),

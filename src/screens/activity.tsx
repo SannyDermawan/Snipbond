@@ -98,7 +98,7 @@ export function EntryRow({ entry }: { entry: Entry }) {
   const done = arrival.text === "Completed" || arrival.text === "Checking…";
   const what =
     entry.kind === "pay"
-      ? (entry.xlm ? "XLM on " : "USDC on ") + entry.network
+      ? (entry.xlm ? "XLM on " : "on ") + entry.network
       : entry.kind === "receive"
         ? "You received this"
         : "";
@@ -110,7 +110,7 @@ export function EntryRow({ entry }: { entry: Entry }) {
             <Flag code={entry.sold[0].code} />
           ) : (
             <span className="face">
-              <Icon k="savings" />
+              <Icon k="add" />
             </span>
           )
         ) : (
@@ -183,57 +183,54 @@ export function Activity() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
+  if (!history.length)
+    return (
+      <div className="blank">
+        <h2>Nothing has happened yet</h2>
+        <p>Your first step is to get some test bonds.</p>
+        <button className="btn a" onClick={() => setModal({ kind: "add", code: "ALL" })}>
+          Get free test bonds
+        </button>
+      </div>
+    );
   return (
     <>
-      <div className="band slim">
-        <div className="w">
-          <h1>Activity</h1>
-          <p>Everything here is read from Stellar itself, so it is the same on any device.</p>
+      <div className="tools">
+        <label className="find">
+          <Icon k="find" />
+          <input
+            type="search"
+            placeholder="Find a name or a bond"
+            aria-label="Search activity"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
+        </label>
+        <button className="btn w" onClick={download}>
+          Save as CSV
+        </button>
+      </div>
+      {days.map(([day, entries]) => (
+        <section key={day}>
+          <h2 className="label">{day}</h2>
+          <ul className="card list" data-days>
+            {entries.map((e) => (
+              <EntryRow key={e.hash} entry={e} />
+            ))}
+          </ul>
+        </section>
+      ))}
+      {!rows.length && (
+        <div className="blank">
+          <h2>Nothing matches “{filter}”</h2>
+          <button className="btn" onClick={() => setFilter("")}>
+            Show everything
+          </button>
         </div>
-      </div>
-      <div className="w page narrow">
-        {history.length > 1 && (
-          <div className="tools">
-            <input
-              className="in"
-              type="search"
-              placeholder="Find a name, network or bond"
-              aria-label="Search activity"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            />
-            <button className="btn" onClick={download}>
-              Save as CSV
-            </button>
-          </div>
-        )}
-        {days.map(([day, entries]) => (
-          <section key={day}>
-            <h2>{day}</h2>
-            <ul className="list" data-days>
-              {entries.map((e) => (
-                <EntryRow key={e.hash} entry={e} />
-              ))}
-            </ul>
-          </section>
-        ))}
-        {!history.length && (
-          <div className="none">
-            <p>Nothing has happened yet. Your first step is to get some test bonds.</p>
-            <button className="btn a" onClick={() => setModal({ kind: "add", code: "ALL" })}>
-              Get free test bonds
-            </button>
-          </div>
-        )}
-        {history.length > 0 && !rows.length && (
-          <div className="none">
-            <p>Nothing matches “{filter}”.</p>
-            <button className="btn" onClick={() => setFilter("")}>
-              Show everything
-            </button>
-          </div>
-        )}
-      </div>
+      )}
+      <p className="fine out">
+        Everything here is read from Stellar itself, so it is the same on any device. Open a payment to see its public record.
+      </p>
     </>
   );
 }

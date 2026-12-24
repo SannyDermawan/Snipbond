@@ -1,125 +1,166 @@
 "use client";
-import { type Code, labelOf } from "@/lib/assets";
-import { change30, valueLine } from "@/lib/candles";
+import { type Code, CODES } from "@/lib/assets";
 import { usdFromRate } from "@/lib/money";
 import type { Holding } from "@/lib/quotes";
 import { totalOf, useApp, useData } from "./app-state";
-import { BOND_TEXT, cents, kinds, qty, units } from "./format";
-import { Flag, Icon, Rows } from "./parts";
+import { Doing } from "./chart";
+import { BOND_TEXT, cents, codeText, qty, units } from "./format";
+import { Flag, Icon, useWide } from "./parts";
 
-function Chart({ line }: { line: number[] }) {
-  const lo = Math.min(...line);
-  const hi = Math.max(...line);
-  const x = (i: number) => ((i / (line.length - 1)) * 600).toFixed(1);
-  const y = (v: number) => (96 - ((v - lo) / (hi - lo || 1)) * 88).toFixed(1);
-  const path = line.map((v, i) => (i ? "L" : "M") + x(i) + " " + y(v)).join("");
+/** One bond in its own colour. On large screens it also switches the chart. */
+function Card({ h, onPick, on }: { h: Holding; onPick?: () => void; on?: boolean }) {
+  const { market } = useData();
+  const Tag = onPick ? "button" : "div";
   return (
-    <svg className="chart" viewBox="0 0 600 104" preserveAspectRatio="none" role="img" aria-label="Price over 90 days">
-      <path d={path} vectorEffect="non-scaling-stroke" />
-    </svg>
+    <Tag className={"bond one b-" + h.code} onClick={onPick} aria-pressed={onPick && !!on}>
+      <Flag code={h.code} />
+      <b>{BOND_TEXT[h.code].name}</b>
+      <span>{cents(h.cents)}</span>
+      <small>
+        {codeText(market, h.code)}
+        {h.rate && h.code !== "USDC" && `, $${usdFromRate(h.rate).toFixed(4)} each`}
+      </small>
+    </Tag>
   );
 }
-
-/** The bond's real market price. It says nothing about what this account held in the past. */
-function PriceHistory({ code }: { code: Code }) {
-  const { candles } = useApp();
-  if (!candles) return <p className="fine">Loading the price history…</p>;
-  const series = candles.candles[code];
-  const line = valueLine(candles.candles, { [code]: 1 }, 90);
-  const change = change30(series);
-  if (!line || change === null)
-    return <p className="fine">We found no public dollar market for this bond, so there is no price history to show.</p>;
+/** What someone can do with one bond, and what it is. */
+function One({ h }: { h: Holding }) {
+  const { setModal, setPrefill, go } = useApp();
   return (
     <>
-      <Chart line={line} />
-      <p className="fine">
-        Real market price over the last 90 days{candles.copiedOn ? ", copied on " + candles.copiedOn : ""}.{" "}
-        {Math.abs(change).toFixed(1)}% {change < 0 ? "lower" : "higher"} than 30 days ago.
-      </p>
+      <div className="pair">
+        <button
+          className="btn a"
+          disabled={!h.cents}
+          onClick={() => {
+            setPrefill({ to: "", network: "", from: [h.code] });
+            go("pay");
+          }}
+        >
+          <Icon k="pay" />
+          Pay from this
+        </button>
+        {h.code !== "USDC" && (
+          <button className="btn w" onClick={() => setModal({ kind: "add", code: h.code as Code })}>
+            <Icon k="add" />
+            Add more
+          </button>
+        )}
+      </div>
+      <section className="card">
+        <h2>Good to know</h2>
+        <p className="fine">{BOND_TEXT[h.code].about}</p>
+        <p className="fine">
+          You have {units(h.units)} {h.code}.{!h.rate && h.units > 0n && " Nobody is buying it right now."}
+        </p>
+      </section>
     </>
   );
 }
 
-function Bond({ h }: { h: Holding }) {
-  const { setModal, setPrefill, go, loadCandles } = useApp();
-  const { market } = useData();
-  const { name, about } = BOND_TEXT[h.code];
-  const code = h.code === "USDC" ? null : (h.code as Code);
-  const label = code && labelOf(market, code);
-  return (
-    <details name="bond" onToggle={(e) => e.currentTarget.open && loadCandles()}>
-      <summary>
-        <Flag code={h.code} />
-        <span className="who">
-          <b>{name}</b>
-          <small>{h.units ? `${units(h.units)} ${h.code}` : "None yet"}</small>
-        </span>
-        <span className="sum">{cents(h.cents)}</span>
-        <Icon k="down" />
-      </summary>
-      <div className="more">
-        <p>{about}</p>
-        {code && <PriceHistory code={code} />}
-        <Rows
-          rows={[
-            ["You have", `${units(h.units)} ${h.code}`],
-            ...(code
-              ? ([
-                  ["Price of one", h.rate ? "$" + usdFromRate(h.rate).toFixed(4) : "Nobody is buying right now"],
-                  [
-                    "Kind of test token",
-                    label === "Practice copy"
-                      ? "Practice copy made by Snipbond"
-                      : label === "Testnet only"
-                        ? "Official, but it exists on testnet only"
-                        : "Official, from the issuer",
-                  ],
-                ] as [string, string][])
-              : []),
-          ]}
-        />
-        <div className="does">
-          <button
-            className="btn a"
-            disabled={!h.cents}
-            onClick={() => {
-              setPrefill({ to: "", network: "", from: [h.code] });
-              go("pay");
-            }}
-          >
-            Pay from this
+export function Savings() {
+  const { bond, setBond, setModal } = useApp();
+  const { holdings, balances, market } = useData();
+  const held = holdings.filter((h) => h.cents);
+  const none = CODES.filter((c) => !held.some((h) => h.code === c));
+  const open = holdings.find((h) => h.code === bond);
+  const wide = useWide();
+  const others = none.length > 0 && (
+    <ul className="card list more">
+      {none.map((c) => (
+        <li key={c}>
+          <Flag code={c} />
+          <span className="who">
+            <b>{BOND_TEXT[c].name}</b>
+            <small>None yet</small>
+          </span>
+          <button className="lk" onClick={() => setModal({ kind: "add", code: c })} aria-label={"Add " + BOND_TEXT[c].name}>
+            Add
           </button>
-          {code && (
-            <button className="btn" onClick={() => setModal({ kind: "add", code })}>
-              Add more
+        </li>
+      ))}
+    </ul>
+  );
+  const xlm = (
+    <p className="fine out">
+      This account also holds {qty(Number(balances.xlm))} XLM. Stellar takes its small network fees from that.
+    </p>
+  );
+  if (wide)
+    return (
+      <div className="desk">
+        <div className="col">
+          <div className="saved">
+            <div>
+              <span>Your savings</span>
+              <strong>{cents(totalOf(holdings))}</strong>
+            </div>
+            <button className="btn" onClick={() => setModal({ kind: "add", code: "ALL" })}>
+              <Icon k="add" />
+              Add test bonds
             </button>
+          </div>
+          <Doing holdings={holdings} />
+          {xlm}
+        </div>
+        <div className="col">
+          {held.map((h) => (
+            <Card key={h.code} h={h} on={bond === h.code} onPick={() => setBond(bond === h.code ? "ALL" : h.code)} />
+          ))}
+          {others}
+          {open ? (
+            <One h={open} />
+          ) : (
+            <>
+              <section className="card">
+                <h2>Good to know</h2>
+                <p className="fine">
+                  Bond prices move every day, so your savings can go down as well as up. Pick a bond to see how it did.
+                </p>
+              </section>
+              <a className="btn a" href="#pay">
+                <Icon k="pay" />
+                Pay someone
+              </a>
+            </>
           )}
         </div>
       </div>
-    </details>
-  );
-}
-
-export function Savings() {
-  const { holdings, balances } = useData();
-  const shown = holdings.filter((h) => h.code !== "USDC" || h.units);
-  const held = holdings.filter((h) => h.units).length;
+    );
   return (
     <>
-      <div className="band slim">
-        <div className="w">
-          <h1>Savings</h1>
-          <p>{held ? `${cents(totalOf(holdings))} in ${kinds(held)}` : "Nothing here yet. Open a bond below to add some."}</p>
-        </div>
-      </div>
-      <div className="w page narrow">
-        {shown.map((h) => (
-          <Bond key={h.code} h={h} />
-        ))}
-        <p className="fine">
-          This account also holds {qty(Number(balances.xlm))} XLM. Stellar takes its small network fees from that.
-        </p>
-      </div>
+      <Doing holdings={holdings} />
+      {open ? (
+        <>
+          <Card h={open} />
+          <One h={open} />
+        </>
+      ) : (
+        held.length > 0 && (
+          <ul className="card list held">
+            {held.map((h) => (
+              <li key={h.code}>
+                <button
+                  onClick={() => {
+                    setBond(h.code);
+                    scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                >
+                  <Flag code={h.code} />
+                  <span className="who">
+                    <b>{BOND_TEXT[h.code].name}</b>
+                    <small>{codeText(market, h.code)}</small>
+                  </span>
+                  <span className="sum">{cents(h.cents)}</span>
+                  <Icon k="r" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )
+      )}
+      {others}
+      {xlm}
     </>
   );
 }

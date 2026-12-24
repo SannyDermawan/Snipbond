@@ -10,7 +10,7 @@ import { AppContext, useApp, useAppState } from "./app-state";
 import { AddDialog, EntryDialog } from "./dialogs";
 import { Gate } from "./gate";
 import { Home } from "./home";
-import { Icon, type IconName, Out } from "./parts";
+import { Icon, type IconName, Out, ThemeSwitch } from "./parts";
 import { Pay } from "./pay";
 import { ContinueDialog } from "./pay-dialog";
 import { BackupDialog, ContactDialog, Contacts, DeleteDialog, SettingsScreen } from "./people";
@@ -18,8 +18,8 @@ import { Savings } from "./savings";
 
 const PAGES = {
   home: Home,
-  pay: Pay,
   savings: Savings,
+  pay: Pay,
   activity: Activity,
   contacts: Contacts,
   settings: SettingsScreen,
@@ -65,7 +65,7 @@ function Modals() {
     case "entry":
       return <EntryDialog entry={modal.entry} />;
     case "contact":
-      return <ContactDialog address={modal.address} network={modal.network} />;
+      return <ContactDialog address={modal.address} network={modal.network} known={modal.name} />;
     case "continue":
       return <ContinueDialog pending={modal.pending} />;
     case "backup":
@@ -81,11 +81,14 @@ function Modals() {
 export function TestLabel() {
   return (
     <>
-      <button className="test" popoverTarget="about-test">
+      <button className="pill" popoverTarget="about-test">
         Test money
       </button>
       <div popover="auto" id="about-test" className="pop">
-        <b>No real money here</b>
+        <button className="x" aria-label="Close" popoverTarget="about-test" popoverTargetAction="hide">
+          <Icon k="x" />
+        </button>
+        <h2>No real money here</h2>
         <p>
           Snipbond runs on Stellar&apos;s test network, called testnet. Payments really happen there and anyone can look
           them up, but the money has no value.
@@ -120,23 +123,40 @@ function AccountMenu() {
         <Icon k="down" />
       </button>
       <div popover="auto" id="account" className="pop menu">
-        <b>{WALLET_NAME[kind]}</b>
+        <button className="x" aria-label="Close" onClick={shut}>
+          <Icon k="x" />
+        </button>
+        <h2>{kind === "test" ? "Snipbond test account" : WALLET_NAME[kind]}</h2>
         <p className="addr">{address}</p>
-        <button onClick={copy}>Copy address</button>
-        <Out className="" href={explorerAccount(address)}>
-          View on Stellar
-        </Out>
+        <div className="pair">
+          <Out className="btn" href={explorerAccount(address)}>
+            View on Stellar
+          </Out>
+          <button className="btn" onClick={copy}>
+            Copy address
+          </button>
+        </div>
+        <div className="set">
+          <span>Theme</span>
+          <ThemeSwitch />
+        </div>
         <button
           onClick={() => {
             shut();
             go("settings");
           }}
         >
+          <Icon k="settings" />
           Settings
         </button>
-        <hr />
-        <button onClick={() => leave("Choose a wallet")}>Switch wallet</button>
-        <button onClick={() => leave("Disconnected")}>Disconnect</button>
+        <button onClick={() => leave("Choose a wallet")}>
+          <Icon k="wallet" />
+          Switch wallet
+        </button>
+        <button onClick={() => leave("Disconnected")}>
+          <Icon k="x" />
+          Disconnect
+        </button>
         {kind === "test" && <p className="fine">This account stays saved in this browser, so you can come back to it.</p>}
       </div>
     </>
@@ -144,24 +164,34 @@ function AccountMenu() {
 }
 
 function Shell() {
-  const { data, offline, refresh } = useApp();
+  const { data, offline, refresh, go } = useApp();
   const page = usePage();
   const Screen = PAGES[page];
   const link = (p: Page) => (
     <a key={p} href={"#" + p} aria-current={p === page ? "page" : undefined} className={"t-" + p}>
-      <Icon k={p as IconName} />
+      <i>
+        <Icon k={p as IconName} />
+      </i>
       {title(p)}
     </a>
   );
   return (
     <div className="shell">
-      <header>
-        <div className="w">
-          <Logo />
-          <nav aria-label="Main">{ORDER.map(link)}</nav>
-          <TestLabel />
-          <AccountMenu />
-        </div>
+      <nav aria-label="Main">
+        <Logo />
+        {ORDER.map(link)}
+      </nav>
+      <header className={"on-" + page}>
+        {page === "home" && <Logo />}
+        {page === "settings" && (
+          <button className="round back" aria-label="Back to Home" onClick={() => go("home")}>
+            <Icon k="back" />
+          </button>
+        )}
+        <h1>{title(page)}</h1>
+        <ThemeSwitch />
+        <TestLabel />
+        <AccountMenu />
       </header>
       {offline && (
         <div className="notice" role="alert">
@@ -169,23 +199,20 @@ function Shell() {
             <b>We cannot reach the test network.</b>{" "}
             {data ? "These numbers may be out of date." : "Your savings are safe. Check your connection."}
           </p>
-          <button className="btn" onClick={() => void refresh()}>
+          <button className="btn s" onClick={() => void refresh()}>
             Try again
           </button>
         </div>
       )}
-      <main>
+      <main className={"is-" + page}>
         {data ? (
           <Screen />
         ) : (
-          <div className="band wait">
-            <div className="w">
-              <h1 role="status">{offline ? "Waiting for the network" : "Opening your savings…"}</h1>
-            </div>
-          </div>
+          <p className="wait" role="status">
+            {offline ? "Waiting for the network" : "Opening your savings…"}
+          </p>
         )}
       </main>
-      <footer className="w">Test tokens. They have no value and earn no real interest.</footer>
       {data && <Modals />}
     </div>
   );
@@ -215,13 +242,10 @@ export function App() {
   const state = useAppState();
   if (state.session === undefined)
     return (
-      <div className="shell">
+      <div className="shell bare">
         <header>
-          <div className="w">
-            <Logo />
-          </div>
+          <Logo />
         </header>
-        <div className="band wait" />
       </div>
     );
   return (

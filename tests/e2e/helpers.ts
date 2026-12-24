@@ -81,12 +81,21 @@ export async function fill(page: Page, to: string, amount: string, bonds: string
   await page.goto("/app#home");
   await expect(total(page)).toBeVisible();
   await page.goto("/app#pay");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pay");
   await page.getByLabel("How much do they get?").fill(amount);
   await page.getByLabel("Who gets it?").fill(to);
-  if (bonds.length) await page.getByText("What pays for it").click();
-  for (const b of bonds)
-    await page.getByRole("group", { name: "Pay from" }).getByRole("button", { name: BOND[b] }).click();
+  if (bonds.length) await payFrom(page, bonds.map((b) => BOND[b]));
 }
+/** Leaves only these ticked under "Paid from". */
+export async function payFrom(page: Page, names: string[]) {
+  const boxes = page.getByRole("group", { name: "Paid from" }).getByRole("list").getByRole("checkbox");
+  for (const box of await boxes.all()) {
+    const wanted = names.includes((await box.innerText()).split("\n").at(-1)!.trim());
+    if ((await box.isChecked()) !== wanted) await box.click();
+  }
+}
+/** The wallet the payment goes to, once the app has recognised the address. */
+export const goesTo = (page: Page, to: string) => expect(page.locator("[data-to]")).toHaveAttribute("data-to", to);
 export const review = (page: Page) => page.getByRole("button", { name: "Review payment" }).click();
 export const heading = (page: Page) => page.getByRole("dialog").getByRole("heading", { level: 2 });
 

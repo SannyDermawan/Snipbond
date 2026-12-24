@@ -37,13 +37,13 @@ test("every wrong amount comes with a button that fixes it", async () => {
   await press(/^Pay \$/);
   await ready();
   await fill(page, PAYEE, "1", ["CETES"]);
-  await expect(page.getByText(/The savings you picked hold/)).toBeVisible();
+  await expect(page.getByText(/which is not enough/)).toBeVisible();
   await picture(page, "error-not-enough");
   await press("Use all my bonds");
   await ready();
   await amount().fill("1.234");
+  await amount().blur();
   await expect(page.getByText("Type an amount in dollars and cents")).toBeVisible();
-  await blocked();
 
   await fill(page, newEvm(), "0.5");
   await page.getByRole("group", { name: "Network" }).getByRole("button", { name: "Base" }).click();
@@ -53,7 +53,7 @@ test("every wrong amount comes with a button that fixes it", async () => {
 
   // Too little to open a wallet that was never used.
   await fill(page, newStellar().publicKey(), "0.05");
-  await expect(page.getByText(/Stellar only opens a wallet that holds at least 1 XLM/)).toBeVisible();
+  await expect(page.getByText(/Its first deposit has to be at least 1 XLM/)).toBeVisible();
   await blocked();
   await picture(page, "error-too-small-to-open");
   await press(/^Make it \$0\./);
@@ -68,7 +68,7 @@ test("a lost lookup can be tried again", async () => {
   await blocked();
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await press("Try again");
-  await expect(page.getByText(/This wallet is new to Stellar/)).toBeVisible();
+  await expect(page.getByText(/This wallet is new on Stellar/)).toBeVisible();
 });
 
 test("a price past the limit cancels everything", async () => {

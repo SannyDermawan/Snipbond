@@ -71,12 +71,12 @@ export function AddDialog({ first }: { first: Code | "ALL" }) {
     return (
       <Dialog title="Your test bonds are here" onClose={() => setModal(null)} step="done">
         <p className="lead">You can pay someone now. When you do, only what you spend is sold.</p>
-        <Out className="btn l" href={explorerTx(proof)}>
+        <Out className="btn" href={explorerTx(proof)}>
           View on Stellar
         </Out>
         <div className="stack">
           <button
-            className="btn a l"
+            className="btn a"
             onClick={() => {
               setModal(null);
               go("pay");
@@ -141,7 +141,7 @@ export function AddDialog({ first }: { first: Code | "ALL" }) {
             error || (own ? `${wallet} will ask you to approve, so it can hold ${all ? "these bonds" : "this bond"}.` : "")
           )}
         </div>
-        <button className="btn a l" disabled={!!step || empty}>
+        <button className="btn a" disabled={!!step || empty}>
           {!step
             ? "Add test bonds"
             : step === "activate"
@@ -155,7 +155,7 @@ export function AddDialog({ first }: { first: Code | "ALL" }) {
   );
 }
 const Later = () => (
-  <button className="btn l" onClick={useClose()}>
+  <button className="btn" onClick={useClose()}>
     Not now
   </button>
 );
@@ -247,10 +247,10 @@ export function EntryDialog({ entry }: { entry: Entry }) {
       <div className="stack">
         {arrival.waiting && (
           <>
-            <button className="btn a l" onClick={() => void copy("/claim/" + arrival.id, "Link copied")}>
+            <button className="btn a" onClick={() => void copy("/claim/" + arrival.id, "Link copied")}>
               Copy the link for them
             </button>
-            <button className="btn l" disabled={busy} onClick={() => void takeBack()}>
+            <button className="btn" disabled={busy} onClick={() => void takeBack()}>
               {busy ? "Taking it back…" : "Take it back"}
             </button>
           </>

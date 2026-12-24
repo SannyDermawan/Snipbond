@@ -13,25 +13,19 @@ import { ChainLinks, Flag, Out, Rows } from "./parts";
 /** The frame around pages that need no account. */
 export function Plain({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
   return (
-    <div className="shell">
+    <div className="shell plain">
       <header>
-        <div className="w">
-          <Logo />
-          <a className="acct" href="/app">
-            Open the app
-          </a>
-        </div>
+        <Logo />
+        <a className="btn w s" href="/app">
+          Open the app
+        </a>
       </header>
       <main>
-        <div className="band slim">
-          <div className="w">
-            <h1>{title}</h1>
-            {intro && <p>{intro}</p>}
-          </div>
-        </div>
-        <div className="w page narrow">{children}</div>
+        <h1>{title}</h1>
+        {intro && <p className="fine">{intro}</p>}
+        <div className="card">{children}</div>
+        <p className="fine out">Runs on Stellar testnet. Tokens here have no value.</p>
       </main>
-      <footer className="w">Runs on Stellar testnet. Tokens here have no value.</footer>
     </div>
   );
 }

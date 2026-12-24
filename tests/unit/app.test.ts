@@ -5,15 +5,16 @@ import { describe, expect, test } from "vitest";
 import { base58Decode, base58Encode, kind, networkOf } from "../../src/lib/address";
 import { bridgeRecipient, solanaTokenAccount } from "../../src/lib/bridge";
 import { CONTRACT_ID, PUBLIC_MARKET, USDC } from "../../src/lib/assets";
-import { valueLine } from "../../src/lib/candles";
+import { movesOf, steady } from "../../src/lib/candles";
 import { readHistory } from "../../src/lib/history";
-import { explain, openingCents, type Part, planSale, xlmFor } from "../../src/lib/pay";
+import { explain, openingCents, type Part, partsOf, planSale, settle, xlmFor } from "../../src/lib/pay";
 import { rateFromUsd, toUnits } from "../../src/lib/money";
 import { type Holding, maxAdd, readQuotes, starterSet } from "../../src/lib/quotes";
 import { HorizonError, PASSPHRASE } from "../../src/lib/horizon";
 import { readValue } from "../../src/lib/scval";
 import { contractId, isAccountId } from "../../src/lib/strkey";
 import { recipientOf, toCsv } from "../../src/screens/activity";
+import { pressKey } from "../../src/screens/keypad";
 import { visitorTag } from "../../src/server/limits";
 
 const G = Keypair.random().publicKey();
@@ -144,10 +145,69 @@ describe("explaining failures", () => {
   });
 });
 
-test("the chart uses real prices and says so when there are none", () => {
-  const candles = { USTRY: [{ day: 10, usd: 1 }, { day: 12, usd: 1.5 }] };
-  expect(valueLine(candles, { USTRY: 2 }, 3)).toEqual([2, 2, 3]);
-  expect(valueLine(candles, { GILTS: 5 }, 3)).toBeNull();
+describe("the price chart", () => {
+  const days = (...usd: number[]) => usd.map((u, i) => ({ day: 100 + i, usd: u }));
+  test("one bond shows its price, and the money made on what is held", () => {
+    const m = movesOf({ TESOURO: days(1, 1.1, 1.25) }, [{ code: "TESOURO", cents: 2500 }], 7)!;
+    expect(m.points.at(-1)!.value).toBeCloseTo(1.25);
+    expect(m.percent).toBeCloseTo(25);
+    expect(m.dollars).toBeCloseTo(5);
+  });
+  test("several bonds add up to what today's amounts were worth", () => {
+    const m = movesOf(
+      { TESOURO: days(1, 1.25), USDY: days(1, 1) },
+      [
+        { code: "TESOURO", cents: 2500 },
+        { code: "USDY", cents: 1000 },
+        { code: "GILTS", cents: 900 },
+      ],
+      7,
+    )!;
+    expect(m.points[0].value).toBeCloseTo(30);
+    expect(m.points.at(-1)!.value).toBeCloseTo(35);
+    expect(m.dollars).toBeCloseTo(5);
+  });
+  test("says nothing when there are no prices", () => {
+    expect(movesOf({}, [{ code: "GILTS", cents: 500 }], 30)).toBeNull();
+  });
+  test("one odd trade does not bend the line", () => {
+    expect(steady(days(1, 1.01, 1, 0.5, 1, 1.02, 1)).some((p) => p.usd < 0.9)).toBe(false);
+  });
+});
+
+describe("amounts someone sets for each bond", () => {
+  test("the rest goes to the empty bond first", () => {
+    const m = settle(500, [
+      { code: "TESOURO", cents: 300, cap: 2440 },
+      { code: "USDY", cents: 0, cap: 4439 },
+    ])!;
+    expect([...m]).toEqual([
+      ["TESOURO", 300],
+      ["USDY", 200],
+    ]);
+  });
+  test("too much comes off, and never goes past what a bond holds", () => {
+    expect([...settle(400, [{ code: "TESOURO", cents: 300, cap: 2440 }, { code: "USDY", cents: 200, cap: 4439 }])!.values()]).toEqual([300, 100]);
+    expect(settle(9000, [{ code: "GILTS", cents: 100, cap: 639 }])).toBeNull();
+  });
+  test("each bond sells for exactly its own amount", () => {
+    const rate = rateFromUsd("0.25");
+    const h = [{ code: "TESOURO", cents: 1000, units: toUnits("40"), rate }] as Holding[];
+    const [p] = partsOf(h, [{ code: "TESOURO", cents: 300 }, { code: "USDY", cents: 0 }], 0.5);
+    expect(p.cents).toBe(300);
+    expect(p.max > p.sell).toBe(true);
+  });
+});
+
+test("the large keys behave like a selected field", () => {
+  const type = (keys: string, from = "5.00") =>
+    keys.split(" ").reduce((v, k, i) => pressKey(v, k, i === 0), from);
+  expect(type("1 2")).toBe("12");
+  expect(type("1 2 . 5 0 9")).toBe("12.50");
+  expect(type(". 5")).toBe("0.5");
+  expect(type("0 7")).toBe("7");
+  expect(type("del")).toBe("");
+  expect(type("1 2 del del del")).toBe("");
 });
 
 test("a visitor's code changes every day and hides the address", () => {

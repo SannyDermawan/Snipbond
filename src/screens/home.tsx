@@ -1,45 +1,38 @@
 "use client";
-import { networkOf } from "@/lib/address";
+import { useEffect, useRef, useState } from "react";
+import type { Code } from "@/lib/assets";
+import { movesOf } from "@/lib/candles";
 import { totalOf, useApp, useData } from "./app-state";
 import { EntryRow } from "./activity";
-import { BOND_TEXT, cents, codeText, initials, kinds, usd } from "./format";
-import { Flag, Strip } from "./parts";
+import { cents, usd } from "./format";
+import { Flag, Icon, Stack, useWide } from "./parts";
+import { Pay } from "./pay";
 
-export function Home() {
-  const { contacts, pending, setModal, setPrefill, go } = useApp();
-  const { holdings, market, history, waiting } = useData();
-  const total = totalOf(holdings);
-  const held = holdings.filter((h) => h.units);
+/** What the bonds held today did in a month, as a small way into Savings. */
+function Month() {
+  const { candles, loadCandles, setBond } = useApp();
+  const { holdings } = useData();
+  useEffect(() => {
+    // After the page itself, so it never slows the first view.
+    const t = setTimeout(loadCandles, 600);
+    return () => clearTimeout(t);
+  }, []);
+  const bonds = holdings.filter((h) => h.code !== "USDC" && h.cents) as { code: Code; cents: number }[];
+  const m = candles && movesOf(candles.candles, bonds, 30);
+  if (!m) return null;
+  return (
+    <a className="moved" href="#savings" onClick={() => setBond("ALL")}>
+      <b className={m.dollars < 0 ? "down" : "up"}>{(m.dollars < 0 ? "" : "+") + usd(m.dollars)}</b> in 1 month
+      <Icon k="r" />
+    </a>
+  );
+}
+
+function Notices() {
+  const { pending, setModal } = useApp();
+  const { waiting } = useData();
   return (
     <>
-      <div className="band">
-        <div className="w hero">
-          <div>
-            <h1 className="quiet">Your savings</h1>
-            <div className="total" data-total>
-              {cents(total)}
-            </div>
-          </div>
-          {total > 0 ? (
-            <div className="does">
-              <a className="btn a" href="#pay">
-                Pay someone
-              </a>
-              <button className="btn" onClick={() => setModal({ kind: "add", code: "ALL" })}>
-                Add test bonds
-              </button>
-            </div>
-          ) : (
-            <div className="start">
-              <p>Your account is open and empty. You need some savings before you can pay someone.</p>
-              <button className="btn a l" onClick={() => setModal({ kind: "add", code: "ALL" })}>
-                Get free test bonds
-              </button>
-            </div>
-          )}
-          {total > 0 && <Strip holdings={holdings} />}
-        </div>
-      </div>
       {pending.map((p) => (
         <div className="notice" key={p.sale}>
           <p>
@@ -48,7 +41,7 @@ export function Home() {
             </b>{" "}
             The bonds are sold and the dollars are in your wallet. One more approval sends them.
           </p>
-          <button className="btn" onClick={() => setModal({ kind: "continue", pending: p })}>
+          <button className="btn s" onClick={() => setModal({ kind: "continue", pending: p })}>
             Continue sending
           </button>
         </div>
@@ -58,89 +51,119 @@ export function Home() {
           <p>
             <b>{usd(Number(h.amount))} is waiting for you.</b> Someone paid you in USDC. Approve once to collect it.
           </p>
-          <a className="btn" href={"/claim/" + h.id}>
+          <a className="btn s" href={"/claim/" + h.id}>
             Collect it
           </a>
         </div>
       ))}
-      <div className="w page two">
-        {held.length > 0 ? (
-          <section>
-            <div className="head">
-              <h2>What you own</h2>
-              <a className="lk" href="#savings">
-                See details
-              </a>
-            </div>
-            <ul className="list">
-              {held.map((h) => (
-                <li key={h.code}>
-                  <Flag code={h.code} />
-                  <span className="who">
-                    <b>{BOND_TEXT[h.code].name}</b>
-                    <small>{codeText(market, h.code)}</small>
-                  </span>
-                  <span className="sum">{cents(h.cents)}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : (
-          <section>
-            <h2>How a payment works</h2>
-            <ol className="how">
-              <li>You keep your savings in bonds.</li>
-              <li>You type an amount and paste the other person&apos;s wallet address.</li>
-              <li>Snipbond sells just enough of your bonds, and they get dollars.</li>
-            </ol>
-          </section>
-        )}
-        {(contacts.length > 0 || history.length > 0) && (
-          <div>
-            {contacts.length > 0 && (
-              <section>
-                <div className="head">
-                  <h2>Pay again</h2>
-                  <a className="lk" href="#contacts">
-                    All contacts
-                  </a>
-                </div>
-                <div className="faces">
-                  {contacts.slice(0, 5).map((c) => (
-                    <button
-                      key={c.address + c.network}
-                      onClick={() => {
-                        setPrefill({ to: c.address, network: c.network ?? "", from: [] });
-                        go("pay");
-                      }}
-                    >
-                      <span className="face">{initials(c.name)}</span>
-                      <b>{c.name}</b>
-                      <small>{networkOf(c.address, c.network)}</small>
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
-            {history.length > 0 && (
-              <section>
-                <div className="head">
-                  <h2>Latest</h2>
-                  <a className="lk" href="#activity">
-                    See all
-                  </a>
-                </div>
-                <ul className="list">
-                  {history.slice(0, 4).map((e) => (
-                    <EntryRow key={e.hash} entry={e} />
-                  ))}
-                </ul>
-              </section>
-            )}
-          </div>
-        )}
+    </>
+  );
+}
+
+/** The newest payments. Beside the bond cards it shows as many whole rows as their height has room for. */
+function Latest() {
+  const { history } = useData();
+  const wide = useWide();
+  const box = useRef<HTMLElement>(null);
+  const [rows, setRows] = useState(3);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !wide) return setRows(3);
+    const watch = new ResizeObserver(() => setRows(Math.max(1, Math.floor((el.clientHeight - 64) / 58))));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [wide, !history.length]);
+  if (!history.length) return null;
+  return (
+    <section className="card latest" ref={box}>
+      <div className="head">
+        <h2>Latest</h2>
+        <a className="lk" href="#activity">
+          See all
+        </a>
       </div>
-      {total > 0 && held.length > 0 && <p className="w fine">{kinds(held.length)}, valued at today&apos;s test prices.</p>}
+      <ul className="list">
+        {history.slice(0, rows).map((e) => (
+          <EntryRow key={e.hash} entry={e} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** What a new account sees until it holds something. */
+function Empty() {
+  const { setModal } = useApp();
+  return (
+    <>
+      <div className="blank first">
+        <div className="fan">
+          <Flag code="TESOURO" />
+          <Flag code="GILTS" />
+          <Flag code="USTRY" />
+        </div>
+        <h2>No bonds here yet</h2>
+        <p>Get free ones and try your first payment</p>
+      </div>
+      <button className="btn a" onClick={() => setModal({ kind: "add", code: "ALL" })}>
+        <Icon k="add" />
+        Get free test bonds
+      </button>
+      <section className="card">
+        <h2>How a payment works</h2>
+        <ol className="how">
+          <li>You keep your savings in bonds</li>
+          <li>You type an amount and paste a wallet address</li>
+          <li>Snipbond sells just enough, and they get dollars</li>
+        </ol>
+      </section>
+    </>
+  );
+}
+
+export function Home() {
+  const { setModal } = useApp();
+  const { holdings } = useData();
+  const wide = useWide();
+  const total = totalOf(holdings);
+  const add = (word: string) => (
+    <button className="btn" onClick={() => setModal({ kind: "add", code: "ALL" })}>
+      <Icon k="add" />
+      {word}
+    </button>
+  );
+  return (
+    <>
+      <div className="saved">
+        <div>
+          <span>Your savings</span>
+          <strong data-total>{cents(total)}</strong>
+        </div>
+        {total > 0 && <Month />}
+        {total > 0 && wide && add("Add test bonds")}
+      </div>
+      <Notices />
+      {total > 0 ? (
+        <div className="desk">
+          <Stack holdings={holdings.filter((h) => h.cents)} />
+          {!wide && (
+            <div className="pair first">
+              <a className="btn a" href="#pay">
+                <Icon k="pay" />
+                Pay someone
+              </a>
+              {add("Add")}
+            </div>
+          )}
+          <Latest />
+          {wide && <Pay band />}
+        </div>
+      ) : (
+        <div className="desk new">
+          <Empty />
+          <Latest />
+        </div>
+      )}
     </>
   );
 }

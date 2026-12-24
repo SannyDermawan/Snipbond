@@ -1,14 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
-import { short } from "@/lib/address";
 import { PUBLIC_MARKET } from "@/lib/assets";
 import { explain } from "@/lib/pay";
-import { connect, createTestAccount, FriendlyError, type Session, type WalletKind } from "@/wallet/session";
+import { connect, createTestAccount, FriendlyError, WALLET_NAME, type WalletKind } from "@/wallet/session";
 import { store } from "@/wallet/store";
 import { TestLabel } from "./app";
 import { useApp } from "./app-state";
-import { Icon } from "./parts";
+import { BOND_TEXT } from "./format";
+import { Flag, ThemeSwitch } from "./parts";
 
 /** Turns any failure into one plain sentence. */
 export function sentence(e: unknown) {
@@ -45,78 +45,69 @@ export function Gate() {
       setBusy(null);
     }
   };
-  const trouble = (kinds: WalletKind[]) =>
-    error &&
-    kinds.includes(error.kind) && (
-      <div className="notice" role="alert">
-        <p>{error.text}</p>
-        <button className="btn" onClick={() => start(error.kind)}>
-          Try again
-        </button>
-      </div>
-    );
-  const wallet = (kind: WalletKind, name: string, note: string) => (
-    <button className="pick" disabled={!!busy} onClick={() => start(kind)}>
-      <span>
-        <b>{name}</b>
-        <small role={busy === kind ? "status" : undefined}>
-          {busy === kind ? "Waiting for your approval…" : note}
-        </small>
-      </span>
-      <Icon k="r" />
+  const wallet = (kind: Exclude<WalletKind, "test">) => (
+    <button className="btn w" disabled={!!busy} onClick={() => start(kind)}>
+      {WALLET_NAME[kind]}
     </button>
   );
+  const [last] = saved;
   return (
     <div className="shell gate">
       <header>
-        <div className="w">
-          <Logo />
-          <TestLabel />
-        </div>
+        <Logo />
+        <ThemeSwitch />
+        <TestLabel />
       </header>
       <main>
-        <div className="band">
-          <div className="w">
-            <h1>Pay people straight from your savings</h1>
-            <p>
-              Your money stays in bonds until the moment you pay. Snipbond sells just enough, and the other person gets
-              dollars.
-            </p>
-          </div>
+        <div className="bare-cards" aria-hidden="true">
+          {(["TESOURO", "GILTS", "USDY"] as const).map((c) => (
+            <div key={c} className={"bond b-" + c}>
+              <Flag code={c} />
+              <b>{BOND_TEXT[c].name}</b>
+            </div>
+          ))}
         </div>
-        <div className="w doors">
-          <section>
-            <h2>New here?</h2>
-            <p>Open a free test account. There is nothing to install and no real money involved.</p>
-            {saved.map((s: Session) => (
-              <button key={s.address} className="pick" disabled={!!busy} onClick={() => setSession(s)}>
-                <span>
-                  <b>Continue with your test account</b>
-                  <small>{short(s.address)}, saved in this browser</small>
-                </span>
-                <Icon k="r" />
-              </button>
-            ))}
-            <button className={saved.length ? "btn l" : "btn a l"} disabled={!!busy} onClick={() => start("test")}>
-              {busy === "test" ? "Opening your account…" : saved.length ? "Create another test account" : "Create a test account"}
+        <h1>
+          Pay people straight <br />
+          from your savings
+        </h1>
+        <p>
+          Your money stays in bonds until you pay. <br />
+          Try it free, with no real money.
+        </p>
+        <div className="doors">
+          {last && (
+            <button className="btn a" disabled={!!busy} onClick={() => setSession(last)}>
+              Continue with your test account
             </button>
-            {busy === "test" && (
-              <p className="fine" role="status">
-                {progress || "This takes about five seconds."}
-              </p>
-            )}
-            {trouble(["test"])}
-          </section>
-          <section>
-            <h2>Have a Stellar wallet?</h2>
-            <p>Connect it and you will see what it really holds. Your keys stay in the wallet.</p>
-            {wallet("varial", "Varial", "Formerly Freighter. Set it to testnet first.")}
-            {wallet("xbull", "xBull", "In the browser and on phones. Set it to testnet first.")}
-            {trouble(["varial", "xbull"])}
-          </section>
+          )}
+          <button className={last ? "btn w" : "btn a"} disabled={!!busy} onClick={() => start("test")}>
+            {busy === "test" ? "Opening your account…" : last ? "Create another test account" : "Create a test account"}
+          </button>
+          <div className="or">or connect your Stellar wallet</div>
+          <div className="pair">
+            {wallet("varial")}
+            {wallet("xbull")}
+          </div>
+          <div className="say" role="status">
+            {busy === "test"
+              ? progress || "This takes about five seconds."
+              : busy
+                ? `Waiting for ${WALLET_NAME[busy]}. Approve it there.`
+                : error
+                  ? null
+                  : "Set your wallet to testnet first."}
+          </div>
+          {error && (
+            <div className="notice" role="alert">
+              <p>{error.text}</p>
+              <button className="btn s" onClick={() => start(error.kind)}>
+                Try again
+              </button>
+            </div>
+          )}
         </div>
       </main>
-      <footer className="w">Runs on Stellar testnet. Tokens here have no value.</footer>
     </div>
   );
 }

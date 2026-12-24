@@ -8,7 +8,8 @@ const SIZES = [
   [1920, 1000],
   [1024, 768],
   [820, 1180],
-  [390, 844],
+  [412, 915],
+  [393, 852],
   [360, 740],
 ];
 const PAGES = ["/", "/status", "/claim/" + "0".repeat(72), "/app#home", "/app#pay", "/app#savings", "/app#activity", "/app#contacts", "/app#settings"];
@@ -19,7 +20,7 @@ test("no page scrolls sideways, on any screen", async ({ page }) => {
     await page.setViewportSize({ width, height });
     for (const path of PAGES) {
       await page.goto(path);
-      if (path.startsWith("/app")) await expect(page.locator("main h1").first()).toBeVisible();
+      if (path.startsWith("/app")) await expect(page.locator("header h1")).toBeVisible();
       if (path === "/status") await expect(page.getByText("Brazilian government bonds")).toBeVisible();
       await page.waitForTimeout(300);
       const extra = await page.evaluate(() => {
@@ -32,14 +33,14 @@ test("no page scrolls sideways, on any screen", async ({ page }) => {
       if (path.startsWith("/app")) {
         // Everything you can press is big enough for a thumb.
         const small = await page.evaluate(() =>
-          [...document.querySelectorAll<HTMLElement>("nav a, .btn, .acct, .x, .fix, .chips button, summary, .list button")]
+          [...document.querySelectorAll<HTMLElement>("nav a, .btn, .acct, .x, .fix, .chips button, .tabs button, .periods button, .quick button, .even, .own, .picks button, .pill, .moved, summary, .list button")]
             .filter((e) => e.offsetParent && e.getBoundingClientRect().height < 36)
             .map((e) => e.textContent),
         );
-        if (width < 960) expect.soft(small, `${path} at ${width}`).toEqual([]);
+        if (width < 1200) expect.soft(small, `${path} at ${width}`).toEqual([]);
       }
       if (width === 820 && path.startsWith("/app")) await picture(page, "tablet-" + path.split("#")[1]);
-      if (width === 390 && path !== "/") await picture(page, "phone-" + (path.split("#")[1] ?? "status"));
+      if (width === 412 && path !== "/") await picture(page, "phone-" + (path.split("#")[1] ?? "status"));
       if (width === 1440 && path === "/status") await picture(page, "status");
     }
   }

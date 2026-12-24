@@ -13,68 +13,55 @@ export function Contacts() {
   const { contacts, setContacts, setModal, setPrefill, setToast, go } = useApp();
   return (
     <>
-      <div className="band slim">
-        <div className="w">
-          <h1>Contacts</h1>
-          <p>People you pay. They are saved in this browser only.</p>
-        </div>
-      </div>
-      <div className="w page narrow">
-        {contacts.length > 0 ? (
-          <>
-            <ul className="list">
-              {contacts.map((c, i) => (
-                <li key={c.address + c.network}>
-                  <span className="face">{initials(c.name)}</span>
-                  <span className="who">
-                    <b>{c.name}</b>
-                    <small>
-                      {networkOf(c.address, c.network)}, {short(c.address)}
-                    </small>
-                  </span>
-                  <button
-                    className="btn"
-                    aria-label={"Pay " + c.name}
-                    onClick={() => {
-                      setPrefill({ to: c.address, network: c.network ?? "", from: [] });
-                      go("pay");
-                    }}
-                  >
-                    Pay
-                  </button>
-                  <button
-                    className="x"
-                    aria-label={"Remove " + c.name}
-                    onClick={() => {
-                      setContacts(contacts.filter((_, j) => j !== i));
-                      setToast(c.name + " removed", () => setContacts(contacts));
-                    }}
-                  >
-                    <Icon k="x" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <button className="btn a" onClick={() => setModal({ kind: "contact" })}>
-              Add a contact
-            </button>
-          </>
-        ) : (
-          <div className="none">
-            <p>Save someone&apos;s address once, and you never have to paste it again.</p>
-            <button className="btn a" onClick={() => setModal({ kind: "contact" })}>
-              Add a contact
-            </button>
-          </div>
-        )}
-      </div>
+      {contacts.length > 0 && (
+        <ul className="card list people">
+          {contacts.map((c, i) => (
+            <li key={c.address + c.network}>
+              <span className="face">{initials(c.name)}</span>
+              <span className="who">
+                <b>{c.name}</b>
+                <small>
+                  {short(c.address)}, on {networkOf(c.address, c.network)}
+                </small>
+              </span>
+              <button
+                className="x bare"
+                aria-label={"Remove " + c.name}
+                onClick={() => {
+                  setContacts(contacts.filter((_, j) => j !== i));
+                  setToast(c.name + " removed", () => setContacts(contacts));
+                }}
+              >
+                <Icon k="x" />
+              </button>
+              <button
+                className="btn a s"
+                aria-label={"Pay " + c.name}
+                onClick={() => {
+                  setPrefill({ to: c.address, network: c.network ?? "", from: [] });
+                  go("pay");
+                }}
+              >
+                Pay
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button className={contacts.length ? "btn w" : "btn a"} onClick={() => setModal({ kind: "contact" })}>
+        <Icon k="add" />
+        Add a contact
+      </button>
+      <p className="fine out">
+        Save someone&apos;s address once, and you never have to paste it again. Contacts are saved in this browser only.
+      </p>
     </>
   );
 }
 
-export function ContactDialog({ address = "", network = "" }: { address?: string; network?: string }) {
+export function ContactDialog({ address = "", network = "", known = "" }: { address?: string; network?: string; known?: string }) {
   const { contacts, setContacts, setModal, setToast, go } = useApp();
-  const [name, setName] = useState("");
+  const [name, setName] = useState(known);
   const [to, setTo] = useState(address);
   const [net, setNet] = useState(network);
   const [error, setError] = useState<{ at: "name" | "to" | "net"; text: string } | null>(null);
@@ -132,22 +119,16 @@ export function ContactDialog({ address = "", network = "" }: { address?: string
             {wrong("net")}
           </div>
         )}
-        <button className="btn a l">Save contact</button>
+        <button className="btn a">Save contact</button>
       </form>
     </Dialog>
   );
 }
 
-const LIMITS = [
-  [0.1, "0.1%, cancels easily"],
-  [0.5, "0.5%, right for most people"],
-  [1, "1%"],
-  [3, "3%"],
-  [5, "5%, rarely cancels"],
-] as const;
+const LIMITS = [0.1, 0.5, 1, 3, 5];
 
 export function SettingsScreen() {
-  const { settings, setSettings, setToast, session, setModal } = useApp();
+  const { settings, setSettings, setToast, session, setModal, theme, setTheme } = useApp();
   const [keep, setKeep] = useState(settings.keep ? String(settings.keep) : "");
   const [bad, setBad] = useState(false);
   const save = (s: Partial<typeof settings>) => {
@@ -163,23 +144,34 @@ export function SettingsScreen() {
   const test = session!.kind === "test";
   return (
     <>
-      <div className="band slim">
-        <div className="w">
-          <h1>Settings</h1>
-          <p>Everything works without changing anything here.</p>
+      <section className="card">
+        <h2>Theme</h2>
+        <div className="themes" role="group" aria-label="Theme">
+          {(["light", "dark"] as const).map((t) => (
+            <button key={t} aria-pressed={t === theme} onClick={() => setTheme(t)}>
+              <span className={"mini " + t} aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+              <span className="radio" aria-hidden="true" />
+              {t === "light" ? "Light" : "Dark"}
+            </button>
+          ))}
         </div>
-      </div>
-      <div className="w page narrow settings">
-        <section>
-          <h2>When you pay</h2>
-          <div className="field">
-            <label htmlFor="kp">Savings you never want to spend</label>
-            <div className="in money">
-              <span>$</span>
+      </section>
+      <section className="card rowset">
+        <h2>When you pay</h2>
+        <label>
+          <span>Never spend my last</span>
+          <span className="value">
+            $
+            <span className="fit" data-v={keep || "0"}>
               <input
-                id="kp"
                 inputMode="decimal"
                 placeholder="0"
+                size={1}
                 value={keep}
                 aria-invalid={bad}
                 aria-describedby="kh"
@@ -187,68 +179,62 @@ export function SettingsScreen() {
                 onBlur={saveKeep}
                 onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
               />
+            </span>
+            <Icon k="edit" />
+          </span>
+        </label>
+        <div className={bad ? "say bad" : "say"} id="kh" role="status">
+          {bad
+            ? "Type an amount from 0 to 1,000,000."
+            : settings.keep
+              ? `Payments that would leave you with less than ${cents(settings.keep * 100)} are stopped.`
+              : ""}
+        </div>
+        <label>
+          <span>Cancel if a price moves</span>
+          <select value={settings.slip} onChange={(e) => save({ slip: Number(e.target.value) })}>
+            {[...new Set([...LIMITS, settings.slip])].map((n) => (
+              <option key={n} value={n}>
+                {n}%
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>Start from</span>
+          <select value={settings.from} onChange={(e) => save({ from: e.target.value as Source | "ALL" })}>
+            <option value="ALL">All bonds, evenly</option>
+            {CODES.map((c) => (
+              <option key={c} value={c}>
+                {nameOfBond(c)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </section>
+      <section className="card">
+        <h2>{test ? "This test account" : WALLET_NAME[session!.kind]}</h2>
+        {test ? (
+          <>
+            <p className="fine">
+              Its key is saved in this browser only. Save a backup if you want to keep it.
+            </p>
+            <div className="pair wider">
+              <button className="btn" onClick={() => setModal({ kind: "backup" })}>
+                Save a backup
+              </button>
+              <button className="btn danger" aria-label="Delete account" onClick={() => setModal({ kind: "delete" })}>
+                Delete
+              </button>
             </div>
-            <div className={bad ? "say bad" : "say"} id="kh" role="status">
-              {bad
-                ? "Type an amount from 0 to 1,000,000."
-                : settings.keep
-                  ? `Payments that would leave you with less than ${cents(settings.keep * 100)} are stopped.`
-                  : "Leave it empty and you can spend everything."}
-            </div>
-          </div>
-          <div className="field">
-            <label htmlFor="sl">Cancel if a price moves more than</label>
-            <select className="in" id="sl" value={settings.slip} onChange={(e) => save({ slip: Number(e.target.value) })}>
-              {!LIMITS.some(([n]) => n === settings.slip) && <option value={settings.slip}>{settings.slip}%</option>}
-              {LIMITS.map(([n, text]) => (
-                <option key={n} value={n}>
-                  {text}
-                </option>
-              ))}
-            </select>
-            <div className="say">Bond prices move while you are paying. Past this limit nothing is sold.</div>
-          </div>
-          <div className="field">
-            <label htmlFor="df">Start each payment from</label>
-            <select
-              className="in"
-              id="df"
-              value={settings.from}
-              onChange={(e) => save({ from: e.target.value as Source | "ALL" })}
-            >
-              <option value="ALL">All my bonds, in equal parts</option>
-              {CODES.map((c) => (
-                <option key={c} value={c}>
-                  {nameOfBond(c)}
-                </option>
-              ))}
-            </select>
-          </div>
-        </section>
-        <section>
-          <h2>{test ? "This test account" : WALLET_NAME[session!.kind]}</h2>
-          <p className="addr">{session!.address}</p>
-          {test ? (
-            <>
-              <p>Its key is saved in this browser and nowhere else. If you clear your browser data, the account is gone.</p>
-              <div className="does">
-                <button className="btn" onClick={() => setModal({ kind: "backup" })}>
-                  Save a backup
-                </button>
-                <button className="btn danger" onClick={() => setModal({ kind: "delete" })}>
-                  Delete account
-                </button>
-              </div>
-            </>
-          ) : (
-            <p>Your keys are in your wallet. Snipbond never sees them.</p>
-          )}
-        </section>
-        <section>
-          <h2>Network</h2>
-          <p>Stellar testnet. This version cannot use the real network, so no real money can move.</p>
-        </section>
-      </div>
+          </>
+        ) : (
+          <p className="fine">Your keys are in your wallet. Snipbond never sees them.</p>
+        )}
+      </section>
+      <p className="fine out">
+        Snipbond runs on Stellar testnet. This version cannot use the real network, so no real money can move.
+      </p>
     </>
   );
 }
@@ -279,7 +265,7 @@ export function BackupDialog() {
         You can open the account again by importing the key into a Stellar wallet such as Varial.
       </p>
       <button
-        className="btn a l"
+        className="btn a"
         onClick={() => {
           backup(session!.address, session!.secret!);
           setModal(null);
@@ -293,7 +279,7 @@ export function BackupDialog() {
 }
 
 const Keep = () => (
-  <button className="btn a l" onClick={useClose()}>
+  <button className="btn a" onClick={useClose()}>
     Keep it
   </button>
 );
@@ -308,11 +294,11 @@ export function DeleteDialog() {
       </p>
       <div className="stack">
         <Keep />
-        <button className="btn l" onClick={() => backup(address, secret!)}>
+        <button className="btn" onClick={() => backup(address, secret!)}>
           Download backup first
         </button>
         <button
-          className="btn l danger"
+          className="btn danger"
           onClick={() => {
             store.deleteAccount(address);
             history.replaceState(null, "", "/app");

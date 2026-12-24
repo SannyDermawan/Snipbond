@@ -11,7 +11,7 @@ import { FriendlyError, sign, signing } from "@/wallet/session";
 import { type Pending, store } from "@/wallet/store";
 import { totalOf, useApp, useData } from "./app-state";
 import { BOND_TEXT, cents, codeText, nameOfBond, units } from "./format";
-import { ChainLinks, Dialog, Flag, Rows, useClose } from "./parts";
+import { ChainLinks, Dialog, Flag, Icon, Rows, useClose } from "./parts";
 
 export type Order = {
   to: string;
@@ -19,6 +19,8 @@ export type Order = {
   name?: string;
   /** How the money gets there: USDC on Stellar, XLM, USDC kept for them to collect, or through Circle. */
   way: "usdc" | "xlm" | "kept" | "bridge";
+  /** Why USDC cannot reach them: the account is not open yet, USDC is not turned on, or its limit is reached. */
+  why: "new" | "off" | "full";
   opens: boolean;
   xlm?: { rate: Rate; units: bigint };
   memo: string;
@@ -90,7 +92,7 @@ const linkTo = (path: string, m: Market) =>
   (location.hostname === "localhost" && m.mode === "public" ? PUBLIC_SITE : location.origin) + path;
 
 const CloseButton = ({ children, plain }: { children: ReactNode; plain?: boolean }) => (
-  <button type="button" className={plain ? "btn l" : "btn a l"} onClick={useClose()}>
+  <button type="button" className={plain ? "btn" : "btn a"} onClick={useClose()}>
     {children}
   </button>
 );
@@ -116,6 +118,31 @@ function SoldList({ parts, limits }: { parts: Part[]; limits?: boolean }) {
     </ul>
   );
 }
+
+const WHY = {
+  new: {
+    title: "This wallet is new on Stellar",
+    small: "A first XLM deposit makes it active.",
+    text: (c: string) =>
+      `Until then it can't receive USDC, so we can send XLM. You still pay ${c} from your bonds, they get about ${c} in XLM, and their wallet becomes active.`,
+    after:
+      "Stellar keeps 1 XLM in every wallet. To receive USDC later, they still have to turn it on themselves. The price of XLM can go up or down.",
+  },
+  off: {
+    title: "This wallet hasn't turned on USDC",
+    small: "It is active, but can't receive USDC yet.",
+    text: (c: string) =>
+      `Its owner has to turn USDC on first. We can send XLM instead, which every active wallet can receive. You still pay ${c} from your bonds, and they get about ${c} in XLM.`,
+    after: "XLM is Stellar's own currency. Its price can go up or down.",
+  },
+  full: {
+    title: "This wallet can't take this much USDC",
+    small: "Its owner set a limit on it.",
+    text: (c: string) =>
+      `We can send XLM instead, which every active wallet can receive. You still pay ${c} from your bonds, and they get about ${c} in XLM.`,
+    after: "XLM is Stellar's own currency. Its price can go up or down.",
+  },
+};
 
 export function PayDialog({
   order: first,
@@ -201,48 +228,57 @@ export function PayDialog({
     go("home");
   };
 
-  if (step.at === "agree")
+  if (step.at === "agree") {
+    const say = WHY[order.why];
+    const paid = cents(order.cents);
     return (
       <Dialog title="Send XLM instead of USDC?" onClose={onClose} step="agree">
-        <p className="lead">
-          This wallet can&apos;t receive USDC yet. You still pay {cents(order.cents)} from your bonds, and they get about{" "}
-          {cents(order.cents)} in XLM. They don&apos;t need to do anything.
-        </p>
+        <div className="why">
+          <span className="face">
+            <Icon k="wallet" />
+          </span>
+          <span className="who">
+            <b>{say.title}</b>
+            <small>{say.small}</small>
+          </span>
+        </div>
+        <p className="lead">{say.text(paid)}</p>
         <Rows
           rows={[
-            ["You pay", cents(order.cents)],
-            ["They get", worth],
+            ["You pay", paid],
+            ["They get", `${gets}, about ${paid}`],
             ["You keep", cents(left)],
           ]}
         />
-        <p className="fine">
-          XLM is Stellar&apos;s own currency. Its price can go up or down.
-          {order.opens && " Stellar keeps 1 XLM of it in the new wallet, as it does in every wallet."}
-        </p>
+        <p className="fine">{say.after}</p>
         <div className="stack">
-          <button className="btn a l" onClick={() => setStep({ at: "review" })}>
+          <button className="btn a" onClick={() => setStep({ at: "review" })}>
             Send XLM
           </button>
           <CloseButton plain>Go back</CloseButton>
         </div>
-        <details className="quiet-more">
-          <summary>It must be USDC</summary>
-          <p>
-            Then they have to approve once. On Stellar, a token only arrives after its owner says yes to it. The USDC waits
-            on Stellar in their name, you send them a link, and they collect it. Until they do, you can take it back.
-          </p>
-          <button
-            className="btn"
-            onClick={() => {
-              setOrder({ ...order, way: "kept", xlm: undefined, memo: "" });
-              setStep({ at: "review" });
-            }}
-          >
-            Keep USDC for them
-          </button>
-        </details>
+        {order.why !== "full" && (
+          <details className="quiet-more">
+            <summary>It must be USDC</summary>
+            <p>
+              Then they have to approve once. On Stellar, a token only arrives after its owner says yes to it. The USDC
+              waits on Stellar in their name, you send them a link, and they collect it. Until they do, you can take it
+              back.
+            </p>
+            <button
+              className="btn"
+              onClick={() => {
+                setOrder({ ...order, way: "kept", xlm: undefined, memo: "" });
+                setStep({ at: "review" });
+              }}
+            >
+              Keep USDC for them
+            </button>
+          </details>
+        )}
       </Dialog>
     );
+  }
   if (step.at === "running")
     return (
       <Dialog title={`Paying ${cents(order.cents)}`} onClose={onClose} lock step="run">
@@ -251,54 +287,71 @@ export function PayDialog({
     );
   if (step.at === "done")
     return (
-      <Dialog title={step.late ? "On its way" : step.claim ? "Waiting for them" : "Payment sent"} onClose={leave} step="done">
+      <Dialog
+        title={step.late ? "On its way" : step.claim ? "Waiting for them" : "Payment sent"}
+        onClose={leave}
+        step="done"
+        whole={step.late || step.claim ? "wait" : "ok"}
+      >
         <div className="big">{cents(order.cents)}</div>
         <p className="lead">
           {step.late
             ? `Circle is taking longer than usual. The money has left your wallet and will reach ${who}. Activity shows when it lands.`
             : step.claim
               ? `${gets} is on Stellar in the name of ${who}. Send them the link below so they can collect it.`
-              : `${who} received ${worth}${order.xlm ? "," : ""} on ${network}.`}
+              : `${who} received ${worth}${order.xlm ? "," : ""} on ${network}`}
         </p>
         {step.claim && (
-          <button className="btn a l" onClick={() => void copy(linkTo("/claim/" + step.claim, market), "Link copied")}>
+          <button className="btn a" onClick={() => void copy(linkTo("/claim/" + step.claim, market), "Link copied")}>
             Copy the link for them
           </button>
         )}
         <ChainLinks hash={step.hash} remote={remote} arrival={step.arrival} />
+        <ul className="card list acts">
+          <li>
+            <details>
+              <summary>
+                See what was sold
+                <Icon k="down" />
+              </summary>
+              <SoldList parts={parts} />
+              <Rows
+                rows={[
+                  ...(order.fee ? ([["Fee", cents(order.fee)]] as [string, string][]) : []),
+                  ["You paid", pays],
+                  ["You keep", cents(left)],
+                ]}
+              />
+            </details>
+          </li>
+          <li>
+            <button onClick={() => void copy(linkTo("/r/" + step.hash, market), "Receipt link copied")}>
+              Copy a receipt link
+              <Icon k="r" />
+            </button>
+          </li>
+          {!contacts.some((c) => c.address === to) && (
+            <li>
+              <button
+                onClick={() => {
+                  leave();
+                  setModal({ kind: "contact", address: to, network: remote ?? "", name: order.name });
+                }}
+              >
+                Save this person
+                <Icon k="r" />
+              </button>
+            </li>
+          )}
+        </ul>
         {!remote && !step.claim && (
           <p className="fine">
             This is test money. Many wallets, MetaMask among them, may only show Stellar&apos;s real network, so it may not
-            appear there. The Stellar record above is the proof.
+            appear there. The record above is the proof.
           </p>
         )}
-        <h3>Sold from your savings</h3>
-        <SoldList parts={parts} />
-        <Rows
-          rows={[
-            ...(order.fee ? ([["Fee", cents(order.fee)]] as [string, string][]) : []),
-            ["You paid", pays],
-            ["You keep", cents(left)],
-          ]}
-        />
-        <div className="stack">
+        <div className="go">
           <CloseButton plain={!!step.claim}>Done</CloseButton>
-          <div className="pair">
-            <button className="btn" onClick={() => void copy(linkTo("/r/" + step.hash, market), "Receipt link copied")}>
-              Copy receipt link
-            </button>
-            {!contacts.some((c) => c.address === to) && (
-              <button
-                className="btn"
-                onClick={() => {
-                  leave();
-                  setModal({ kind: "contact", address: to, network: remote ?? "" });
-                }}
-              >
-                Save contact
-              </button>
-            )}
-          </div>
         </div>
       </Dialog>
     );
@@ -312,7 +365,7 @@ export function PayDialog({
         <div className="stack">
           {pending ? (
             <button
-              className="btn a l"
+              className="btn a"
               onClick={() => {
                 leave();
                 setModal({ kind: "continue", pending });
@@ -324,7 +377,7 @@ export function PayDialog({
             <CloseButton>Review again</CloseButton>
           )}
           {!pending && problem.code && parts.length > 1 && (
-            <button className="btn l" onClick={() => onWithout(problem.code!)}>
+            <button className="btn" onClick={() => onWithout(problem.code!)}>
               Pay without {nameOfBond(problem.code)}
             </button>
           )}
@@ -336,7 +389,7 @@ export function PayDialog({
     <Dialog title="Check and pay" onClose={onClose} step="review">
       <div className="big">{cents(order.cents)}</div>
       <p className="lead">
-        to {who} on {network}
+        to {who}, on {network}
         <span className="addr">{to}</span>
       </p>
       <Rows
@@ -352,9 +405,9 @@ export function PayDialog({
       <SoldList parts={parts} limits />
       <p className="fine">
         {own && remote ? "Your wallet asks you twice: once to sell, once to send. " : ""}
-        If a price moves past its limit, everything is cancelled and you keep your bonds.
+        If a price moves past its limit while you pay, everything is cancelled and you keep your bonds.
       </p>
-      <button className="btn a l" onClick={run}>
+      <button className="btn a" onClick={run}>
         Pay {cents(order.cents)}
       </button>
     </Dialog>
@@ -418,7 +471,7 @@ export function ContinueDialog({ pending }: { pending: Pending }) {
       ) : (
         <>
           <Rows rows={[["Network fee", cents(pending.fee)]]} />
-          <button className="btn a l" onClick={run}>
+          <button className="btn a" onClick={run}>
             {failed ? "Try again" : "Send now"}
           </button>
         </>

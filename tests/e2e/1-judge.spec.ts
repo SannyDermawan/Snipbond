@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { addMix, createAccount, done, fill, heading, log, newStellar, notNow, onStellar, pay, PAYEE, picture, review, test } from "./helpers";
+import { addMix, createAccount, done, fill, goesTo, heading, log, newStellar, notNow, onStellar, pay, PAYEE, picture, review, test } from "./helpers";
 
 test("a new visitor starts from nothing, gets test bonds and pays $5", async ({ page }) => {
   const problems: string[] = [];
@@ -20,7 +20,7 @@ test("a new visitor starts from nothing, gets test bonds and pays $5", async ({ 
   // Nobody to pay? The app offers our own wallet.
   await page.getByLabel("How much do they get?").fill("5");
   await page.getByRole("button", { name: /Use our test wallet/ }).click();
-  await expect(page.getByLabel("Who gets it?")).toHaveValue(PAYEE);
+  await goesTo(page, PAYEE);
   await picture(page, "app-pay");
   await review(page);
   const dialog = page.getByRole("dialog");
@@ -52,18 +52,20 @@ test("pays a wallet nobody ever opened, and one that never accepted USDC", async
   const fresh = newStellar().publicKey();
   expect(await onStellar(fresh)).toBeNull();
   await fill(page, fresh, "1");
-  await expect(page.getByText(/This wallet is new to Stellar/)).toBeVisible();
+  await expect(page.getByText(/This wallet is new on Stellar/)).toBeVisible();
   await picture(page, "app-pay-new-wallet");
 
   // Saying no keeps what was typed and sells nothing.
   await review(page);
   await expect(heading(page)).toHaveText("Send XLM instead of USDC?");
-  await expect(dialog).toContainText("You still pay $1.00 from your bonds, and they get about $1.00 in XLM.");
+  await expect(dialog).toContainText("This wallet is new on Stellar");
+  await expect(dialog).toContainText("A first XLM deposit makes it active.");
+  await expect(dialog).toContainText("You still pay $1.00 from your bonds, they get about $1.00 in XLM, and their wallet becomes active.");
   await picture(page, "app-agree-xlm");
   await dialog.getByRole("button", { name: "Go back" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByLabel("Who gets it?")).toHaveValue(fresh);
-  await expect(page.getByLabel("How much do they get?")).toHaveValue("1");
+  await goesTo(page, fresh);
+  await expect(page.getByLabel("How much do they get?")).toHaveValue("1.00");
   await review(page);
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
@@ -87,7 +89,8 @@ test("pays a wallet nobody ever opened, and one that never accepted USDC", async
   const before = (await onStellar(open))!.xlm;
   await fill(page, open, "1");
   await review(page);
-  await expect(dialog).toContainText("This wallet can't receive USDC yet.");
+  await expect(dialog).toContainText("This wallet hasn't turned on USDC");
+  await expect(dialog).not.toContainText("new on Stellar");
   await dialog.getByRole("button", { name: "Send XLM" }).click();
   const second = await pay(page);
   const gained = (await onStellar(open))!.xlm - before;

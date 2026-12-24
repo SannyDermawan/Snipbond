@@ -19,12 +19,33 @@ export function planSale(holdings: Holding[], cents: number, chosen: Source[], l
     cents,
     from.map((h) => ({ code: h.code, cap: h.cents })),
   );
-  return (
-    slices?.map(({ code, cents: c }) => {
-      const sell = bondsFor(centsToUnits(c), from.find((h) => h.code === code)!.rate!);
-      return { code, cents: c, sell, max: code === "USDC" ? sell : withLimit(sell, limit) };
-    }) ?? null
-  );
+  return slices && partsOf(from, slices, limit);
+}
+/** The same for amounts someone chose themselves. */
+export function partsOf(holdings: Holding[], slices: { code: Source; cents: number }[], limit: number): Part[] {
+  return slices
+    .filter((s) => s.cents > 0)
+    .map(({ code, cents }) => {
+      const sell = bondsFor(centsToUnits(cents), holdings.find((h) => h.code === code)!.rate!);
+      return { code, cents, sell, max: code === "USDC" ? sell : withLimit(sell, limit) };
+    });
+}
+/**
+ * Moves someone's own amounts so they add up to `cents` again, changing as little as possible.
+ * Null when the picked bonds do not hold enough.
+ */
+export function settle(cents: number, own: { code: Source; cents: number; cap: number }[]): Map<Source, number> | null {
+  const out = new Map(own.map((o) => [o.code, Math.min(o.cents, o.cap)]));
+  let left = cents - [...out.values()].reduce((a, b) => a + b, 0);
+  // Empty bonds take the rest first. Too much comes off the last ones first.
+  const order = left > 0 ? [...own].sort((a, b) => Number(a.cents > 0) - Number(b.cents > 0)) : [...own].reverse();
+  for (const { code, cap } of order) {
+    const now = out.get(code)!;
+    const next = Math.max(0, Math.min(cap, now + left));
+    out.set(code, next);
+    left -= next - now;
+  }
+  return left ? null : out;
 }
 
 /** XLM that `cents` buys at the market's price, rounded down so the sale always covers it. */
@@ -40,13 +61,15 @@ export type Recipient = {
   /** The address has never been used, so the payment opens it. */
   opens: boolean;
   needsMemo: boolean;
+  /** It accepts USDC, but its owner set a limit that this payment would pass. */
+  full?: boolean;
 };
 export async function lookUp(address: string, cents: number): Promise<Recipient> {
   if (address === USDC.issuer) return { gets: "USDC", opens: false, needsMemo: false };
   const b = await getBalances(address);
   const k = keyOf(USDC);
   const room = k in b.tokens && toUnits(b.limits[k]) - toUnits(b.tokens[k]) >= centsToUnits(cents);
-  return { gets: room ? "USDC" : "XLM", opens: !b.exists, needsMemo: !!b.needsMemo };
+  return { gets: room ? "USDC" : "XLM", opens: !b.exists, needsMemo: !!b.needsMemo, full: !room && k in b.tokens };
 }
 
 export type Problem = { title: string; text: string; /** The bond that caused it, if one did. */ code?: Source };
@@ -78,7 +101,7 @@ export function explain(e: unknown, parts: Part[] = [], nameOf: (c: Source) => s
     case "op_low_reserve":
       return {
         title: "This amount is too small",
-        text: "Stellar needs at least 1 XLM to open a new account. Send a little more. Nothing was sold.",
+        text: "This wallet is new, and Stellar only makes a wallet active when it gets at least 1 XLM. Send a little more. Nothing was sold.",
       };
     case "op_already_exists":
     case "op_no_destination":

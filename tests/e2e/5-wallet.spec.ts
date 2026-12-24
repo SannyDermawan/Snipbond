@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
-import { confirm, done, fill, giveBack, heading, log, newStellar, notNow, onStellar, openAccount, pay, PAYEE, picture, review, test } from "./helpers";
+import { confirm, done, fill, giveBack, heading, log, newStellar, notNow, onStellar, openAccount, pay, PAYEE, payFrom, picture, review, test } from "./helpers";
 
 /**
  * Stands in for the Varial browser extension: it answers the same window messages the real
@@ -144,10 +144,9 @@ test("USDC kept for a new wallet is collected with one approval, or taken back",
 
   // Those dollars can pay someone, without selling a bond.
   await sender.goto("/app#home");
-  await expect(sender.getByText("Digital dollars")).toBeVisible();
+  await expect(sender.getByText("Digital dollars").first()).toBeVisible();
   await fill(sender, PAYEE, "1");
-  await sender.getByText("What pays for it").click();
-  await sender.getByRole("group", { name: "Pay from" }).getByRole("button", { name: /Digital dollars/ }).click();
+  await payFrom(sender, ["Digital dollars"]);
   await confirm(sender);
   await done(sender);
   await giveBack(sender);

@@ -1,10 +1,12 @@
 "use client";
-import { createContext, type ReactNode, useContext, useEffect, useRef } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useRef, useSyncExternalStore } from "react";
 import type { Source } from "../lib/assets";
 import { explorerTx } from "../lib/horizon";
 import type { Holding } from "../lib/quotes";
 import { REMOTE, type Remote } from "../lib/networks";
-import { BOND_TEXT } from "./format";
+import { usdFromRate } from "../lib/money";
+import { useApp, useData } from "./app-state";
+import { BOND_TEXT, cents, codeText } from "./format";
 
 const PATHS = {
   home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z",
@@ -14,10 +16,16 @@ const PATHS = {
   contacts: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.500-6 8-6s8 2 8 6",
   settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4",
   ok: "M5 12.500l4.500 4.500L19 7.500",
+  wait: "M12 6v6l4 3M12 3a9 9 0 100 18 9 9 0 000-18z",
+  find: "M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4.500 4.500",
   x: "M6 6l12 12M18 6L6 18",
   r: "M9 5l7 7-7 7",
   down: "M5 9l7 7 7-7",
   out: "M8 5h11v11M19 5L6 18",
+  back: "M15 5l-7 7 7 7",
+  add: "M12 5v14M5 12h14",
+  del: "M9 5h12v14H9l-6-7zM12 9l6 6M18 9l-6 6",
+  edit: "M4 20h4L19 9l-4-4L4 16z",
   wallet: "M4 7h16v12H4zM4 7l11-3v3M15.500 13h1",
 };
 export type IconName = keyof typeof PATHS;
@@ -34,6 +42,21 @@ export function Flag({ code }: { code: Source }) {
     </span>
   );
 }
+const useMedia = (query: string) =>
+  useSyncExternalStore(
+    (tell) => {
+      const m = matchMedia(query);
+      m.addEventListener("change", tell);
+      return () => m.removeEventListener("change", tell);
+    },
+    () => matchMedia(query).matches,
+    () => false,
+  );
+/** Phones and tablets, where our own large keys replace the system keyboard. */
+export const useTouch = () => useMedia("(hover: none) and (pointer: coarse)");
+/** Room for two columns. The same width as in app.css. */
+export const useWide = () => useMedia("(min-width: 1000px)");
+
 export type RowList = [string, ReactNode][];
 export const Rows = ({ rows, id }: { rows: RowList; id?: string }) => (
   <dl className="rows" id={id}>
@@ -87,21 +110,35 @@ export function Help({ text, action, act }: { text: ReactNode; action?: string; 
   );
 }
 
-/**
- * Your savings as one strip of paper, a colour for each bond. What you pay is cut off the end.
- * `cut` is the part of the strip that leaves, from 0 to 1.
- */
-export function Strip({ holdings, cut = 0 }: { holdings: Holding[]; cut?: number }) {
-  const held = holdings.filter((h) => h.cents);
-  const total = held.reduce((t, h) => t + h.cents, 0);
-  // A tiny payment still has to be visible, and a tiny bond still has to be there.
-  const part = cut <= 0 ? 0 : Math.min(1, Math.max(0.05, cut));
-  const paper = held.map((h) => <i key={h.code} className={"f-" + h.code} style={{ flexGrow: h.cents / total + 0.02 }} />);
-  const line = `${((1 - part) * 100).toFixed(2)}%`;
+/** Light is what everyone starts with. The choice stays in this browser. */
+export function ThemeSwitch() {
+  const { theme, setTheme } = useApp();
   return (
-    <div className="strip" aria-hidden="true" data-cut={part > 0 || undefined}>
-      <div style={{ clipPath: `inset(0 calc(100% - ${line}) 0 0)` }}>{paper}</div>
-      <div style={{ clipPath: `inset(0 0 0 ${line})` }}>{paper}</div>
+    <div className="seg" role="group" aria-label="Theme">
+      {(["light", "dark"] as const).map((t) => (
+        <button type="button" key={t} aria-pressed={t === theme} onClick={() => setTheme(t)}>
+          {t === "light" ? "Light" : "Dark"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Your bonds as cards that overlap, the last one fully open. Each leads to its own page in Savings. */
+export function Stack({ holdings }: { holdings: Holding[] }) {
+  const { market } = useData();
+  const { setBond } = useApp();
+  return (
+    <div className="stack-cards">
+      {holdings.map((h) => (
+        <a key={h.code} href="#savings" className={"bond b-" + h.code} onClick={() => setBond(h.code)}>
+          <Flag code={h.code} />
+          <b>{BOND_TEXT[h.code].name}</b>
+          <span>{cents(h.cents)}</span>
+          <small>{codeText(market, h.code)}</small>
+          <small>{h.rate && h.code !== "USDC" ? `$${usdFromRate(h.rate).toFixed(4)} each` : ""}</small>
+        </a>
+      ))}
     </div>
   );
 }
@@ -111,7 +148,15 @@ const Close = createContext<() => void>(() => {});
 export const useClose = () => useContext(Close);
 
 /** A native dialog, a sheet from the bottom on phones. `lock` keeps it open while money is moving. */
-export function Dialog(p: { title: string; onClose: () => void; lock?: boolean; step?: string; children: ReactNode }) {
+export function Dialog(p: {
+  title: string;
+  onClose: () => void;
+  lock?: boolean;
+  step?: string;
+  /** Fills a phone's screen under a large sign, for how a payment ended. */
+  whole?: "ok" | "wait";
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const after = useRef(p.onClose);
   after.current = p.onClose;
@@ -129,6 +174,7 @@ export function Dialog(p: { title: string; onClose: () => void; lock?: boolean; 
   return (
     <dialog
       ref={ref}
+      className={p.whole ? "whole" : undefined}
       aria-label={p.title}
       onCancel={(e) => {
         e.preventDefault();
@@ -139,13 +185,21 @@ export function Dialog(p: { title: string; onClose: () => void; lock?: boolean; 
       <Close value={close}>
         <div className="sheet" key={p.step ?? "one"}>
           <div className="top">
-            <h2>{p.title}</h2>
+            {!p.whole && <h2>{p.title}</h2>}
             {!p.lock && (
               <button className="x" aria-label="Close" onClick={close}>
                 <Icon k="x" />
               </button>
             )}
           </div>
+          {p.whole && (
+            <>
+              <span className={"sign " + p.whole}>
+                <Icon k={p.whole} />
+              </span>
+              <h2>{p.title}</h2>
+            </>
+          )}
           {p.children}
         </div>
       </Close>

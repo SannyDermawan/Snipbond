@@ -1,15 +1,17 @@
 "use client";
-import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { kind, networkOf } from "@/lib/address";
 import { type Source, TEST_WALLET } from "@/lib/assets";
 import { bridgeFee } from "@/lib/circle";
 import { parseCents } from "@/lib/money";
 import { EVM, isRemote, type Network } from "@/lib/networks";
-import { lookUp, openingCents, type Part, planSale, type Recipient, usable, xlmFor } from "@/lib/pay";
+import { lookUp, openingCents, type Part, partsOf, planSale, type Recipient, settle, usable, xlmFor } from "@/lib/pay";
 import { signing } from "@/wallet/session";
 import { totalOf, useApp, useData } from "./app-state";
-import { BOND_TEXT, cents, codeText, initials, units } from "./format";
-import { Flag, Help, Icon, type RowList, Rows, Strip } from "./parts";
+import { BOND_TEXT, cents, initials, units } from "./format";
+import { nameOf, recipientOf } from "./activity";
+import { Keypad } from "./keypad";
+import { Flag, Help, Icon, type RowList, Rows, useTouch, useWide } from "./parts";
 import { type Order, PayDialog } from "./pay-dialog";
 
 /** Circle's live fee for a network, in cents. Undefined while loading, null if Circle does not answer. */
@@ -56,18 +58,73 @@ function useRecipient(to: string, net: Network | "", amount: number) {
   return { is: same?.is, fresh: found?.key === key, retry: () => retry((n) => n + 1) };
 }
 
-export function Pay() {
+const QUICK = [100, 500, 1000, 2500];
+const dollars = (c: number) => (c / 100).toFixed(2);
+const longShort = (a: string) => (a.length > 20 ? a.slice(0, 8) + "…" + a.slice(-8) : a);
+
+/** The people paid last, each once, to pay again with one press. */
+function Again({ onPick }: { onPick: (address: string, network: string) => void }) {
+  const { contacts } = useApp();
+  const { history } = useData();
+  const last = history
+    .filter((e) => e.kind === "pay")
+    .filter((e, i, all) => all.findIndex((x) => recipientOf(x) === recipientOf(e)) === i)
+    .slice(0, 3);
+  if (!last.length) return null;
+  return (
+    <section className="card again">
+      <h2>Pay again</h2>
+      <ul className="list">
+        {last.map((e) => {
+          const name = nameOf(e, contacts);
+          return (
+            <li key={e.hash}>
+              <button type="button" onClick={() => onPick(recipientOf(e), e.network === "Stellar" ? "" : e.network)}>
+                <span className="face">{/^[G0-9]/.test(name) ? <Icon k="wallet" /> : initials(name)}</span>
+                <span className="who">
+                  <b>{name}</b>
+                  <small>
+                    Last time {e.usd ? cents(Math.round(Number(e.usd) * 100)) : "in XLM"} on {e.network}
+                  </small>
+                </span>
+                <Icon k="r" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** The whole payment on one page. `band` is the short form that sits on Home on large screens. */
+export function Pay({ band }: { band?: boolean }) {
+  const wide = useWide();
   const { contacts, settings, session, prefill, setPrefill, setModal, go } = useApp();
-  const { holdings, market, quotes } = useData();
+  const { holdings, quotes } = useData();
   const [to, setTo] = useState(prefill?.to ?? "");
+  /** A whole address is shown as a wallet, not as a line of text. */
+  const [asWallet, setAsWallet] = useState(!!prefill?.to);
   const [picked, setPicked] = useState(prefill?.network ?? "");
   const [text, setText] = useState("");
   const [memo, setMemo] = useState("");
   const [showMemo, setShowMemo] = useState(false);
-  const [chosen, setChosen] = useState<Source[]>(() =>
-    prefill?.from.length ? prefill.from : settings.from === "ALL" ? [] : [settings.from],
+  /** The bonds that pay. Null until someone picks: then it is every bond. */
+  const [on, setOn] = useState<Source[] | null>(() =>
+    prefill?.from.length
+      ? prefill.from
+      : settings.from !== "ALL" && holdings.some((h) => h.code === settings.from && h.cents)
+        ? [settings.from]
+        : null,
   );
+  const [even, setEven] = useState(true);
+  /** Dollars typed for each bond, when they are not split evenly. */
+  const [own, setOwn] = useState<Partial<Record<Source, string>>>({});
+  /** The field the big keys type into. */
+  const [typing, setTyping] = useState<"am" | Source | null>(null);
   const [order, setOrder] = useState<Order | null>(null);
+  const touch = useTouch();
+  const wallet = useRef<HTMLDivElement>(null);
   useEffect(() => {
     setPrefill(null);
     // The signing code is large. Fetch it while the person is typing.
@@ -88,72 +145,127 @@ export function Pay() {
 
   const total = totalOf(holdings);
   // Dollars already in the wallet cannot be turned into XLM, so bonds pay for that.
-  const spendable = viaXlm ? holdings.filter((h) => h.code !== "USDC") : holdings;
-  const available = totalOf(usable(spendable, chosen));
+  const spendable = holdings.filter((h) => h.cents && h.rate && !(viaXlm && h.code === "USDC"));
+  const from = on ? spendable.filter((h) => on.includes(h.code)) : usable(spendable, []);
+  const available = totalOf(from);
   const cost = amount + (fee ?? 0);
-  const parts: Part[] | null = useMemo(
-    () => planSale(spendable, cost, chosen, settings.slip),
-    [holdings, viaXlm, cost, chosen, settings.slip],
-  );
+  const owns = from.map((h) => ({ code: h.code, cents: parseCents(own[h.code] ?? ""), cap: h.cents }));
+  const covered = owns.reduce((t, o) => t + o.cents, 0);
+  const over = even ? undefined : owns.find((o) => o.cents > o.cap);
+  let parts: Part[] | null = null;
+  if (even) parts = from.length ? planSale(from, cost, from.map((h) => h.code), settings.slip) : null;
+  else if (covered === cost && !over) parts = partsOf(from, owns, settings.slip);
   const xlmUnits = xlm && parts ? parts.reduce((t, p) => t + xlmFor(p.cents, xlm.rate), 0n) : 0n;
-  const put = (c: number) => setText((c / 100).toFixed(2));
-  const paste = (address: string) => {
+
+  const put = (c: number) => setText(dollars(c));
+  const putOwn = (m: Map<Source, number> | null) =>
+    m && setOwn(Object.fromEntries([...m].map(([code, c]) => [code, c ? dollars(c) : ""])));
+  // When the amount or the fee changes, amounts that covered it before keep covering it.
+  const before = useRef(cost);
+  useEffect(() => {
+    if (!even && cost && covered === before.current) putOwn(settle(cost, owns));
+    before.current = cost;
+  }, [cost]);
+  const all = () => {
+    setOn(null);
+    setEven(true);
+  };
+  const split = () => {
+    if (even) putOwn(settle(cost, from.map((h) => ({ code: h.code, cents: parts?.find((p) => p.code === h.code)?.cents ?? 0, cap: h.cents }))));
+    setEven(!even);
+  };
+  const toggle = (c: Source) => {
+    const now = from.map((h) => h.code);
+    setOn(now.includes(c) ? now.filter((x) => x !== c) : [...now, c]);
+    if (!even) setOwn({ ...own, [c]: "" });
+  };
+
+  const paste = (address: string, whole = true) => {
     setTo(address);
+    setAsWallet(whole && !!kind(address));
     setPicked(contacts.find((c) => c.address === address)?.network ?? "");
     setMemo("");
     setShowMemo(false);
   };
+  const typeAddress = (value: string) => {
+    const v = value.trim();
+    const jumped = Math.abs(v.length - to.length) > 4;
+    paste(v, jumped);
+    if (jumped && kind(v)) requestAnimationFrame(() => wallet.current?.focus());
+  };
 
-  let trouble: ReactNode = null;
-  if (text && !amount) trouble = <Help text="Type an amount in dollars and cents, like 5 or 12.50." />;
-  else if (amount && remote && amount < 100)
-    trouble = <Help text={`Payments to ${remote} start at $1.00.`} action="Make it $1.00" act={() => put(100)} />;
-  else if (amount && viaXlm && !xlm)
-    trouble = <Help text="Our test market cannot pay in XLM right now." action="Use our test wallet" act={() => paste(TEST_WALLET)} />;
-  else if (amount && viaXlm && them.opens && amount < openingCents(xlm!.rate)) {
-    const least = openingCents(xlm!.rate);
-    trouble = (
+  /** What is wrong with the amount, and what is wrong with the bonds that pay for it. */
+  let wrongAmount: ReactNode = null;
+  let wrongBonds: ReactNode = null;
+  const most = totalOf(spendable) - (fee ?? 0);
+  const least = xlm ? openingCents(xlm.rate) : 0;
+  if (text && !amount && typing !== "am")
+    wrongAmount = <Help text="Type an amount in dollars and cents, like 5 or 12.50." />;
+  else if (!total)
+    wrongAmount = (
       <Help
-        text={`This wallet is new. Stellar only opens a wallet that holds at least 1 XLM, which is about ${cents(least)}.`}
+        text="You have no savings to pay with yet."
+        action="Get free test bonds"
+        act={() => setModal({ kind: "add", code: "ALL" })}
+      />
+    );
+  else if (amount && remote && amount < 100)
+    wrongAmount = <Help text={`Payments to ${remote} start at $1.00.`} action="Make it $1.00" act={() => put(100)} />;
+  else if (amount && viaXlm && !xlm)
+    wrongAmount = (
+      <Help text="Our test market cannot pay in XLM right now." action="Use our test wallet" act={() => paste(TEST_WALLET)} />
+    );
+  else if (amount && viaXlm && them.opens && amount < least)
+    wrongAmount = (
+      <Help
+        text={`This wallet is new. Its first deposit has to be at least 1 XLM, about ${cents(least)}, or Stellar does not make it active.`}
         action={`Make it ${cents(least)}`}
         act={() => put(least)}
       />
     );
-  } else if (!parts) {
-    const all = totalOf(usable(spendable, []));
-    if (chosen.length && all >= cost)
-      trouble = (
-        <Help
-          text={`The savings you picked hold ${cents(available)}.`}
-          action="Use all my bonds"
-          act={() => setChosen([])}
-        />
-      );
-    else if (all - (fee ?? 0) > (remote ? 99 : 0))
-      trouble = (
-        <Help
-          text={`You have ${cents(all)} to pay with${fee ? ", and the fee comes out of that too" : ""}.`}
-          action={`Pay ${cents(all - (fee ?? 0))}`}
-          act={() => {
-            setChosen([]);
-            put(all - (fee ?? 0));
-          }}
-        />
-      );
-    else
-      trouble = (
-        <Help text="You have no savings to pay with yet." action="Get free test bonds" act={() => setModal({ kind: "add", code: "ALL" })} />
-      );
-  } else if (amount && settings.keep > 0 && total - cost < settings.keep * 100)
-    trouble = (
+  else if (amount && amount > most)
+    wrongAmount = (
+      <Help
+        text={`You have ${cents(totalOf(spendable))} to pay with${fee ? ", and the fee comes out of that too" : ""}.`}
+        action={most > (remote ? 99 : 0) ? `Pay ${cents(most)}` : "Get more test bonds"}
+        act={() => {
+          if (most <= (remote ? 99 : 0)) return setModal({ kind: "add", code: "ALL" });
+          all();
+          put(most);
+        }}
+      />
+    );
+  else if (amount && settings.keep > 0 && total - cost < settings.keep * 100)
+    wrongAmount = (
       <Help
         text={`You asked us to always keep ${cents(settings.keep * 100)}. This payment would go below that.`}
         action="Change that"
         act={() => go("settings")}
       />
     );
-  else if (fee === null)
-    trouble = <Help text={`Circle, which carries dollars to ${remote}, did not tell us its fee.`} action="Ask again" act={retryFee} />;
+  else if (amount && fee === null)
+    wrongAmount = (
+      <Help text={`Circle, which carries dollars to ${remote}, did not tell us its fee.`} action="Ask again" act={retryFee} />
+    );
+  else if (!from.length) wrongBonds = <Help text="Pick at least one to pay from." action="Use all my bonds" act={all} />;
+  else if (amount && cost > available)
+    wrongBonds = <Help text={`These hold ${cents(available)}, which is not enough.`} action="Use all my bonds" act={all} />;
+  else if (over)
+    wrongBonds = (
+      <Help
+        text={`You have ${cents(over.cap)} of ${BOND_TEXT[over.code].name}.`}
+        action={`Use ${cents(over.cap)}`}
+        act={() => setOwn({ ...own, [over.code]: dollars(over.cap) })}
+      />
+    );
+  else if (amount && !even && covered !== cost)
+    wrongBonds = (
+      <Help
+        text={covered < cost ? `${cents(cost - covered)} still to cover.` : `That is ${cents(covered - cost)} too much.`}
+        action={covered < cost ? "Add the rest" : "Take it off"}
+        act={() => putOwn(settle(cost, owns))}
+      />
+    );
 
   let who: ReactNode = null;
   let wrong = false;
@@ -173,244 +285,385 @@ export function Pay() {
   else if (found.is === "failed") {
     wrong = true;
     who = <Help text="We could not look up this address." action="Try again" act={found.retry} />;
-  } else if (net === "Stellar" && !them) who = "Looking up this wallet…";
-  else if (to === TEST_WALLET) who = "Our own test wallet on Stellar. Use it to see how a payment works.";
-  else if (net) who = (contact ? contact.name + ", on " : "A wallet on ") + net;
+  } else if (viaXlm)
+    who = `${them.opens ? "This wallet is new on Stellar and can't" : them.full ? "This wallet can't take this much USDC" : "This wallet can't"}${them.full ? "" : " receive USDC yet"}, so they would get XLM worth the same. We ask you first.`;
+  else if (contact && net) who = "On " + net;
 
   const memoTooLong = new TextEncoder().encode(memo).length > 28;
   const memoMissing = !remote && !!them?.needsMemo && !memo;
   const asksMemo = net === "Stellar" && (showMemo || !!them?.needsMemo);
-  const ready =
-    amount > 0 &&
-    !!net &&
-    !trouble &&
-    !wrong &&
-    !!parts &&
-    typeof fee === "number" &&
-    (!!remote || (!!them && found.fresh)) &&
-    !memoMissing &&
-    !memoTooLong;
+  const checking = !!net && !wrong && (remote ? fee === undefined : !them || !found.fresh);
+  const stuck = !!wrongAmount || !!wrongBonds || wrong || memoTooLong;
+  /** The first thing still to fill in. */
+  const missing = !to || !type ? "to" : !net ? "net" : !amount ? "am" : memoMissing ? "me" : null;
 
-  const pays = new Map(amount ? parts?.map((p) => [p.code, p.cents]) : []);
-  const toggle = (c: Source) => setChosen(chosen.includes(c) ? chosen.filter((x) => x !== c) : [...chosen, c]);
+  const pays = new Map(amount || !even ? parts?.map((p) => [p.code, p.cents]) : []);
+  const name =
+    contact?.name ??
+    (to === TEST_WALLET ? "Snipbond's test wallet" : them?.opens ? "A new wallet" : net ? "A wallet on " + net : "Their wallet");
   const review = (e?: FormEvent) => {
     e?.preventDefault();
-    if (!ready) return;
+    if (missing) {
+      const at = document.getElementById(missing);
+      at?.scrollIntoView({ block: "center" });
+      return at?.focus();
+    }
+    if (stuck || checking || !parts || typeof fee !== "number") return;
+    (document.activeElement as HTMLElement | null)?.blur();
     setOrder({
       to,
       network: net as Network,
-      name: contact?.name ?? (to === TEST_WALLET ? "Our test wallet" : undefined),
+      name: contact?.name ?? (to === TEST_WALLET ? name : undefined),
       way: remote ? "bridge" : viaXlm ? "xlm" : "usdc",
+      why: them?.opens ? "new" : them?.full ? "full" : "off",
       opens: !!them?.opens,
       xlm: viaXlm ? { rate: xlm!.rate, units: xlmUnits } : undefined,
       memo: asksMemo ? memo : "",
       cents: amount,
-      fee: fee as number,
-      parts: parts!,
+      fee,
+      parts,
     });
   };
-  const knows = !!remote || !!them;
-  const get = viaXlm ? `${units(xlmUnits)} XLM, about ${cents(amount)}` : `${(amount / 100).toFixed(2)} USDC`;
+  const shows = amount > 0 && !!net && !wrong && total >= cost;
   const rows: RowList = [
-    ["You pay", typeof fee === "number" ? cents(cost) : "Checking…"],
-    ["They get", knows ? get : "Checking…"],
-    remote
-      ? ["Fee, part of what you pay", typeof fee === "number" ? cents(fee) : "Checking…"]
-      : ["Network fee", "Under $0.01"],
-    ["Arrives in", remote ? "About 30 seconds" : "About 5 seconds"],
+    ...(wide ? ([["You pay", typeof fee === "number" ? cents(cost) : "Checking…"]] as RowList) : []),
+    [
+      "They get",
+      checking && !them && !remote ? "Checking…" : viaXlm ? `${units(xlmUnits)} XLM, about ${cents(amount)}` : `${dollars(amount)} USDC`,
+    ],
+    ...(wide && !remote ? ([["Network fee", "Under $0.01"]] as RowList) : []),
+    ...(remote ? ([["Fee", typeof fee === "number" ? cents(fee) : "Checking…"]] as RowList) : []),
     ["You keep", cents(total - cost)],
   ];
-  const shows = amount > 0 && !!net && !wrong && total >= cost;
-  const from = usable(spendable, chosen).filter((h) => h.cents);
-  return (
-    <form onSubmit={review}>
-      <div className="band">
-        <div className="w hero">
-          <h1 className="quiet">
-            <label htmlFor="am">How much do they get?</label>
-          </h1>
-          <div className="amount">
-            <span aria-hidden="true">$</span>
-            <input
-              id="am"
-              inputMode="decimal"
-              placeholder="0.00"
-              value={text}
-              autoComplete="off"
-              aria-describedby="ah"
-              aria-invalid={!!trouble}
-              onChange={(e) => setText(e.target.value.replace(",", ".").trim())}
-            />
-          </div>
-          <div className="say" id="ah" role="status">
-            {trouble || `You have ${cents(available)} to pay with.`}
-          </div>
-          <Strip holdings={holdings} cut={total && amount && parts ? cost / total : 0} />
-        </div>
-      </div>
-      <div className="w page two">
-        <div>
-          <section>
-            <h2>
-              <label htmlFor="to">Who gets it?</label>
-            </h2>
-            <input
-              className="in addr"
-              id="to"
-              placeholder="Paste their wallet address"
-              value={to}
-              autoComplete="off"
-              spellCheck={false}
-              aria-describedby="th"
-              aria-invalid={wrong}
-              onChange={(e) => paste(e.target.value.trim())}
-            />
-            <div className={wrong ? "say bad" : "say"} id="th" role="status">
-              {who ?? "Stellar, Solana, Base, Arbitrum, Ethereum, Polygon and Avalanche addresses all work."}
-            </div>
-            {type === "EVM" && (
-              <div className="chips" role="group" aria-label="Network">
-                {EVM.map((x) => (
-                  <button type="button" key={x} aria-pressed={x === picked} onClick={() => setPicked(x)}>
-                    {x}
-                  </button>
-                ))}
-              </div>
-            )}
-            {!to && (
-              <div className="chips">
-                {contacts.slice(0, 4).map((c) => (
-                  <button
-                    type="button"
-                    key={c.address + c.network}
-                    onClick={() => {
-                      paste(c.address);
-                      setPicked(c.network ?? "");
-                    }}
-                  >
-                    <span className="face">{initials(c.name)}</span>
-                    {c.name}
-                  </button>
-                ))}
-                <button type="button" onClick={() => paste(TEST_WALLET)}>
-                  Nobody to pay? Use our test wallet
-                </button>
-              </div>
-            )}
-            {viaXlm && !trouble && (
-              <p className="tell">
-                {them.opens ? "This wallet is new to Stellar and" : "This wallet"} can&apos;t receive USDC yet, so they would
-                get XLM of the same value. We will ask you first.
-              </p>
-            )}
-            {asksMemo ? (
-              <div className="field">
-                <label htmlFor="me">Memo</label>
-                <input
-                  className="in"
-                  id="me"
-                  value={memo}
-                  autoComplete="off"
-                  aria-describedby="mh"
-                  onChange={(e) => setMemo(e.target.value)}
-                />
-                <div className={memoTooLong ? "say bad" : "say"} id="mh">
-                  {memoTooLong
-                    ? "A memo can be at most 28 characters."
-                    : them?.needsMemo
-                      ? "This wallet needs a memo, so the owner knows the money is yours to place. Ask them for it."
-                      : "Copy it exactly from the exchange or app that gave it to you."}
-                </div>
-              </div>
-            ) : (
-              net === "Stellar" && (
-                <button type="button" className="lk memo" onClick={() => setShowMemo(true)}>
-                  Paying to an exchange? Add the memo they gave you
-                </button>
-              )
-            )}
-          </section>
-          <section>
-            <details className="from">
-              <summary>
-                <span className="who">
-                  <h2>What pays for it</h2>
-                  <small>
-                    {chosen.length
-                      ? from.map((h) => BOND_TEXT[h.code].name).join(" and ") || "Nothing picked yet"
-                      : "A little of each bond, in equal parts"}
-                  </small>
-                </span>
-                <span className="lk">Change</span>
-              </summary>
-              <div className="list picks" role="group" aria-label="Pay from">
-                <button type="button" aria-pressed={!chosen.length} onClick={() => setChosen([])}>
+  /** Behaves like any text field. Touch screens get the big keys in place of their own keyboard. */
+  const field = (id: "am" | Source) => ({
+    inputMode: touch ? ("none" as const) : ("decimal" as const),
+    autoComplete: "off",
+    size: 1,
+    onFocus: (e: { currentTarget: HTMLInputElement }) => {
+      setTyping(id);
+      if (!touch) return e.currentTarget.select();
+      // Once the keys are up, bring the field above them.
+      const box = e.currentTarget.closest(".card, .band, li");
+      setTimeout(() => box?.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
+    },
+    onBlur: () => {
+      setTyping(null);
+      if (id === "am") amount && put(amount);
+      else if (parseCents(own[id] ?? "")) setOwn({ ...own, [id]: dollars(parseCents(own[id]!)) });
+    },
+  });
+  const clean = (v: string) => v.replace(",", ".").replace(/[$\s]/g, "");
+  const evenBox = (
+    <button type="button" className="even" role="checkbox" aria-checked={even} onClick={split}>
+      Split evenly
+      <span className="tick">
+        <Icon k="ok" />
+      </span>
+    </button>
+  );
+  const picks = (
+    <>
+      <ul className="picks">
+        {holdings
+          .filter((h) => h.cents)
+          .map((h) => {
+            const used = from.some((x) => x.code === h.code);
+            const blocked = viaXlm && h.code === "USDC";
+            return (
+              <li key={h.code} className={used ? "" : "unused"}>
+                <button type="button" role="checkbox" aria-checked={used} disabled={blocked} onClick={() => toggle(h.code)}>
                   <span className="tick">
                     <Icon k="ok" />
                   </span>
-                  <span className="who">
-                    <b>All my bonds</b>
-                    <small>Equal parts, so your mix stays the same</small>
-                  </span>
+                  <Flag code={h.code} />
+                  <b>{BOND_TEXT[h.code].name}</b>
                 </button>
-                {holdings
-                  .filter((h) => h.cents)
-                  .map((h) => (
-                    <button
-                      type="button"
-                      key={h.code}
-                      aria-pressed={chosen.includes(h.code)}
-                      disabled={viaXlm && h.code === "USDC"}
-                      onClick={() => toggle(h.code)}
-                    >
-                      <span className="tick">
-                        <Icon k="ok" />
-                      </span>
-                      <Flag code={h.code} />
-                      <span className="who">
-                        <b>{BOND_TEXT[h.code].name}</b>
-                        <small>
-                          {viaXlm && h.code === "USDC" ? "Cannot be sent as XLM" : codeText(market, h.code)}
-                        </small>
-                      </span>
-                      <span className="sum">
-                        {cents(h.cents)}
-                        <small>{pays.get(h.code) ? "pays " + cents(pays.get(h.code)!) : ""}</small>
-                      </span>
-                    </button>
-                  ))}
-              </div>
-            </details>
-          </section>
-        </div>
-        <section className="bill">
-          <h2>Before you pay</h2>
-          {shows ? (
-            <Rows id="sm" rows={rows} />
-          ) : (
-            <p className="lead">
-              {amount
-                ? "Add the address, and you will see exactly what you pay and what they get."
-                : "Type an amount and add their address. You will see exactly what you pay and what they get."}
-            </p>
-          )}
-          {viaXlm && <p className="fine">The price of XLM moves, so it can be worth a little more or less later.</p>}
-          <button className="btn a l" disabled={!ready}>
-            Review payment
-          </button>
-          {shows && !ready && !trouble && memoMissing && <p className="fine">Add the memo first.</p>}
-        </section>
+                {!used ? (
+                  <span className="none-of">{blocked ? "Not for XLM" : "Not used"}</span>
+                ) : even ? (
+                  <span className="sum">{pays.get(h.code) ? cents(pays.get(h.code)!) : cents(0)}</span>
+                ) : (
+                  <label className="own" id={"own-" + h.code}>
+                    <span aria-hidden="true">$</span>
+                    <span className="fit" data-v={own[h.code] || "0"}>
+                      <input
+                        aria-label={"Dollars from " + BOND_TEXT[h.code].name}
+                        placeholder="0"
+                        value={own[h.code] ?? ""}
+                        onChange={(e) => setOwn({ ...own, [h.code]: clean(e.target.value) })}
+                        {...field(h.code)}
+                      />
+                    </span>
+                  </label>
+                )}
+              </li>
+            );
+          })}
+      </ul>
+      <div className={wrongBonds ? "say bad" : "say good"} role="status">
+        {wrongBonds ||
+          (!even && amount > 0 && parts && (
+            <>
+              <Icon k="ok" />
+              All {cents(cost)} is covered
+            </>
+          ))}
       </div>
-      {order && (
-        <PayDialog
-          order={order}
-          onClose={() => setOrder(null)}
-          onWithout={(code) => {
-            setChosen(from.map((h) => h.code).filter((c) => c !== code));
-            setOrder(null);
-          }}
-        />
+    </>
+  );
+  const networks = type === "EVM" && (
+    <div className="chips" role="group" aria-label="Network" id="net" tabIndex={-1}>
+      {EVM.map((x) => (
+        <button type="button" key={x} aria-pressed={x === picked} onClick={() => setPicked(x)}>
+          {x}
+        </button>
+      ))}
+    </div>
+  );
+  const memoField = (
+    <>
+      {asksMemo ? (
+        <div className="field">
+          <label htmlFor="me">Memo</label>
+          <input
+            className="in"
+            id="me"
+            value={memo}
+            autoComplete="off"
+            aria-describedby="mh"
+            onChange={(e) => setMemo(e.target.value)}
+          />
+          <div className={memoTooLong ? "say bad" : "say"} id="mh">
+            {memoTooLong
+              ? "A memo can be at most 28 characters."
+              : them?.needsMemo
+                ? "This wallet needs a memo, so the owner knows the money is yours to place. Ask them for it."
+                : "Copy it exactly from the exchange or app that gave it to you."}
+          </div>
+        </div>
+      ) : (
+        net === "Stellar" &&
+        to !== TEST_WALLET &&
+        !wrong && (
+          <button type="button" className="lk memo" onClick={() => setShowMemo(true)}>
+            Paying to an exchange? Add the memo they gave you
+          </button>
+        )
       )}
+    </>
+  );
+  const person = (
+    <div className="person" ref={wallet} tabIndex={-1} data-to={to}>
+      <span className="face">
+        {contact || to === TEST_WALLET ? initials(name.replace("Snipbond's", "S").replace("wallet", "")) : <Icon k="wallet" />}
+      </span>
+      <span className="who">
+        <b>{name}</b>
+        <small className="mono">{longShort(to)}</small>
+      </span>
+      <button type="button" className="x" aria-label="Choose someone else" onClick={() => paste("")}>
+        <Icon k="x" />
+      </button>
+    </div>
+  );
+  const address = (
+    <input
+      className="in"
+      id="to"
+      placeholder="Paste their wallet address"
+      value={to}
+      autoComplete="off"
+      spellCheck={false}
+      aria-describedby="th"
+      aria-invalid={wrong}
+      onChange={(e) => typeAddress(e.target.value)}
+      onBlur={() => type && setAsWallet(true)}
+    />
+  );
+  const dialog = order && (
+    <PayDialog
+      order={order}
+      onClose={() => setOrder(null)}
+      onWithout={(code) => {
+        setOn(from.map((h) => h.code).filter((c) => c !== code));
+        setEven(true);
+        setOrder(null);
+      }}
+    />
+  );
+  const keys = touch && typing && (
+    <Keypad
+      key={typing}
+      inline={wide && !band && typing === "am"}
+      value={typing === "am" ? text : (own[typing] ?? "")}
+      onChange={(v) => (typing === "am" ? setText(v) : setOwn({ ...own, [typing]: v }))}
+    />
+  );
+  const submit = (
+    <button className="btn a" disabled={stuck || (!missing && (checking || !parts))}>
+      {!missing && !stuck && checking ? "Checking their wallet…" : "Review payment"}
+    </button>
+  );
+  const input = (
+    <span className="fit" data-v={text || "0"}>
+      <input
+        id="am"
+        placeholder="0"
+        value={text}
+        aria-describedby="ah"
+        aria-invalid={!!wrongAmount}
+        onChange={(e) => setText(clean(e.target.value))}
+        {...field("am")}
+      />
+    </span>
+  );
+  const quick = (some: number[]) => (
+    <div className="quick" role="group" aria-label="Common amounts">
+      {some.map((c) => (
+        <button type="button" key={c} aria-pressed={amount === c} onClick={() => put(c)}>
+          ${c / 100}
+        </button>
+      ))}
+    </div>
+  );
+  const className = (band ? "band" : "pay") + (touch && typing ? " keys" : "");
+
+  if (band)
+    return (
+      <form onSubmit={review} className={className} noValidate>
+        <div className="head">
+          <h2>Pay someone</h2>
+          {evenBox}
+        </div>
+        <div className="line">
+          <div className="to">
+            {asWallet && type ? (
+              <>
+                <h3 className="label">Who gets it?</h3>
+                {person}
+              </>
+            ) : (
+              <>
+                <h3 className="label">
+                  <label htmlFor="to">Who gets it?</label>
+                </h3>
+                <div className="slot">
+                  {address}
+                  {!to && (
+                    <button type="button" onClick={() => paste(TEST_WALLET)}>
+                      Use our test wallet
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+          <div className="much">
+            <h3 className="label">
+              <label htmlFor="am">How much do they get?</label>
+            </h3>
+            <div className="slot" onClick={() => document.getElementById("am")!.focus()}>
+              <span aria-hidden="true">$</span>
+              {input}
+              {quick(QUICK.slice(1))}
+            </div>
+          </div>
+          {submit}
+        </div>
+        {networks}
+        {(who || wrongAmount || (even && wrongBonds)) && (
+          <div className="says">
+            <div className={wrong ? "say bad" : "say"} id="th" role="status">
+              {who}
+            </div>
+            <div className="say bad" id="ah" role="status">
+              {wrongAmount || (even && wrongBonds)}
+            </div>
+          </div>
+        )}
+        {asksMemo && memoField}
+        {!even && <div className="card from">{picks}</div>}
+        {keys}
+        {dialog}
+      </form>
+    );
+  return (
+    <form onSubmit={review} className={className} noValidate>
+      <div className="col">
+        <section className="card who-gets">
+          <h2 className="label">{asWallet && type ? "Who gets it?" : <label htmlFor="to">Who gets it?</label>}</h2>
+          {asWallet && type ? person : address}
+          {networks}
+          <div className={wrong ? "say bad" : "say"} id="th" role="status">
+            {who}
+          </div>
+          {!to && (
+            <div className="chips">
+              {contacts.slice(0, 4).map((c) => (
+                <button
+                  type="button"
+                  key={c.address + c.network}
+                  onClick={() => {
+                    paste(c.address);
+                    setPicked(c.network ?? "");
+                  }}
+                >
+                  <span className="face">{initials(c.name)}</span>
+                  {c.name}
+                </button>
+              ))}
+              <button type="button" onClick={() => paste(TEST_WALLET)}>
+                Nobody to pay? Use our test wallet
+              </button>
+            </div>
+          )}
+          {memoField}
+        </section>
+        <section className="card amount">
+          <h2 className="label">
+            <label htmlFor="am">How much do they get?</label>
+          </h2>
+          <div className="money" onClick={() => document.getElementById("am")!.focus()}>
+            <span aria-hidden="true">$</span>
+            {input}
+            <i aria-hidden="true">
+              <Icon k="edit" />
+            </i>
+          </div>
+          <div className={wrongAmount ? "say bad" : "say"} id="ah" role="status">
+            {wrongAmount || (touch && typing !== "am" ? "Tap the amount to type your own" : `You have ${cents(total)}`)}
+          </div>
+          {quick(QUICK)}
+        </section>
+        {keys}
+        {wide && !(touch && typing === "am") && (
+          <Again
+            onPick={(address, network) => {
+              paste(address);
+              setPicked(network);
+            }}
+          />
+        )}
+      </div>
+      <div className="col">
+        {total > 0 && (
+          <section className="card from" aria-label="Paid from" role="group">
+            <div className="head">
+              <h2>Paid from</h2>
+              {evenBox}
+            </div>
+            {picks}
+          </section>
+        )}
+        {shows && (
+          <section className="card sums">
+            <Rows id="sm" rows={rows} />
+          </section>
+        )}
+        <div className="go">{submit}</div>
+      </div>
+      {dialog}
     </form>
   );
 }

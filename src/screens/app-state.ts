@@ -7,7 +7,7 @@ import { type Held, heldFor } from "../lib/held";
 import { type Balances, getBalances } from "../lib/horizon";
 import { getQuotes, type Holding, holdingsOf, type Quotes } from "../lib/quotes";
 import { loadMarket, type Session } from "../wallet/session";
-import { type Contact, type Pending, type Settings, store } from "../wallet/store";
+import { type Contact, type Pending, type Settings, store, type Theme } from "../wallet/store";
 
 export type Data = {
   market: Market;
@@ -24,11 +24,16 @@ export type Toast = { text: string; undo?: () => void };
 export type Modal =
   | { kind: "add"; code: Code | "ALL" }
   | { kind: "entry"; entry: Entry }
-  | { kind: "contact"; address?: string; network?: string }
+  | { kind: "contact"; address?: string; network?: string; name?: string }
   | { kind: "continue"; pending: Pending }
   | { kind: "backup" }
   | { kind: "delete" }
   | null;
+
+const paintTheme = (t: Theme) => {
+  document.documentElement.dataset.theme = t;
+  document.querySelector("meta[name=theme-color]")?.setAttribute("content", t === "dark" ? "#0a1022" : "#e9eef8");
+};
 
 export function useAppState() {
   const [session, setSessionState] = useState<Session | null | undefined>(undefined);
@@ -41,6 +46,9 @@ export function useAppState() {
   const [modal, setModal] = useState<Modal>(null);
   const [toast, setToastState] = useState<Toast | null>(null);
   const [prefill, setPrefill] = useState<Prefill | null>(null);
+  const [theme, setThemeState] = useState<Theme>("light");
+  /** The bond that Savings shows. */
+  const [bond, setBond] = useState<Source | "ALL">("ALL");
   const turn = useRef(0);
   const asked = useRef(false);
 
@@ -76,6 +84,8 @@ export function useAppState() {
     setSessionState(saved);
     setContactsState(store.contacts());
     setSettingsState(store.settings());
+    setThemeState(store.theme());
+    paintTheme(store.theme());
   }, []);
   useEffect(() => {
     if (!address) return;
@@ -105,15 +115,23 @@ export function useAppState() {
     modal,
     toast,
     prefill,
+    theme,
+    bond,
     refresh,
+    setBond,
     setModal,
     setPrefill,
     setToast: (text: string, undo?: () => void) => setToastState(text ? { text, undo } : null),
-    /** Price history is only fetched for people who open a bond. */
+    setTheme(t: Theme) {
+      store.setTheme(t);
+      setThemeState(t);
+      paintTheme(t);
+    },
+    /** Asked for once, when a screen first needs prices. */
     loadCandles() {
       if (asked.current) return;
       asked.current = true;
-      void getCandles().then(setCandles);
+      void getCandles().then(setCandles, () => (asked.current = false));
     },
     setSession(s: Session | null) {
       turn.current++;
