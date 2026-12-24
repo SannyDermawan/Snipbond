@@ -2117,14 +2117,17 @@ table + .fine {
     font-size: 48px;
   }
   .bare-cards .bond {
-    height: 96px;
-    grid-template-rows: 54px 1fr auto;
+    height: 90px;
+    grid-template-rows: 50px 1fr auto;
   }
   .bare-cards .bond + .bond {
-    margin-top: -42px;
+    margin-top: -40px;
   }
   .bare-cards .bond:last-child {
-    height: 62px;
+    height: 56px;
+  }
+  .gate main {
+    padding-block: 0 8px;
   }
 }
 /* On larger windows a sheet floats in the middle */
