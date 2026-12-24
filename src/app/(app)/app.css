@@ -946,3 +946,44 @@ dialog h2 {
     animation: none !important;
   }
 }
+
+/* Added for the live product. Everything above is the approved design. */
+.sg .src {
+  margin-left: auto;
+  align-self: center;
+  font-size: 12.5px;
+}
+.wait {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.wait b {
+  font-weight: 600;
+}
+.wait .mu {
+  font-size: 14px;
+}
+.full {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.pk button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.acts {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+@media (max-width: 900px) {
+  .sg .src {
+    display: none;
+  }
+}

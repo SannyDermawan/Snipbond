@@ -10,9 +10,9 @@ import prices from "../src/config/prices.json";
 import published from "../src/config/public-market.json";
 import { assetOf, type Code, CODES, type Market, PUBLIC_MARKET, routeOf, USDC } from "../src/lib/assets";
 import { usdFromRate } from "../src/lib/money";
-import { getQuotes } from "../src/lib/quotes";
+import { getQuotes, maxAdd } from "../src/lib/quotes";
 import { activate, buildTx, failureOf, getBalances, keyOf, submit } from "../src/lib/stellar";
-import { buyOps, channelOps, existingOffers, maxAdd, offerOps } from "../src/server/engine";
+import { buyOps, channelOps, existingOffers, offerOps } from "../src/server/engine";
 
 const file = process.env.MARKET_KEYS;
 const usd = Object.fromEntries(CODES.map((c) => [c, prices.bonds[c].usd])) as Record<Code, string>;
