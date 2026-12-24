@@ -288,10 +288,17 @@ nav .bt {
   }
   .pk,
   .amt,
-  .t2,
-  #pw {
+  .t2 {
     animation: in 0.8s 0.6s both;
   }
+  #pw.ready {
+    animation: in 0.6s both;
+  }
+}
+/* Hidden until hero.ts has the pictures and has set the scale. Without scripts they stay hidden. */
+#gp:not(.ready),
+#pw:not(.ready) {
+  visibility: hidden;
 }
 #mask {
   overflow: hidden;
@@ -524,6 +531,10 @@ main {
 .hd p {
   max-width: 440px;
   color: var(--mu);
+}
+img[data-i],
+.pk img {
+  width: auto;
 }
 img[data-i] {
   transition: opacity 0.22s;

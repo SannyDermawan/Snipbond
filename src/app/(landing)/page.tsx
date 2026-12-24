@@ -1,10 +1,16 @@
 import type { CSSProperties } from "react";
 import proof from "@/config/proof.json";
 import { Logo } from "@/components/logo";
-import { BONDS, NETWORKS, stills } from "@/landing/data";
+import { preload } from "react-dom";
+import { BONDS, NETWORKS, pad, PHONE, scissor, stills, strip } from "@/landing/data";
 import { LandingMotion } from "@/landing/motion";
 
 export default function Landing() {
+  // What the first view needs, asked for before any script runs.
+  for (const font of ["fraunces", "geist"])
+    preload(`/fonts/${font}.woff2`, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+  for (const picture of [pad("us"), PHONE, scissor("A", "r"), scissor("B", "r"), strip("us")])
+    preload(picture, { as: "image", fetchPriority: "high" });
   return (
     <>
       <nav id="nav">
@@ -97,7 +103,7 @@ export default function Landing() {
             <div className="pk" id="pk" role="group" aria-label="Choose a bond">
               {BONDS.map(([k, b]) => (
                 <button key={k} data-k={k} aria-pressed={k === "us"}>
-                  <img src={stills[k]} alt="" />
+                  <img src={`/img/t_${k}.webp`} alt="" width="190" height="225" />
                   {b.short}
                 </button>
               ))}
@@ -188,7 +194,7 @@ export default function Landing() {
             <ol className="g4" id="g4">
               <li className="cd">
                 <div className="im">
-                  <img data-i="us" src={stills["us"]} alt="A full pad of bond savings" />
+                  <img loading="lazy" width="760" height="900" data-i="us" src={stills["us"]} alt="A full pad of bond savings" />
                 </div>
                 <div className="tx">
                   <h3>You approve $5</h3>
@@ -197,7 +203,7 @@ export default function Landing() {
               </li>
               <li className="cd">
                 <div className="im">
-                  <img data-i="cut" src={stills["cut"]} alt="A slice cut from the bond pad" />
+                  <img loading="lazy" width="760" height="900" data-i="cut" src={stills["cut"]} alt="A slice cut from the bond pad" />
                 </div>
                 <div className="tx">
                   <h3>$5 of bonds is sold</h3>
@@ -206,7 +212,7 @@ export default function Landing() {
               </li>
               <li className="cd">
                 <div className="im">
-                  <img data-i="cash" src={stills["cash"]} alt="A stack of dollars" />
+                  <img loading="lazy" width="760" height="900" data-i="cash" src={stills["cash"]} alt="A stack of dollars" />
                 </div>
                 <div className="tx">
                   <h3 id="s3">It becomes dollars</h3>
@@ -215,7 +221,7 @@ export default function Landing() {
               </li>
               <li className="cd">
                 <div className="im">
-                  <img data-i="phone" src={stills["phone"]} alt="A phone showing five dollars received" />
+                  <img loading="lazy" data-i="phone" src={stills["phone"]} alt="A phone showing five dollars received" />
                 </div>
                 <div className="tx">
                   <h3>Maya gets $5</h3>
@@ -259,15 +265,15 @@ export default function Landing() {
                     <span style={{ position: "absolute", clipPath: "inset(50%)" }}>Feature</span>
                   </th>
                   <th>
-                    <img data-i="cash" src={stills["cash"]} alt="" />
+                    <img loading="lazy" width="760" height="900" data-i="cash" src={stills["cash"]} alt="" />
                     Digital dollars
                   </th>
                   <th>
-                    <img data-i="lock" src={stills["lock"]} alt="" />
+                    <img loading="lazy" width="760" height="900" data-i="lock" src={stills["lock"]} alt="" />
                     Bonds only
                   </th>
                   <th className="us">
-                    <img data-i="us" src={stills["us"]} alt="" />
+                    <img loading="lazy" width="760" height="900" data-i="us" src={stills["us"]} alt="" />
                     Snipbond
                   </th>
                 </tr>
@@ -315,7 +321,7 @@ export default function Landing() {
                   className={k === "us" ? "on" : ""}
                   style={{ "--ca": b.a, "--cb": b.b, "--cd": b.d } as CSSProperties}
                 >
-                  <img data-i={k} src={stills[k]} alt="" />
+                  <img loading="lazy" width="760" height="900" data-i={k} src={stills[k]} alt="" />
                   <span className="tag">{b.status}</span>
                   <h3>{k === "usdy" ? "Dollar token" : b.name}</h3>
                   <span className="m">
@@ -380,8 +386,8 @@ export default function Landing() {
               <p>See your savings, pay someone, save the people you pay often and download your history.</p>
             </div>
             <a className="pn ap" href="/app" aria-label="Open the app">
-              <img src="/img/app-home.jpg" alt="Snipbond app showing total savings, bonds and recent payments" />
-              <img className="s2" src="/img/app-pay.jpg" alt="Payment review in the app" />
+              <img loading="lazy" src="/img/app-home.jpg" alt="Snipbond app showing total savings, bonds and recent payments" />
+              <img loading="lazy" className="s2" src="/img/app-pay.jpg" alt="Payment review in the app" />
             </a>
           </div>
         </section>

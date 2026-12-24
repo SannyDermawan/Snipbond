@@ -93,12 +93,33 @@ export async function startHero(): Promise<Hero> {
     shade.style.left = px(box.shade[0] - b[0]);
     shade.style.top = px(box.shade[1] - b[1]);
   };
-  const load = (src: string) => {
-    const i = new Image();
-    i.src = src;
-    return i.decode().catch(() => {});
+  /** True once the picture can be drawn. A lost connection gets two more tries. */
+  const load = async (src: string) => {
+    for (let i = 0; i < 3; i++) {
+      const image = new Image();
+      image.src = src;
+      if (
+        await image.decode().then(
+          () => true,
+          () => false,
+        )
+      )
+        return true;
+      await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+    }
+    return false;
   };
-  await Promise.all([pad("us"), strip("us"), scissor("A", "r"), scissor("B", "r"), PHONE].map(load));
+  // The words on the bond and the phone belong to the pictures, so neither shows without the other.
+  // Until then the page is the headline, the text and the buttons, which need nothing.
+  const lettering = Promise.race([
+    document.fonts.load("italic 900 100px Fraunces"),
+    new Promise((r) => setTimeout(r, 3000)),
+  ]).catch(() => {});
+  const [bondReady, phoneReady] = await Promise.all([
+    Promise.all([pad("us"), strip("us"), scissor("A", "r"), scissor("B", "r"), SHADE].map(load)),
+    load(PHONE),
+    lettering,
+  ]);
   paint();
 
   let [tx, ty] = [0, 0];
@@ -115,6 +136,9 @@ export async function startHero(): Promise<Hero> {
     ty = (b.top + b.height * 0.46 - a.top) / r - origin[1];
   };
   size();
+  $("gp").classList.toggle("ready", bondReady.every(Boolean));
+  phone.classList.toggle("ready", phoneReady);
+  t0 = performance.now() + 1100;
   addEventListener("resize", size);
   addEventListener("pointermove", (e) => {
     mx = e.clientX / innerWidth - 0.5;

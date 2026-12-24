@@ -35,6 +35,8 @@ export function startLanding() {
     .then((h) => {
       hero = window.H = h;
       h.amount(+slider.value);
+      // Someone may have chosen another bond while the pictures were still on their way.
+      h.pick(document.querySelector<HTMLElement>("#pk [aria-pressed=true]")!.dataset.k as BondKey);
     })
     .catch((e) => console.error("hero", e));
   void wordmark();
