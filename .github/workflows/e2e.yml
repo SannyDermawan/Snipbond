@@ -4,6 +4,7 @@ on:
     inputs:
       url: { description: "Address to test", default: "https://snipbond.vercel.app" }
       only: { description: "Test files to run, for example 1-judge", default: "" }
+      print: { description: "Write the two landing page pictures into the log", type: boolean, default: false }
 permissions:
   contents: read
 jobs:
@@ -21,3 +22,13 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v5
         with: { name: pictures, path: "out/pictures", retention-days: 5 }
+      - if: ${{ inputs.print }}
+        run: |
+          node -e '
+            const sharp = require("sharp");
+            (async () => {
+              for (const [from, to, width] of [["photo-home", "app-home", 1440], ["photo-review", "app-pay", 880]]) {
+                const jpg = await sharp(`out/pictures/${from}.png`).resize({ width }).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
+                for (const line of jpg.toString("base64").match(/.{1,4000}/g)) console.log(`PICTURE ${to} ${line}`);
+              }
+            })();'

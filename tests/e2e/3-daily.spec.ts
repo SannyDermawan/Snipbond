@@ -64,7 +64,7 @@ test("savings you want to keep block a payment before anything is signed", async
   await expect(page.getByText("Type an amount from 0 to 1,000,000.")).toBeVisible();
   await keep.fill("70");
   await keep.blur();
-  await expect(page.getByText("Saved")).toBeVisible();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await fill(page, PAYEE, "15");
   await expect(page.getByText("You asked us to always keep $70.00.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Review payment" })).toBeDisabled();
