@@ -422,7 +422,7 @@ nav .bt {
   position: absolute;
   z-index: 5;
   right: 0;
-  top: calc(var(--u) * 92);
+  top: calc(var(--u) * 90 + var(--air));
   display: flex;
   gap: 7px;
 }
