@@ -5,8 +5,6 @@ on:
       url:
         description: Page to check. Empty builds this commit and checks it locally.
         default: ""
-  push:
-    paths: ["src/app/(landing)/**", "src/landing/**", "public/**", "tests/visual/**", ".github/workflows/visual.yml"]
 permissions:
   contents: write
 jobs:

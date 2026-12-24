@@ -6,7 +6,7 @@ import prices from "@/config/prices.json";
 import { usdFromRate } from "@/lib/money";
 import { getQuotes, maxAdd, type Quotes } from "@/lib/quotes";
 import { loadMarket } from "@/wallet/session";
-import { cents, units, usd } from "./format";
+import { cents, usd } from "./format";
 import { Flag } from "./parts";
 
 /** Live stock of the test market, read from the ledger by the visitor's own browser. */
@@ -75,7 +75,7 @@ export function Status() {
                         {prices.bonds[c].date}
                         <small>{prices.bonds[c].source}</small>
                       </td>
-                      <td>{q ? units(q.stock) : "–"}</td>
+                      <td>{q ? Math.floor(Number(q.stock) / 1e7).toLocaleString("en-US") : "–"}</td>
                       <td className="hm">{max[c] ? "Up to " + cents(max[c]) : "Out of stock"}</td>
                     </tr>
                   );
