@@ -2,7 +2,7 @@
 
 **Title:** Snipbond
 
-**Short description:** Pay straight from your bond savings. Snipbond sells only what you spend, sends USDC to 7 networks, and leaves the rest earning. No loan.
+**Short description:** Putting real-world assets to work: pay straight from your bond savings. Snipbond sells only what you spend, sends USDC to 7 networks, and leaves the rest earning. No loan.
 
 ## Long description
 
@@ -10,7 +10,7 @@ People already save in digital dollars and get paid in them. But dollars sitting
 
 Tokenized government bonds do earn. The catch is spending them. Few people accept a bond as payment, so you sell first, wait, then send.
 
-Snipbond joins the sale and the payment. Type $5 and approve. Snipbond sells $5 of your bonds and delivers exactly 5.00 USDC. The rest stays invested, and there is no loan.
+Snipbond puts those real-world assets to work as money you can spend. It joins the sale and the payment. Type $5 and approve. Snipbond sells $5 of your bonds and delivers exactly 5.00 USDC. The rest stays invested, and there is no loan.
 
 **What you can do today, on testnet**
 

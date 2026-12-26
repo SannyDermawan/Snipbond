@@ -1,6 +1,6 @@
 # Snipbond
 
-**Pay straight from your bond savings. Snipbond sells only what you spend, sends USDC to 7 networks, and leaves the rest earning. No loan.**
+**Putting real-world assets to work: pay straight from your bond savings. Snipbond sells only what you spend, sends USDC to 7 networks, and leaves the rest earning. No loan.**
 
 [Open the app](https://snipbond.vercel.app) · [Contract on testnet](https://stellar.expert/explorer/testnet/contract/CDVUJU335HMT2UHFTUMOBSUTTOOUW7SQA6VKDSO6AYEP3CI4MEVVIRVI) · [Test payments](#proof-on-testnet)
 
