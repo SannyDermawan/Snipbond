@@ -19,7 +19,7 @@ Today you have to choose. Bonds earn, but you cannot pay a friend with them. Dig
 
 No loan. No selling everything first. No money sitting idle "just in case".
 
-**Made for the person who pays.** You keep your savings in tokenized bonds, and you have people to pay. We start with freelancers and small business owners who keep their income in bonds and pay contractors or suppliers a few times a month. That they want this is our assumption. We have not proven it yet.
+**Made for people who own tokenized bonds.** You keep your savings in bonds, and you have someone to pay. That people like you want this is our assumption. We have not proven it yet.
 
 **One approval instead of four.** Paying $5 from three bonds with a wallet and a swap takes three sales and a payment, and you work out every amount yourself. With Snipbond you type $5 and approve once.
 

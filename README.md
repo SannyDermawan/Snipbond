@@ -23,7 +23,7 @@ Today you have to choose. Bonds earn, but you cannot pay a friend with them. Dig
 
 No loan. No selling everything first. No money sitting idle "just in case".
 
-**Made for the person who pays.** You keep your savings in tokenized bonds, and you have people to pay. We start with freelancers and small business owners who keep their income in bonds and pay contractors or suppliers a few times a month. That they want this is our assumption. We have not proven it yet.
+**Made for people who own tokenized bonds.** You keep your savings in bonds, and you have someone to pay. That people like you want this is our assumption. We have not proven it yet.
 
 **One approval instead of four.** Paying $5 from three bonds with a wallet and a swap takes three sales and a payment, and you work out every amount yourself. With Snipbond you type $5 and approve once. [Compare them side by side](#more-than-a-wallet-with-a-swap-button).
 
@@ -101,7 +101,7 @@ Tokenized government bonds do earn. The catch is spending them. Few people accep
 
 So people keep extra dollars aside "just in case", and that money earns nothing.
 
-**Who feels this first:** people who hold their savings in bonds and have to pay others, like a freelancer who pays a contractor or a shop owner who pays a supplier. Snipbond is for them, the ones who pay. The people they pay do not need it.
+**Who feels this:** people who own tokenized bonds and have someone to pay. Snipbond is for them, the ones who pay. The people they pay do not need it.
 
 ## How Snipbond solves it
 
@@ -158,7 +158,7 @@ These support [the main advantage](#spend-5-the-other-115-keeps-earning). Each o
 | Light and dark | Light at first, dark if you choose it. |
 | Optional minimum | Some people want savings that payments cannot touch. It starts at 0, so nothing needs setting up. |
 | Contacts for every network, and pay again | Most people pay the same few people, and long addresses are easy to copy wrong. One 0x address can be saved for each network that person uses, under one name. |
-| Activity and CSV | Freelancers need records for their books. |
+| Activity and CSV | You may need records of what you paid, for your books or your taxes. |
 | Receipts you can share | Copy a link and send it. It opens without a wallet or an account. Every payment also opens on the explorer of the network it arrived on. |
 | Continue sending | A payment to another network has two steps. If it stops between them, you see where your money is and finish it. |
 
