@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { BOND, confirm, done, fill, giveBack, leave, log, newEvm, newSolana, openAccount, PAYEE, picture, test } from "./helpers";
+import { BOND, confirm, done, fill, giveBack, leave, log, newEvm, newSolana, next, openAccount, PAYEE, picture, test } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 let page: Page;
@@ -39,8 +39,8 @@ for (const [network, to] of [
       await expect(page.getByText("This address works on several networks")).toBeVisible();
       await page.getByRole("group", { name: "Network" }).getByRole("button", { name: network }).click();
     }
-    await expect(page.getByRole("button", { name: "Review payment" })).toBeEnabled();
-    const fee = await page.locator("#sm > div", { hasText: "Fee" }).locator("dd").textContent();
+    await expect(next(page)).toBeEnabled();
+    const fee = await page.locator("#sm b").textContent();
     if (network === "Base") await picture(page, "app-pay-base");
     const paid = await confirm(page);
     await expect(page.getByRole("dialog")).toContainText("received 1.00 USDC on " + network);

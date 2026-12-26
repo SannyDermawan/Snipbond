@@ -241,7 +241,7 @@ export function SettingsScreen() {
         <label>
           <span>Start from</span>
           <select value={settings.from} onChange={(e) => save({ from: e.target.value as Source | "ALL" })}>
-            <option value="ALL">All bonds, evenly</option>
+            <option value="ALL">The one that earns least</option>
             {CODES.map((c) => (
               <option key={c} value={c}>
                 {nameOfBond(c)}

@@ -15,7 +15,7 @@ export function pressKey(value: string, key: string, fresh: boolean): string {
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "del"];
 
 /** Rises from the bottom of a phone. `inline` puts the keys on the page, where a tablet has the room. */
-export function Keypad(p: { value: string; onChange: (v: string) => void; inline?: boolean }) {
+export function Keypad(p: { value: string; onChange: (v: string) => void; inline?: boolean; /** Stays where it is in the page, for a field inside a sheet. */ here?: boolean }) {
   const fresh = useRef(true);
   const press = (k: string) => {
     p.onChange(pressKey(p.value, k, fresh.current));
@@ -35,5 +35,5 @@ export function Keypad(p: { value: string; onChange: (v: string) => void; inline
       </button>
     </div>
   );
-  return p.inline ? keys : createPortal(keys, document.body);
+  return p.inline || p.here ? keys : createPortal(keys, document.body);
 }

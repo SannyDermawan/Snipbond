@@ -16,6 +16,7 @@
   --off: #dde3ef;
   --offink: #66718c;
   --brand: #1a45b8;
+  --snip: #ee4f56;
   --warn: #fff0c2;
   --shade: rgb(13 27 63 / 0.22);
   --bar: rgb(13 27 63 / 0.08);
@@ -287,6 +288,7 @@ header h1,
 header .logo {
   margin-right: auto;
 }
+.hidden,
 header.on-home h1 {
   position: absolute;
   clip-path: inset(50%);
@@ -1044,15 +1046,152 @@ form .btn + .btn {
 .person {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 6px;
+  gap: 13px;
+  min-height: 62px;
+}
+.person .face {
+  width: 48px;
+  height: 48px;
 }
 .person b {
   font-weight: 600;
-  font-size: 16.5px;
+  font-size: 18px;
 }
-.who-gets > .in {
-  margin-top: 8px;
+.person > .lk {
+  min-height: 44px;
+  padding-left: 10px;
+}
+.ask {
+  font-size: 17px;
+  font-weight: 600;
+}
+/* Where the address of someone new goes. The first thing on the page, and the largest. */
+.slot {
+  display: flex;
+  align-items: center;
+}
+.who-gets .slot {
+  height: 64px;
+  margin-top: 10px;
+  padding: 0 8px 0 16px;
+  border: 2px solid var(--pale);
+  border-radius: 19px;
+  background: var(--field);
+}
+.who-gets .slot:focus-within {
+  border-color: var(--link);
+}
+.who-gets .slot:has([aria-invalid="true"]) {
+  border-color: var(--bad);
+}
+.slot .in {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-overflow: ellipsis;
+}
+.slot > button {
+  flex: none;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 14px;
+  font-weight: 600;
+  font-size: 15.5px;
+  background: var(--blue);
+  color: #fff;
+}
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-top: 10px;
+}
+.others .chips {
+  margin: 0;
+}
+.others .chips button {
+  color: var(--ink);
+}
+.others .lk {
+  min-height: 42px;
+}
+/* The savings as a bar, with the piece that is paid cut off */
+.cut .bar {
+  display: flex;
+  gap: 5px;
+  height: 18px;
+}
+.cut i {
+  flex: none;
+  border-radius: 9px 3px 3px 9px;
+  background: var(--snip);
+  transition: width 0.25s var(--out);
+}
+.cut i + i {
+  flex: 1;
+  border-radius: 3px 9px 9px 3px;
+  background: var(--blue);
+}
+.cut i:only-child {
+  border-radius: 9px;
+}
+.cut dl {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 9px;
+}
+.cut dl > div:last-child {
+  text-align: right;
+}
+.cut dt {
+  font-size: 14px;
+  color: var(--mute);
+}
+.cut dd {
+  margin: 0;
+  font-weight: 600;
+  font-size: 18.5px;
+  font-variant-numeric: tabular-nums;
+}
+.piece .foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  margin-top: 10px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+  font-size: 14.5px;
+  color: var(--mute);
+}
+.piece .foot b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.piece .lk {
+  flex: none;
+  min-height: 44px;
+}
+.sheet > .cut {
+  margin: 6px 0 14px;
+}
+.sheet .rows dd .addr {
+  max-width: 34ch;
+  margin-left: auto;
+}
+.sheet .picks {
+  margin: 4px 0;
+}
+.sheet > .even + .lk {
+  min-height: 44px;
+}
+.sheet:has(.keypad) {
+  padding-bottom: 330px;
 }
 .memo {
   margin-top: 8px;
@@ -1084,24 +1223,6 @@ form .btn + .btn {
   letter-spacing: -0.025em;
   cursor: text;
 }
-.amount .money i {
-  width: 36px;
-  height: 36px;
-  margin-left: 12px;
-  border-radius: 50%;
-  background: var(--field);
-  color: var(--mute);
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-.amount .money i svg {
-  width: 17px;
-  height: 17px;
-}
-.amount:has(#am:focus) .money i {
-  display: none;
-}
 .amount .say {
   margin-top: 0;
 }
@@ -1123,22 +1244,25 @@ form .btn + .btn {
   background: var(--soft);
   border-color: var(--link);
 }
-/* Only words and a box. The whole of it can be pressed. */
+/* The whole row can be pressed */
 .even {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding-left: 12px;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 62px;
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.even b {
   font-weight: 600;
-  font-size: 15px;
-  color: var(--pale);
+  font-size: 15.5px;
 }
-.even .tick {
-  border-color: var(--pale);
-}
-.even[aria-checked="true"] {
-  color: var(--link);
+.stays {
+  font-weight: 500;
+  font-size: 14.5px;
+  color: var(--good);
 }
 .picks li {
   display: flex;
@@ -1198,24 +1322,6 @@ form .btn + .btn {
   width: 16px;
   height: 16px;
   stroke-width: 2.6;
-}
-.sums .rows {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: auto;
-  justify-content: space-between;
-  gap: 14px;
-}
-.sums .rows > div {
-  display: block;
-  padding: 0;
-  border: 0;
-}
-.sums dt {
-  font-size: 13.5px;
-}
-.sums dd {
-  text-align: left;
 }
 .go {
   position: fixed;
@@ -1611,7 +1717,7 @@ section > .label:has(+ .card) {
 dialog,
 .pop {
   border: 0;
-  color: inherit;
+  color: var(--ink);
   background: var(--card);
 }
 dialog {
@@ -2247,9 +2353,6 @@ table + .fine {
   align-content: start;
   min-width: 0;
 }
-.pay > .col {
-  gap: 10px;
-}
 .card,
 .bond,
 .band,
@@ -2511,36 +2614,17 @@ li {
     background: var(--blue);
     color: #fff;
   }
-  .band .head h2 {
-    font:
-      italic 900 32px/1.2 Fraunces,
-      Georgia,
-      serif;
-  }
   .band .label {
-    color: #d6e2ff;
-    margin-bottom: 7px;
-  }
-  .band .even {
-    color: #b7caff;
-  }
-  .band .even .tick {
-    border-color: #b7caff;
-  }
-  .band .even[aria-checked="true"] {
     color: #fff;
-  }
-  .band .even[aria-checked="true"] .tick {
-    background: #fff;
-    border-color: #fff;
-    color: #1a45b8;
+    font-size: 16.5px;
+    font-weight: 600;
+    margin-bottom: 8px;
   }
   .band .line {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(270px, 330px) auto;
     align-items: end;
     gap: 14px;
-    margin-top: 6px;
   }
   .band .slot,
   .band .person {
@@ -2554,7 +2638,21 @@ li {
     color: var(--ink);
   }
   .band .person {
-    padding-left: 10px;
+    padding: 0 14px 0 10px;
+    gap: 11px;
+  }
+  .band .person .face {
+    width: 42px;
+    height: 42px;
+  }
+  .band .person small {
+    display: none;
+  }
+  .band .person .mono {
+    display: block;
+  }
+  .band .person b {
+    font-size: 16.5px;
   }
   .band .slot:focus-within {
     box-shadow: 0 0 0 3px #9dbaff;
@@ -2583,7 +2681,7 @@ li {
       Georgia,
       serif;
   }
-  .band .fit {
+  .band .slot .fit {
     margin-right: auto;
   }
   .band .quick {
@@ -2630,9 +2728,45 @@ li {
     color: #fff;
     font-size: 15px;
   }
-  .band .fix {
+  .band .says .fix {
     background: #fff;
     color: #1a45b8;
+  }
+  .band .others {
+    margin-top: 12px;
+  }
+  .band .others .lk,
+  .band .piece .lk,
+  .band .cut dt,
+  .band .cut dd {
+    color: #fff;
+  }
+  .band .others .chips button {
+    background: #12348f;
+    color: #fff;
+  }
+  .band .piece {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0 26px;
+    margin-top: 16px;
+  }
+  .band .piece p {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .band .piece:has(#sm b) p {
+    position: static;
+    clip-path: none;
+    order: 3;
+    font-size: 14.5px;
+  }
+  .band .piece .cut i {
+    background: #ffd34d;
+  }
+  .band .piece .cut i + i {
+    background: rgb(255 255 255 / 0.4);
   }
   .band > .field label,
   .band > .field .say,
@@ -2643,14 +2777,6 @@ li {
     background: var(--card);
     color: var(--ink);
   }
-  .band > .card {
-    margin-top: 16px;
-    color: var(--ink);
-  }
-  .band > .card .fix {
-    background: var(--blue);
-    color: #fff;
-  }
   [data-theme="dark"] .band {
     .line > .btn:not(:disabled) {
       background: #f2f5fd;
@@ -2660,12 +2786,8 @@ li {
       background: #2148ae;
       color: #dbe5ff;
     }
-    .label,
-    .even {
-      color: #dfe8ff;
-    }
-    .even[aria-checked="true"] {
-      color: #fff;
+    .others .chips button {
+      background: #2148ae;
     }
     > .chips button {
       background: #2148ae;
@@ -2675,34 +2797,16 @@ li {
     }
   }
   .pay {
-    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
-    align-items: start;
-    gap: 18px;
-  }
-  .pay > .col {
-    gap: 14px;
+    width: 100%;
+    max-width: 540px;
+    margin-inline: auto;
+    gap: 12px;
   }
   .pay .card {
-    padding: 15px 18px;
+    padding: 17px 20px;
   }
   .amount .money {
     --size: 70px;
-  }
-  .sums .rows {
-    display: block;
-  }
-  .sums .rows > div {
-    display: flex;
-    padding: 9px 0;
-  }
-  .sums .rows > div + div {
-    border-top: 1px solid var(--line);
-  }
-  .sums dt {
-    font-size: 15px;
-  }
-  .sums dd {
-    text-align: right;
   }
   .keypad.inline {
     position: static;

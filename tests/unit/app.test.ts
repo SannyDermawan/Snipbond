@@ -9,7 +9,7 @@ import { movesOf, steady } from "../../src/lib/candles";
 import { readHistory } from "../../src/lib/history";
 import { findContact, networksText, putContact, readContacts, startOn } from "../../src/lib/contacts";
 import type { Entry } from "../../src/lib/history";
-import { explain, openingCents, type Part, partsOf, planSale, settle, xlmFor } from "../../src/lib/pay";
+import { explain, openingCents, type Part, partsOf, planBest, planSale, settle, xlmFor } from "../../src/lib/pay";
 import { rateFromUsd, toUnits } from "../../src/lib/money";
 import { type Holding, maxAdd, readQuotes, starterSet } from "../../src/lib/quotes";
 import { HorizonError, PASSPHRASE } from "../../src/lib/horizon";
@@ -178,6 +178,24 @@ describe("the price chart", () => {
   });
   test("one odd trade does not bend the line", () => {
     expect(steady(days(1, 1.01, 1, 0.5, 1, 1.02, 1)).some((p) => p.usd < 0.9)).toBe(false);
+  });
+});
+
+describe("the savings that earn least pay first", () => {
+  const h = ([["TESOURO", 2500], ["GILTS", 700], ["USDY", 4500], ["USDC", 100]] as const).map(([code, cents]) => ({
+    code, cents, units: toUnits("1000000"), rate: rateFromUsd("1"),
+  })) as Holding[];
+  const plan = (cents: number, chosen: ("TESOURO" | "GILTS" | "USDY" | "USDC")[] = []) =>
+    planBest(h, cents, chosen, 0.5)?.map((p) => [p.code, p.cents]);
+  test("one bond when it is enough, the next lowest when it is not", () => {
+    expect(plan(500)).toEqual([["GILTS", 500]]);
+    expect(plan(1000)).toEqual([["GILTS", 700], ["USDY", 300]]);
+    expect(plan(7700)).toEqual([["GILTS", 700], ["USDY", 4500], ["TESOURO", 2500]]);
+    expect(plan(7701)).toBeUndefined();
+  });
+  test("only what is ticked, and dollars before any bond", () => {
+    expect(plan(500, ["TESOURO", "USDY"])).toEqual([["USDY", 500]]);
+    expect(plan(500, ["GILTS", "USDC"])).toEqual([["USDC", 100], ["GILTS", 400]]);
   });
 });
 

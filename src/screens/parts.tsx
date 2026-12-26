@@ -76,6 +76,28 @@ export const Out = ({ href, children, className = "lk" }: { href: string; childr
   </a>
 );
 
+/** Your savings as one bar, with the piece that this payment cuts off. */
+export function Cut({ part, of, them, gets, keeps }: { part: number; of: number; them: string; gets: string; keeps: string }) {
+  return (
+    <div className="cut">
+      <div className="bar" aria-hidden="true">
+        <i style={{ width: `${Math.min(100, Math.max(4, (part / of) * 100))}%` }} />
+        {part < of && <i />}
+      </div>
+      <dl>
+        <div>
+          <dt>{them}</dt>
+          <dd>{gets}</dd>
+        </div>
+        <div>
+          <dt>You still have</dt>
+          <dd>{keeps}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
 /** Straight to the public record: Stellar always, and the other network once the money has landed there. */
 export function ChainLinks({ hash, remote, arrival }: { hash: string; remote?: Remote | null; arrival?: string }) {
   return (

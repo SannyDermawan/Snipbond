@@ -14,7 +14,7 @@ import { transfer, whileSending } from "@/wallet/transfer";
 import { type Pending, store } from "@/wallet/store";
 import { totalOf, useApp, useData } from "./app-state";
 import { BOND_TEXT, cents, codeText, nameOfBond, units } from "./format";
-import { ChainLinks, Dialog, Flag, Icon, Rows, useClose } from "./parts";
+import { ChainLinks, Cut, Dialog, Flag, Icon, Rows, useClose } from "./parts";
 
 export type Order = {
   to: string;
@@ -125,7 +125,7 @@ function CopyReceipt({ link }: { link: string }) {
 const linkTo = (path: string, m: Market) =>
   (location.hostname === "localhost" && m.mode === "public" ? PUBLIC_SITE : location.origin) + path;
 
-const CloseButton = ({ children, plain }: { children: ReactNode; plain?: boolean }) => (
+export const CloseButton = ({ children, plain }: { children: ReactNode; plain?: boolean }) => (
   <button type="button" className={plain ? "btn" : "btn a"} onClick={useClose()}>
     {children}
   </button>
@@ -441,27 +441,36 @@ export function PayDialog({
     );
   }
   return (
-    <Dialog title="Check and pay" onClose={onClose} step="review">
+    <Dialog title={order.name ? `Pay ${order.name}?` : "Pay this wallet?"} onClose={onClose} step="review">
       <div className="big">{cents(order.cents)}</div>
-      <p className="lead">
-        to {who}, on {network}
-        <span className="addr">{to}</span>
-      </p>
+      <Cut
+        part={order.cents + order.fee}
+        of={left + order.cents + order.fee}
+        them={order.name ? `${order.name} gets` : "They get"}
+        gets={order.xlm ? "About " + cents(order.cents) : cents(order.cents)}
+        keeps={cents(left)}
+      />
       <Rows
         rows={[
-          ["You pay", pays],
-          [way === "kept" ? "They collect" : "They get", worth],
-          ["Network fee", remote ? cents(order.fee) : "Under $0.01"],
+          [
+            "Goes to",
+            <span key="to">
+              {network}
+              <span className="addr">{to}</span>
+            </span>,
+          ],
+          [way === "kept" ? "They collect" : "Arrives as", worth],
+          ["Fee", remote ? cents(order.fee) : "Under $0.01"],
           ...(order.memo ? ([["Memo", order.memo]] as [string, string][]) : []),
-          ["You keep", cents(left)],
+          ...(way === "kept" ? [] : ([["Takes", remote ? "Usually under 30 seconds" : "About 5 seconds"]] as [string, string][])),
         ]}
       />
-      <h3>Sold from your savings</h3>
-      <SoldList parts={parts} limits />
-      <p className="fine">
-        {own && remote ? "Your wallet asks you twice: once to sell, once to send. " : ""}
-        If a price moves past its limit while you pay, everything is cancelled and you keep your bonds.
-      </p>
+      <details className="quiet-more sold">
+        <summary>See what is sold</summary>
+        <SoldList parts={parts} limits />
+        <p className="fine">If a price moves past its limit while you pay, everything is cancelled and you keep your bonds.</p>
+      </details>
+      {own && remote && <p className="fine">Your wallet asks you twice: once to sell, once to send.</p>}
       <button className="btn a" onClick={run}>
         Pay {cents(order.cents)}
       </button>

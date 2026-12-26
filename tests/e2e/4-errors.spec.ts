@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { confirm, done, fill, giveBack, heading, leave, log, me, newEvm, newStellar, openAccount, PAYEE, picture, review, test } from "./helpers";
+import { confirm, done, fill, giveBack, heading, leave, log, me, newEvm, newStellar, next, openAccount, PAYEE, picture, review, test } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 let page: Page;
@@ -9,11 +9,11 @@ test.beforeAll(async ({ browser }) => {
 });
 test.afterAll(() => leave(page));
 test.afterEach(() => page.unrouteAll({ behavior: "ignoreErrors" }));
-const blocked = () => expect(page.getByRole("button", { name: "Review payment" })).toBeDisabled();
+const blocked = () => expect(next(page)).toBeDisabled();
 
 const press = (name: string | RegExp) => page.getByRole("button", { name }).click();
-const amount = () => page.getByLabel("How much do they get?");
-const to = () => page.getByLabel("Who gets it?");
+const amount = () => page.getByLabel("How much?");
+const to = () => page.getByLabel("Who are you paying?");
 
 test("every wrong address comes with a way forward", async () => {
   await fill(page, "GABC123", "1");
@@ -26,11 +26,11 @@ test("every wrong address comes with a way forward", async () => {
   await expect(page.getByText("This is your own address.")).toBeVisible();
   await blocked();
   await press("Use our test wallet");
-  await expect(page.getByRole("button", { name: "Review payment" })).toBeEnabled();
+  await expect(next(page)).toBeEnabled();
 });
 
 test("every wrong amount comes with a button that fixes it", async () => {
-  const ready = () => expect(page.getByRole("button", { name: "Review payment" })).toBeEnabled();
+  const ready = () => expect(next(page)).toBeEnabled();
   await fill(page, PAYEE, "5000");
   await expect(page.getByText(/to pay with\./)).toBeVisible();
   await blocked();
@@ -81,7 +81,8 @@ test("a price past the limit cancels everything", async () => {
     await route.fulfill({ response: reply, json: body });
   });
   await page.reload();
-  await fill(page, PAYEE, "4", ["TESOURO", "GILTS"]);
+  // More than the UK bonds hold, so the Brazilian ones pay the rest.
+  await fill(page, PAYEE, "9", ["TESOURO", "GILTS"]);
   await review(page);
   await page.getByRole("button", { name: /^Pay \$/ }).click();
   await expect(heading(page)).toHaveText("The price moved");
@@ -96,7 +97,7 @@ test("a price past the limit cancels everything", async () => {
 
 test("says so when the connection drops", async () => {
   await fill(page, PAYEE, "1", ["USDY"]);
-  await page.getByRole("button", { name: "Review payment" }).click();
+  await next(page).click();
   await page.context().setOffline(true);
   await page.getByRole("button", { name: /^Pay \$/ }).click();
   await expect(heading(page)).toHaveText("Connection problem", { timeout: 60_000 });
@@ -148,7 +149,7 @@ const transfers = async () => {
 test("a payment that is still being sent is never called stopped", async () => {
   // Paid from Home, which stays behind the window while the money moves.
   await page.goto("/app#home");
-  await page.locator(".band").getByLabel("Who gets it?").fill(newEvm());
+  await page.locator(".band").getByLabel("Who are you paying?").fill(newEvm());
   await page.getByRole("group", { name: "Network" }).getByRole("button", { name: "Base" }).click();
   await amount().fill("1");
   await review(page);
@@ -221,7 +222,7 @@ test("says so when Circle is late or silent", async () => {
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.route(/iris-api-sandbox.*\/messages\//, (r) => r.fulfill({ status: 404, body: "{}" }));
   await press("Ask again");
-  await expect(page.getByRole("button", { name: "Review payment" })).toBeEnabled({ timeout: 40_000 });
+  await expect(next(page)).toBeEnabled({ timeout: 40_000 });
   await confirm(page, "On its way");
   await picture(page, "error-circle-late");
   await done(page);

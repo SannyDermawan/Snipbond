@@ -3,6 +3,7 @@ import { accountInside } from "./strkey";
 import { failureOf, getBalances } from "./horizon";
 import { bondsFor, centsToUnits, ONE, type Rate, split, toUnits, withLimit } from "./money";
 import type { Holding } from "./quotes";
+import { RATES } from "./rates";
 
 /** What one bond contributes: dollars it pays, bonds sold at the quote, and the most it may sell. */
 export type Part = { code: Source; cents: number; sell: bigint; max: bigint };
@@ -21,6 +22,19 @@ export function planSale(holdings: Holding[], cents: number, chosen: Source[], l
     from.map((h) => ({ code: h.code, cap: h.cents })),
   );
   return slices && partsOf(from, slices, limit);
+}
+/** The savings that earn least pay first, so the best ones stay. Null means not enough. */
+export function planBest(holdings: Holding[], cents: number, chosen: Source[], limit: number): Part[] | null {
+  const from = usable(holdings, chosen).filter((h) => h.rate);
+  let left = cents;
+  const slices = [...from]
+    .sort((a, b) => RATES[a.code] - RATES[b.code])
+    .map((h) => {
+      const give = Math.min(h.cents, left);
+      left -= give;
+      return { code: h.code, cents: give };
+    });
+  return left ? null : partsOf(from, slices, limit);
 }
 /** The same for amounts someone chose themselves. */
 export function partsOf(holdings: Holding[], slices: { code: Source; cents: number }[], limit: number): Part[] {

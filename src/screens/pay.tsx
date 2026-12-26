@@ -7,14 +7,15 @@ import { findContact, inOrder, putContact, startOn } from "@/lib/contacts";
 import { bridgeFee } from "@/lib/circle";
 import { parseCents } from "@/lib/money";
 import { EVM, isRemote, type Network } from "@/lib/networks";
-import { lookUp, openingCents, type Part, partsOf, planSale, type Recipient, settle, usable, xlmFor } from "@/lib/pay";
+import { lookUp, openingCents, type Part, partsOf, planBest, planSale, type Recipient, settle, usable, xlmFor } from "@/lib/pay";
+import { RATES, RATES_FROM } from "@/lib/rates";
 import { signing } from "@/wallet/session";
 import { totalOf, useApp, useData } from "./app-state";
 import { BOND_TEXT, cents, initials, units } from "./format";
 import { nameOf, recipientOf } from "./activity";
 import { Keypad } from "./keypad";
-import { Flag, Help, Icon, type RowList, Rows, useTouch, useWide } from "./parts";
-import { type Order, PayDialog } from "./pay-dialog";
+import { Cut, Dialog, Flag, Help, Icon, useTouch, useWide } from "./parts";
+import { CloseButton, type Order, PayDialog } from "./pay-dialog";
 
 /** Circle's live fee for a network, in cents. Undefined while loading, null if Circle does not answer. */
 function useFee(net: Network | "") {
@@ -119,10 +120,12 @@ export function Pay({ band }: { band?: boolean }) {
         ? [settings.from]
         : null,
   );
-  /** Dollars someone set for each bond. Null while the picked bonds share the amount equally. */
+  /** The same from each bond. Otherwise the bonds that earn least pay first. */
+  const [even, setEven] = useState(false);
+  /** Dollars someone set for each bond. Null while the app works them out. */
   const [mine, setMine] = useState<Partial<Record<Source, string>> | null>(null);
-  /** On Home the list of bonds stays open after it was opened, until "Split evenly" is pressed again. */
-  const [open, setOpen] = useState(false);
+  /** The sheet with the bonds. Someone who only wants to pay never has to see it. */
+  const [details, setDetails] = useState(false);
   /** The field the big keys type into. */
   const [typing, setTyping] = useState<"am" | Source | null>(null);
   const [order, setOrder] = useState<Order | null>(null);
@@ -154,10 +157,8 @@ export function Pay({ band }: { band?: boolean }) {
   const from = on ? spendable.filter((h) => on.includes(h.code)) : usable(spendable, []);
   const available = totalOf(from);
   const cost = amount + (fee ?? 0);
-  /** "Split evenly" follows the ticks: it is on when every bond pays and nobody set the amounts by hand. */
-  const isEven = (codes: Source[]) => every.length > 0 && every.every((c) => codes.includes(c));
-  const even = !mine && isEven(from.map((h) => h.code));
-  const shared = !mine && from.length ? planSale(from, cost, from.map((h) => h.code), settings.slip) : null;
+  const plan = (cents: number) => (even ? planSale : planBest)(from, cents, from.map((h) => h.code), settings.slip);
+  const shared = !mine && from.length ? plan(cost) : null;
   const own: Partial<Record<Source, string>> =
     mine ?? Object.fromEntries((amount && shared ? shared : []).map((p) => [p.code, dollars(p.cents)]));
   const owns = from.map((h) => ({ code: h.code, cents: parseCents(own[h.code] ?? ""), cap: h.cents }));
@@ -176,7 +177,7 @@ export function Pay({ band }: { band?: boolean }) {
       putOwn(
         covered
           ? settle(cost, owns)
-          : new Map(planSale(from, cost, from.map((h) => h.code), settings.slip)?.map((p) => [p.code, p.cents])),
+          : new Map(plan(cost)?.map((p) => [p.code, p.cents])),
       );
     before.current = cost;
   }, [cost]);
@@ -185,25 +186,19 @@ export function Pay({ band }: { band?: boolean }) {
     setMine(null);
   };
   const split = () => {
-    setOpen(even);
-    if (!even) {
-      setOn(from.some((h) => h.code === "USDC") ? [...every, "USDC"] : null);
-      return setMine(null);
-    }
-    setMine(own);
-    // On Home the list opens under the form, maybe below the edge of the window.
-    if (band) setTimeout(() => document.querySelector(".band")?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 40);
+    setMine(null);
+    setEven(!even);
+    // The same from each one means each one. Digital dollars stay as they were.
+    if (!even) setOn(from.some((h) => h.code === "USDC") ? [...every, "USDC"] : null);
   };
   const toggle = (c: Source) => {
     const now = from.map((h) => h.code);
     const adds = !now.includes(c);
-    const next = adds ? [...now, c] : now.filter((x) => x !== c);
-    setOpen(true);
-    setOn(next);
+    setOn(adds ? [...now, c] : now.filter((x) => x !== c));
+    setEven(false);
     if (!mine) return;
-    // Ticking the last bond brings the equal shares back. Without a bond, the others pay its part.
-    if (adds) return setMine(isEven(next) && c !== "USDC" ? null : { ...mine, [c]: "" });
-    const rest = settle(cost, owns.filter((o) => o.code !== c));
+    // Without a bond, the others pay its part.
+    const rest = adds ? null : settle(cost, owns.filter((o) => o.code !== c));
     if (rest) putOwn(rest);
     else setMine({ ...mine, [c]: "" });
   };
@@ -374,17 +369,7 @@ export function Pay({ band }: { band?: boolean }) {
       parts,
     });
   };
-  const shows = amount > 0 && !!net && !wrong && total >= cost;
-  const rows: RowList = [
-    ...(wide ? ([["You pay", typeof fee === "number" ? cents(cost) : "Checking…"]] as RowList) : []),
-    [
-      "They get",
-      checking && !them && !remote ? "Checking…" : viaXlm ? `${units(xlmUnits)} XLM, about ${cents(amount)}` : `${dollars(amount)} USDC`,
-    ],
-    ...(wide && !remote ? ([["Network fee", "Under $0.01"]] as RowList) : []),
-    ...(remote ? ([["Fee", typeof fee === "number" ? cents(fee) : "Checking…"]] as RowList) : []),
-    ["You keep", cents(total - cost)],
-  ];
+  const shows = amount > 0 && total >= cost;
   /** Behaves like any text field. Touch screens get the big keys in place of their own keyboard. */
   const field = (id: "am" | Source) => ({
     inputMode: touch ? ("none" as const) : ("decimal" as const),
@@ -395,7 +380,7 @@ export function Pay({ band }: { band?: boolean }) {
       if (!touch) return e.currentTarget.select();
       // Once the keys are up, bring the field above them.
       const box = e.currentTarget.closest(".card, .band, li");
-      setTimeout(() => box?.scrollIntoView({ block: wide && !band ? "nearest" : "start", behavior: "smooth" }), 60);
+      setTimeout(() => box?.scrollIntoView({ block: id === "am" && (band || !wide) ? "start" : "nearest", behavior: "smooth" }), 60);
     },
     onBlur: () => {
       // A moment later, so that the page does not move away from the finger that is pressing something else.
@@ -405,22 +390,27 @@ export function Pay({ band }: { band?: boolean }) {
     },
   });
   const clean = (v: string) => v.replace(",", ".").replace(/[$\s]/g, "");
-  const evenBox = (
-    <button type="button" className="even" role="checkbox" aria-checked={even} onClick={split}>
-      Split evenly
-      <span className="tick">
-        <Icon k="ok" />
-      </span>
-    </button>
+  const problem = (
+    <div className="say bad" role="status">
+      {wrongBonds}
+    </div>
   );
-  const picks = (
-    <>
+  const sheet = details && (
+    <Dialog title={amount ? `Where the ${cents(cost)} comes from` : "Where the money comes from"} onClose={() => setDetails(false)}>
+      <p className="lead">
+        {mine
+          ? "Type how much each one pays."
+          : even
+            ? "We take the same from each one you picked."
+            : "We take it from the savings that earn the least. Your best ones stay untouched."}
+      </p>
       <ul className="picks">
         {holdings
           .filter((h) => h.cents)
           .map((h) => {
             const used = from.some((x) => x.code === h.code);
             const blocked = viaXlm && h.code === "USDC";
+            const pay = pays.get(h.code);
             return (
               <li key={h.code} className={used ? "" : "unused"}>
                 <button type="button" role="checkbox" aria-checked={used} disabled={blocked} onClick={() => toggle(h.code)}>
@@ -428,13 +418,14 @@ export function Pay({ band }: { band?: boolean }) {
                     <Icon k="ok" />
                   </span>
                   <Flag code={h.code} />
-                  <b>{BOND_TEXT[h.code].name}</b>
+                  <span className="who">
+                    <b>{BOND_TEXT[h.code].name}</b>
+                    <small>{RATES[h.code] ? `Earns ${RATES[h.code].toFixed(1)}%` : "Earns nothing"}</small>
+                  </span>
                 </button>
                 {!used ? (
                   <span className="none-of">{blocked ? "Not for XLM" : "Not used"}</span>
-                ) : even ? (
-                  <span className="sum">{pays.get(h.code) ? cents(pays.get(h.code)!) : ""}</span>
-                ) : (
+                ) : mine ? (
                   <label className="own" id={"own-" + h.code}>
                     <span aria-hidden="true">$</span>
                     <span className="fit" data-v={own[h.code] || "0"}>
@@ -447,21 +438,72 @@ export function Pay({ band }: { band?: boolean }) {
                       />
                     </span>
                   </label>
+                ) : pay ? (
+                  <span className="sum">{cents(pay)}</span>
+                ) : (
+                  amount > 0 && <span className="stays">Stays</span>
                 )}
               </li>
             );
           })}
       </ul>
-      <div className={wrongBonds ? "say bad" : "say good"} role="status">
-        {wrongBonds ||
-          (!even && amount > 0 && parts && (
-            <>
+      {wrongBonds
+        ? problem
+        : mine &&
+          amount > 0 &&
+          parts && (
+            <div className="say good" role="status">
               <Icon k="ok" />
               All {cents(cost)} is covered
-            </>
-          ))}
-      </div>
-    </>
+            </div>
+          )}
+      <button type="button" className="even" role="checkbox" aria-checked={even} onClick={split}>
+        <span className="who">
+          <b>Split evenly</b>
+          <small>Take the same from each one</small>
+        </span>
+        <span className="tick">
+          <Icon k="ok" />
+        </span>
+      </button>
+      <button
+        type="button"
+        className="lk"
+        onClick={() => {
+          setEven(false);
+          setMine(mine ? null : own);
+        }}
+      >
+        {mine ? "Choose for me" : "Type my own amounts"}
+      </button>
+      <p className="fine">
+        What the real bonds earn in a year, from their issuers on {RATES_FROM}, before currency moves. Test tokens earn nothing.
+      </p>
+      <CloseButton>Done</CloseButton>
+      {touch && typing && typing !== "am" && (
+        <Keypad key={typing} here value={own[typing] ?? ""} onChange={(v) => setMine({ ...own, [typing]: v })} />
+      )}
+    </Dialog>
+  );
+  const open = (
+    <button type="button" className="lk" onClick={() => setDetails(true)}>
+      See details
+    </button>
+  );
+  const cut = shows && (
+    <Cut
+      part={cost}
+      of={total}
+      them={contact ? `${contact.name} gets` : "They get"}
+      gets={viaXlm ? `About ${cents(amount)} in XLM` : cents(amount)}
+      keeps={cents(total - cost)}
+    />
+  );
+  const taken = (
+    <span id="sm">
+      Taken from your savings
+      {remote && (typeof fee === "number" ? <>, with a fee of <b>{cents(fee)}</b></> : fee === undefined ? ". Checking the fee…" : "")}
+    </span>
   );
   const networks = type === "EVM" && (
     <div className="chips" role="group" aria-label="Network" id="net" tabIndex={-1}>
@@ -518,11 +560,12 @@ export function Pay({ band }: { band?: boolean }) {
         {contact || to === TEST_WALLET ? initials(name.replace("Snipbond's", "S").replace("wallet", "")) : <Icon k="wallet" />}
       </span>
       <span className="who">
+        <small>Paying</small>
         <b>{name}</b>
-        <small className="mono">{longShort(to)}</small>
+        {!contact && <small className="mono">{longShort(to)}</small>}
       </span>
-      <button type="button" className="x" aria-label="Choose someone else" onClick={() => paste("")}>
-        <Icon k="x" />
+      <button type="button" className="lk" aria-label="Choose someone else" onClick={() => paste("")}>
+        Change
       </button>
     </div>
   );
@@ -540,6 +583,43 @@ export function Pay({ band }: { band?: boolean }) {
       onBlur={() => type && setAsWallet(true)}
     />
   );
+  /** New people come first: most payments start with an address somebody sent. */
+  const slot = (
+    <div className="slot">
+      {address}
+      {!to && (
+        <button
+          type="button"
+          onClick={() =>
+            // Browsers ask first, and some refuse. Then the field is ready for the usual way.
+            void navigator.clipboard
+              ?.readText()
+              .then((v) => typeAddress(v))
+              .catch(() => document.getElementById("to")?.focus())
+          }
+        >
+          Paste
+        </button>
+      )}
+    </div>
+  );
+  const others = !to && (
+    <div className="others">
+      {contacts.length > 0 && (
+        <div className="chips" role="group" aria-label="Saved people">
+          {contacts.slice(0, 4).map((c) => (
+            <button type="button" key={c.address + c.name} onClick={() => paste(c.address)}>
+              <span className="face">{initials(c.name)}</span>
+              {c.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <button type="button" className="lk" onClick={() => paste(TEST_WALLET)}>
+        Nobody to pay? Use our test wallet
+      </button>
+    </div>
+  );
   const dialog = order && (
     <PayDialog
       order={order}
@@ -551,17 +631,10 @@ export function Pay({ band }: { band?: boolean }) {
       }}
     />
   );
-  const keys = touch && typing && (
-    <Keypad
-      key={typing}
-      inline={wide && !band && typing === "am"}
-      value={typing === "am" ? text : (own[typing] ?? "")}
-      onChange={(v) => (typing === "am" ? setText(v) : setMine({ ...own, [typing]: v }))}
-    />
-  );
+  const keys = touch && typing === "am" && <Keypad inline={wide && !band} value={text} onChange={setText} />;
   const submit = (
-    <button className="btn a" disabled={stuck || (!missing && (checking || !parts))}>
-      {!missing && !stuck && checking ? (band ? "Checking…" : "Checking their wallet…") : "Review payment"}
+    <button className={missing ? "btn" : "btn a"} disabled={stuck || (!missing && (checking || !parts))}>
+      {!missing && !stuck && checking ? (band ? "Checking…" : "Checking their wallet…") : "Continue"}
     </button>
   );
   const input = (
@@ -590,40 +663,20 @@ export function Pay({ band }: { band?: boolean }) {
   );
   const className = (band ? "band" : "pay") + (touch && typing ? " keys" : "");
 
-  const listed = open || !even;
+  const whom = "Who are you paying?";
+  const howMuch = "How much?";
   if (band)
     return (
       <form onSubmit={review} className={className} noValidate>
-        <div className="head">
-          <h2>Pay someone</h2>
-          {evenBox}
-        </div>
+        <h2 className="hidden">Pay someone</h2>
         <div className="line">
           <div className="to">
-            {asWallet && type ? (
-              <>
-                <h3 className="label">Who gets it?</h3>
-                {person}
-              </>
-            ) : (
-              <>
-                <h3 className="label">
-                  <label htmlFor="to">Who gets it?</label>
-                </h3>
-                <div className="slot">
-                  {address}
-                  {!to && (
-                    <button type="button" onClick={() => paste(TEST_WALLET)}>
-                      Use our test wallet
-                    </button>
-                  )}
-                </div>
-              </>
-            )}
+            <h3 className="label">{asWallet && type ? whom : <label htmlFor="to">{whom}</label>}</h3>
+            {asWallet && type ? person : slot}
           </div>
           <div className="much">
             <h3 className="label">
-              <label htmlFor="am">How much do they get?</label>
+              <label htmlFor="am">{howMuch}</label>
             </h3>
             <div className="slot" style={long} onClick={() => document.getElementById("am")!.focus()}>
               <span aria-hidden="true">$</span>
@@ -634,94 +687,76 @@ export function Pay({ band }: { band?: boolean }) {
           {submit}
         </div>
         {networks}
-        {(who || wrongAmount || (!listed && wrongBonds)) && (
+        {(who || wrongAmount || wrongBonds) && (
           <div className="says">
             <div className={wrong ? "say bad" : "say"} id="th" role="status">
               {who}
             </div>
             <div className="say bad" id="ah" role="status">
-              {wrongAmount || (!listed && wrongBonds)}
+              {wrongAmount || (!details && wrongBonds)}
             </div>
           </div>
         )}
         {asksMemo && memoField}
-        {listed && <div className="card from">{picks}</div>}
+        {others}
+        {cut && (
+          <div className="piece">
+            {cut}
+            <p>{taken}</p>
+            {open}
+          </div>
+        )}
         {keys}
+        {sheet}
         {dialog}
       </form>
     );
   return (
     <form onSubmit={review} className={className} noValidate>
-      <div className="col">
-        <section className="card who-gets">
-          <h2 className="label">{asWallet && type ? "Who gets it?" : <label htmlFor="to">Who gets it?</label>}</h2>
-          {asWallet && type ? person : address}
-          {networks}
-          <div className={wrong ? "say bad" : "say"} id="th" role="status">
-            {who}
+      <section className="card who-gets">
+        <h2 className={asWallet && type ? "hidden" : "ask"}>{asWallet && type ? whom : <label htmlFor="to">{whom}</label>}</h2>
+        {asWallet && type ? person : slot}
+        {networks}
+        <div className={wrong ? "say bad" : "say"} id="th" role="status">
+          {who}
+        </div>
+        {others}
+        {memoField}
+      </section>
+      <section className="card amount">
+        <h2 className="ask">
+          <label htmlFor="am">{howMuch}</label>
+        </h2>
+        <div className="money" style={long} onClick={() => document.getElementById("am")!.focus()}>
+          <span aria-hidden="true">$</span>
+          {input}
+        </div>
+        <div className={wrongAmount ? "say bad" : "say"} id="ah" role="status">
+          {wrongAmount || `You have ${cents(total)}`}
+        </div>
+        {quick(QUICK)}
+      </section>
+      {keys}
+      {cut && (
+        <section className="card piece" aria-label="What this payment does">
+          {cut}
+          <div className="foot">
+            {taken}
+            {open}
           </div>
-          {!to && (
-            <div className="chips">
-              {contacts.slice(0, 4).map((c) => (
-                <button
-                  type="button"
-                  key={c.address + c.name}
-                  onClick={() => paste(c.address)}
-                >
-                  <span className="face">{initials(c.name)}</span>
-                  {c.name}
-                </button>
-              ))}
-              <button type="button" onClick={() => paste(TEST_WALLET)}>
-                Nobody to pay? Use our test wallet
-              </button>
-            </div>
-          )}
-          {memoField}
+          {!details && problem}
         </section>
-        <section className="card amount">
-          <h2 className="label">
-            <label htmlFor="am">How much do they get?</label>
-          </h2>
-          <div className="money" style={long} onClick={() => document.getElementById("am")!.focus()}>
-            <span aria-hidden="true">$</span>
-            {input}
-            <i aria-hidden="true">
-              <Icon k="edit" />
-            </i>
-          </div>
-          <div className={wrongAmount ? "say bad" : "say"} id="ah" role="status">
-            {wrongAmount || (touch && typing !== "am" ? "Tap the amount to type your own" : `You have ${cents(total)}`)}
-          </div>
-          {quick(QUICK)}
-        </section>
-        {keys}
-        {wide && !(touch && typing === "am") && (
-          <Again
-            onPick={(address, network) => {
-              paste(address);
-              setPicked(network);
-            }}
-          />
-        )}
-      </div>
-      <div className="col">
-        {total > 0 && (
-          <section className="card from" aria-label="Paid from" role="group">
-            <div className="head">
-              <h2>Paid from</h2>
-              {evenBox}
-            </div>
-            {picks}
-          </section>
-        )}
-        {shows && (
-          <section className="card sums">
-            <Rows id="sm" rows={rows} />
-          </section>
-        )}
-        <div className="go">{submit}</div>
-      </div>
+      )}
+      <div className="go">{submit}</div>
+      {wide && !to && !text && (
+        <Again
+          onPick={(address, network) => {
+            paste(address);
+            setPicked(network);
+          }}
+        />
+      )}
+      {sheet}
       {dialog}
     </form>
   );

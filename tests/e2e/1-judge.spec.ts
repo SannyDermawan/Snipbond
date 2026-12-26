@@ -20,7 +20,7 @@ test("a new visitor starts from nothing, gets test bonds and pays $5", async ({ 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pay");
 
   // Nobody to pay? The app offers our own wallet.
-  await page.getByLabel("How much do they get?").fill("5");
+  await page.getByLabel("How much?").fill("5");
   await page.getByRole("button", { name: /Use our test wallet/ }).click();
   await goesTo(page, PAYEE);
   await picture(page, "app-pay");
@@ -68,7 +68,7 @@ test("pays a wallet nobody ever opened, and one that never accepted USDC", async
   await dialog.getByRole("button", { name: "Go back" }).click();
   await expect(dialog).toHaveCount(0);
   await goesTo(page, fresh);
-  await expect(page.getByLabel("How much do they get?")).toHaveValue("1.00");
+  await expect(page.getByLabel("How much?")).toHaveValue("1.00");
   await review(page);
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
@@ -76,7 +76,7 @@ test("pays a wallet nobody ever opened, and one that never accepted USDC", async
 
   await review(page);
   await dialog.getByRole("button", { name: "Send XLM" }).click();
-  await expect(heading(page)).toHaveText("Check and pay");
+  await expect(heading(page)).toHaveText(/^Pay .+\?$/);
   const first = await pay(page);
   await expect(dialog).toContainText(/received [\d.]+ XLM, worth about \$1\.00/);
   await expect(dialog).not.toContainText("USDC on Stellar");

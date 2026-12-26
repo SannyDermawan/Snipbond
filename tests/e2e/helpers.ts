@@ -87,21 +87,34 @@ export async function fill(page: Page, to: string, amount: string, bonds: string
   await expect(total(page)).toBeVisible();
   await page.goto("/app#pay");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pay");
-  await page.getByLabel("How much do they get?").fill(amount);
-  await page.getByLabel("Who gets it?").fill(to);
+  await page.getByLabel("How much?").fill(amount);
+  await page.getByLabel("Who are you paying?").fill(to);
   if (bonds.length) await payFrom(page, bonds.map((b) => BOND[b]));
 }
-/** Leaves only these ticked under "Paid from". */
+/** The button that goes on to the last check. */
+export const next = (page: Page) => page.locator(".go > .btn, .band .line > .btn");
+/** The sheet that says which bonds pay. */
+export async function details(page: Page) {
+  await page.getByRole("button", { name: "See details" }).click();
+  await expect(heading(page)).toHaveText(/^Where the .+ comes from$/);
+}
+export async function closeDetails(page: Page) {
+  await page.getByRole("dialog").getByRole("button", { name: "Done", exact: true }).last().click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+export const picks = (page: Page) => page.getByRole("dialog").locator(".picks").getByRole("checkbox");
+/** Leaves only these ticked. */
 export async function payFrom(page: Page, names: string[]) {
-  const boxes = page.getByRole("group", { name: "Paid from" }).getByRole("list").getByRole("checkbox");
-  for (const box of await boxes.all()) {
-    const wanted = names.includes((await box.innerText()).split("\n").at(-1)!.trim());
+  await details(page);
+  for (const box of await picks(page).all()) {
+    const wanted = names.includes(await box.locator("b").innerText());
     if ((await box.isChecked()) !== wanted) await box.click();
   }
+  await closeDetails(page);
 }
 /** The wallet the payment goes to, once the app has recognised the address. */
 export const goesTo = (page: Page, to: string) => expect(page.locator("[data-to]")).toHaveAttribute("data-to", to);
-export const review = (page: Page) => page.getByRole("button", { name: "Review payment" }).click();
+export const review = (page: Page) => next(page).click();
 export const heading = (page: Page) => page.getByRole("dialog").getByRole("heading", { level: 2 });
 
 /** Reviews, confirms and waits for the end. Returns the transaction and the seconds after "Pay". */

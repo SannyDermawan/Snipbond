@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { addMix, createAccount, done, fill, giveBack, goesTo, heading, leave, newStellar, notNow, pay, PAYEE, picture, review, test } from "./helpers";
+import { addMix, closeDetails, createAccount, details, done, fill, giveBack, goesTo, heading, leave, newStellar, next, notNow, pay, PAYEE, picks, picture, review, test } from "./helpers";
 
 /** The app the way a phone shows it: touch, a phone's width, and our own large keys. */
 test.describe.configure({ mode: "serial" });
@@ -72,7 +72,7 @@ test("the large keys type the amount", async () => {
   await picture(page, "phone-light-pay-start");
   await page.getByRole("button", { name: /Use our test wallet/ }).tap();
   await goesTo(page, PAYEE);
-  const am = page.getByLabel("How much do they get?");
+  const am = page.getByLabel("How much?");
   await expect(am).toHaveAttribute("inputmode", "none");
   await am.tap();
   await expect(keys()).toBeVisible();
@@ -94,90 +94,97 @@ test("the large keys type the amount", async () => {
   await both("pay");
 });
 
-test("bonds can be split evenly, or each pays its own amount", async () => {
+const amounts = async () =>
+  (await page.locator(".picks .sum, .picks .own input").evaluateAll((all) =>
+    all.map((e) => Number((e instanceof HTMLInputElement ? e.value : e.textContent!).replace("$", ""))),
+  )) as number[];
+const sum = (all: number[]) => Math.round(all.reduce((a, b) => a + b, 0) * 100) / 100;
+
+test("paying needs no choice, and the savings that earn least pay", async () => {
+  // The page itself has no bonds, rates or boxes on it.
+  await expect(page.locator(".pay")).not.toContainText(/bond|%|evenly/i);
+  await expect(page.locator(".pay [role=checkbox]")).toHaveCount(0);
+  await expect(page.locator(".cut")).toContainText("They get$5.00You still have");
+  await details(page);
+  await expect(evenly()).not.toBeChecked();
+  const rows = await page.locator(".picks li").evaluateAll((all) =>
+    all.map((li) => ({
+      rate: Number(li.querySelector("small")!.textContent!.match(/[\d.]+/)![0]),
+      pays: Number(li.querySelector(".sum")?.textContent!.slice(1) ?? 0),
+    })),
+  );
+  expect(sum(rows.map((r) => r.pays))).toBe(5);
+  const paying = rows.filter((r) => r.pays).map((r) => r.rate);
+  const staying = rows.filter((r) => !r.pays).map((r) => r.rate);
+  expect(staying.length).toBeGreaterThan(0);
+  expect(Math.max(...paying)).toBeLessThanOrEqual(Math.min(...staying));
+  await both("details");
+
+  // Without the one that pays most, the next lowest steps in.
+  const uk = picks(page).filter({ hasText: "UK government bonds" });
+  await uk.tap();
+  await expect(uk).not.toBeChecked();
+  expect(sum(await amounts())).toBe(5);
+  await uk.tap();
+});
+
+test("split evenly takes the same from each one", async () => {
+  await picks(page).nth(0).tap();
+  await evenly().tap();
   await expect(evenly()).toBeChecked();
-  const colour = () => evenly().evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor]);
-  const on = await colour();
-  expect(on[1]).toBe("rgba(0, 0, 0, 0)");
+  for (const box of await picks(page).all()) await expect(box).toBeChecked();
+  expect(sum(await amounts())).toBe(5);
+  await expect(page.locator(".picks .stays")).toHaveCount(0);
+  await both("details-even");
+  // One bond less is not "each one" any more.
+  await picks(page).nth(0).tap();
+  await expect(evenly()).not.toBeChecked();
+  expect(sum(await amounts())).toBe(5);
+  await evenly().tap();
   await evenly().tap();
   await expect(evenly()).not.toBeChecked();
-  expect((await colour())[0]).not.toBe(on[0]);
-  await expect(page.getByText("All $5.00 is covered")).toBeVisible();
+});
 
+test("someone can type what each bond pays", async () => {
+  await page.getByRole("button", { name: "Type my own amounts" }).tap();
+  await expect(page.getByText("All $5.00 is covered")).toBeVisible();
   const brazil = page.getByLabel("Dollars from Brazilian government bonds");
-  const uk = page.getByLabel("Dollars from UK government bonds");
   await brazil.tap();
-  await press("3", "Done");
+  await expect(keys()).toBeVisible();
+  // The field stays above the keys.
+  await page.waitForTimeout(500);
+  const [field, pad] = [await brazil.boundingBox(), await keys().boundingBox()];
+  expect(field!.y).toBeGreaterThanOrEqual(0);
+  expect(field!.y + field!.height).toBeLessThan(pad!.y);
+  await press("3");
+  await both("own-keys");
+  await press("Done");
   await expect(brazil).toHaveValue("3.00");
   await expect(page.getByText(/too much\./)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Review payment" })).toBeDisabled();
+  // Closing the sheet does not hide the problem.
+  await closeDetails(page);
+  await expect(page.getByText(/too much\./)).toBeVisible();
+  await expect(next(page)).toBeDisabled();
   await page.getByRole("button", { name: "Take it off" }).tap();
-  await expect(page.getByText("All $5.00 is covered")).toBeVisible();
-  await uk.tap();
-  await press("Delete", "Done");
-  await expect(page.getByText(/still to cover\./)).toBeVisible();
-  await page.getByRole("button", { name: "Add the rest" }).tap();
+  await expect(next(page)).toBeEnabled();
+  await details(page);
   await expect(page.getByText("All $5.00 is covered")).toBeVisible();
   await both("own");
+  await closeDetails(page);
 
   // A new amount keeps being covered.
   await page.getByRole("group", { name: "Common amounts" }).getByRole("button", { name: "$1", exact: true }).tap();
+  await details(page);
   await expect(page.getByText("All $1.00 is covered")).toBeVisible();
+  expect(sum(await amounts())).toBe(1);
 
   // Nothing ticked is said plainly, with a way out.
-  for (const box of await page.getByRole("group", { name: "Paid from" }).getByRole("list").getByRole("checkbox").all())
-    if (await box.isChecked()) await box.tap();
+  for (const box of await picks(page).all()) if (await box.isChecked()) await box.tap();
   await expect(page.getByText("Pick at least one to pay from.")).toBeVisible();
   await page.getByRole("button", { name: "Use all my bonds" }).tap();
-  await expect(evenly()).toBeChecked();
-});
-
-test("split evenly follows the ticks", async () => {
-  const amounts = async () => (await page.locator(".picks .sum, .picks .own input").evaluateAll((all) =>
-    all.map((e) => Number((e instanceof HTMLInputElement ? e.value : e.textContent!).replace("$", ""))))) as number[];
-  const sum = (all: number[]) => Math.round(all.reduce((a, b) => a + b, 0) * 100) / 100;
-  const boxes = page.locator(".picks [role=checkbox]:not([disabled])");
-  const n = await boxes.count();
-  expect(n).toBeGreaterThan(2);
-  await expect(evenly()).toBeChecked();
-
-  // One bond less: it switches off by itself, and the others still pay everything.
-  await boxes.nth(0).tap();
-  await expect(evenly()).not.toBeChecked();
-  await expect(page.getByText("All $1.00 is covered")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Type my own amounts" })).toBeVisible();
   expect(sum(await amounts())).toBe(1);
-  // Only one bond left: the case from a real phone.
-  for (let i = 1; i < n - 1; i++) await boxes.nth(i).tap();
-  await expect(evenly()).not.toBeChecked();
-  expect(await amounts()).toEqual([1]);
-  await both("one-bond");
-
-  // Every bond ticked again, one by one: it switches on by itself with equal shares.
-  for (let i = 0; i < n - 1; i++) {
-    await expect(evenly()).not.toBeChecked();
-    await boxes.nth(i).tap();
-  }
-  await expect(evenly()).toBeChecked();
-  expect(sum(await amounts())).toBe(1);
-
-  // Pressing it while a bond is unticked ticks them all.
-  await boxes.nth(1).tap();
-  await evenly().tap();
-  await expect(evenly()).toBeChecked();
-  for (const box of await boxes.all()) await expect(box).toBeChecked();
-
-  // Amounts typed by hand keep it off, also when a bond is taken out. Ticking the last one starts over.
-  await evenly().tap();
-  await page.getByLabel("Dollars from Ondo dollar token").tap();
-  await press("Delete", "Delete", "Delete", "Delete", "0", "Point", "5", "Done");
-  await page.locator(".say .fix").tap();
-  await expect(page.getByText("All $1.00 is covered")).toBeVisible();
-  await expect(evenly()).not.toBeChecked();
-  await boxes.nth(0).tap();
-  await expect(evenly()).not.toBeChecked();
-  expect(sum(await amounts())).toBe(1);
-  await boxes.nth(0).tap();
-  await expect(evenly()).toBeChecked();
+  await closeDetails(page);
 });
 
 /** How far the ink of the amount reaches past its own left and right side, in screen dots. */
@@ -197,7 +204,7 @@ async function ink(p: Page) {
   return { left, right };
 }
 test("no digit of the amount is cut off, short or long, at rest or while typing", async () => {
-  const am = page.getByLabel("How much do they get?");
+  const am = page.getByLabel("How much?");
   for (const theme of ["light", "dark"])
     for (const width of [320, 360, 412]) {
       await page.setViewportSize({ width, height: 860 });
@@ -208,7 +215,7 @@ test("no digit of the amount is cut off, short or long, at rest or while typing"
           if (typing) await am.focus();
           else await am.blur();
           await page.waitForTimeout(typing ? 450 : 350);
-          await page.addStyleTag({ content: "#am{caret-color:transparent!important}.money i,.fit.bare::after{visibility:hidden}" });
+          await page.addStyleTag({ content: "#am{caret-color:transparent!important}.fit.bare::after{visibility:hidden}" });
           const shown = await ink(page);
           // The same text as plain letters, which nothing can cut.
           await page.evaluate(() => {
@@ -246,9 +253,11 @@ test("no digit of the amount is cut off, short or long, at rest or while typing"
 });
 
 test("a payment with its own amounts goes through", async ({ browser }) => {
-  await evenly().tap();
+  await details(page);
+  await page.getByRole("button", { name: "Type my own amounts" }).tap();
+  await closeDetails(page);
   await review(page);
-  await expect(heading(page)).toHaveText("Check and pay");
+  await expect(heading(page)).toHaveText(/^Pay .+\?$/);
   await both("review");
   await pay(page);
   await both("sent");
@@ -323,6 +332,17 @@ test("the other screens, in both looks", async () => {
   await page.getByRole("button", { name: "Pay Jo" }).tap();
   await page.getByRole("button", { name: "Arbitrum" }).tap();
   await both("contact-pay");
+  // Someone new comes first and largest. Saved people are below, and smaller.
+  await page.goto("/app#home");
+  await page.goto("/app#pay");
+  const [slot, saved] = await Promise.all(
+    [page.locator(".who-gets .slot"), page.getByRole("group", { name: "Saved people" }).getByRole("button", { name: "Jo" })].map(
+      async (l) => (await l.boundingBox())!,
+    ),
+  );
+  expect(slot.y + slot.height).toBeLessThanOrEqual(saved.y);
+  expect(slot.height).toBeGreaterThan(saved.height);
+  await both("pay-start-contacts");
   await page.goto("/app#contacts");
   await fill(page, newStellar().publicKey(), "1");
   await expect(page.getByText(/This wallet is new on Stellar/)).toBeVisible();
@@ -386,22 +406,13 @@ test("a computer and a tablet pay straight from Home", async () => {
       await goesTo(big, PAYEE);
       await big.getByRole("button", { name: "$5", exact: true }).click();
       await shot("home-filled");
+      await details(big);
+      await shot("home-details");
       await big.getByRole("checkbox", { name: "Split evenly" }).click();
-      await expect(big.getByText("All $5.00 is covered")).toBeVisible();
-      await shot("home-own");
-      // The list stays open while the ticks switch "Split evenly" off and on.
-      const even = big.getByRole("checkbox", { name: "Split evenly" });
-      const first = big.locator(".band .picks [role=checkbox]").first();
-      await first.click();
-      await expect(even).not.toBeChecked();
-      await expect(big.getByText("All $5.00 is covered")).toBeVisible();
-      await first.click();
-      await expect(even).toBeChecked();
-      await expect(first).toBeVisible();
-      await shot("home-even-open");
+      await closeDetails(big);
       await big.locator(".band .much").screenshot({ path: `out/pictures/edge-home-${name}.png` });
-      await big.getByRole("button", { name: "Review payment" }).click();
-      await expect(heading(big)).toHaveText("Check and pay");
+      await next(big).click();
+      await expect(heading(big)).toHaveText(/^Pay .+\?$/);
       await shot("review");
     }
     for (const p of ["pay", "savings", "activity", "contacts", "settings"]) {
@@ -412,7 +423,7 @@ test("a computer and a tablet pay straight from Home", async () => {
       if (p === "pay") {
         await big.getByRole("button", { name: /Use our test wallet/ }).click();
         await big.getByRole("button", { name: "$5", exact: true }).click();
-        if (touch) await big.getByLabel("How much do they get?").tap();
+        if (touch) await big.getByLabel("How much?").tap();
       }
       await shot(p);
     }

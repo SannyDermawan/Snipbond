@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
-import { confirm, done, fill, giveBack, goesTo, leave, log, me, newEvm, notNow, openAccount, PAYEE, muxed, pay, picture, review, test } from "./helpers";
+import { confirm, done, fill, giveBack, goesTo, leave, log, me, muxed, newEvm, next, notNow, openAccount, pay, PAYEE, picture, review, test } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 let page: Page;
@@ -30,9 +30,9 @@ test("saves a contact and pays them again in two clicks", async () => {
 
   await page.getByRole("button", { name: "Pay Sam" }).click(); // click one
   await goesTo(page, PAYEE);
-  await page.getByLabel("How much do they get?").fill("1");
+  await page.getByLabel("How much?").fill("1");
   await review(page); // click two
-  await expect(page.getByRole("dialog")).toContainText("to Sam, on Stellar");
+  await expect(page.getByRole("dialog")).toContainText("Pay Sam?");
   await page.getByRole("button", { name: "Close" }).click();
 });
 
@@ -111,7 +111,7 @@ test("one person on several networks", async () => {
   await fill(page, jo, "1", ["USDY"]);
   await net("Ethereum").click();
   await review(page);
-  await expect(page.getByRole("dialog")).toContainText("to Jo, on Ethereum");
+  await expect(page.getByRole("dialog")).toContainText(/Pay Jo\?.*Goes to\s*Ethereum/s);
   await page.getByRole("button", { name: "Close" }).click();
   await net("Polygon").click();
   await confirm(page);
@@ -169,7 +169,7 @@ test("savings you want to keep block a payment before anything is signed", async
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await fill(page, PAYEE, "15");
   await expect(page.getByText("You asked us to always keep $70.00.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Review payment" })).toBeDisabled();
+  await expect(next(page)).toBeDisabled();
   await picture(page, "error-minimum");
   await page.getByRole("button", { name: "Change that" }).click();
   await keep.fill("");
