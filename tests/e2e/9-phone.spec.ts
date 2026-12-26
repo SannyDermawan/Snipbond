@@ -311,6 +311,15 @@ test("the other screens, in both looks", async () => {
   await both("contact-add");
   await page.getByRole("button", { name: "Save contact" }).tap();
   await both("contacts-jo");
+  // Edit and Pay sit beside the name, and leave it room.
+  const [who, edit, payJo] = await Promise.all(
+    [page.locator(".people .who"), page.getByRole("button", { name: "Edit Jo" }), page.getByRole("button", { name: "Pay Jo" })].map(
+      async (l) => (await l.boundingBox())!,
+    ),
+  );
+  expect(who.width).toBeGreaterThan(150);
+  expect(edit.x).toBeGreaterThanOrEqual(who.x + who.width);
+  expect(payJo.x).toBeGreaterThanOrEqual(edit.x + edit.width);
   await page.getByRole("button", { name: "Pay Jo" }).tap();
   await page.getByRole("button", { name: "Arbitrum" }).tap();
   await both("contact-pay");

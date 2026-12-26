@@ -544,7 +544,7 @@ a[target].btn svg.i {
   font-size: 14px;
 }
 .list > li,
-.list > li > button {
+.list > li > button:only-child {
   display: flex;
   align-items: center;
   gap: 13px;
@@ -907,7 +907,7 @@ input::placeholder {
   background: var(--field);
   white-space: nowrap;
 }
-.chips button:last-child:not([aria-pressed]) {
+.chips button:last-child:not([aria-pressed], [aria-checked]) {
   color: var(--link);
 }
 .chips .face {

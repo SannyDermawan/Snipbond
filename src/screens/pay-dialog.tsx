@@ -483,7 +483,7 @@ export function ContinueDialog({ pending }: { pending: Pending }) {
         reloadPending();
         // What another tab, or an earlier try, did with it since this window opened.
         const p = store.pending(session!.address).find((x) => x.sale === pending.sale);
-        if (!p) return "";
+        if (!p) return pending.sent?.hash ?? "";
         if (p.sent) show("Checking if it already arrived", 0);
         else show(ask, 0);
         return transfer(session!, p, { ask: () => show(ask, 0), signed: () => show(ask, 1) });
