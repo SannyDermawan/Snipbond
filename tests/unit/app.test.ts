@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { Address, Keypair, nativeToScVal, StrKey, xdr } from "@stellar/stellar-sdk";
+import { Address, Keypair, MuxedAccount, nativeToScVal, StrKey, xdr } from "@stellar/stellar-sdk";
 import { describe, expect, test } from "vitest";
 import { base58Decode, base58Encode, kind, networkOf } from "../../src/lib/address";
 import { bridgeRecipient, solanaTokenAccount } from "../../src/lib/bridge";
@@ -14,7 +14,7 @@ import { rateFromUsd, toUnits } from "../../src/lib/money";
 import { type Holding, maxAdd, readQuotes, starterSet } from "../../src/lib/quotes";
 import { HorizonError, PASSPHRASE } from "../../src/lib/horizon";
 import { readValue } from "../../src/lib/scval";
-import { contractId, isAccountId } from "../../src/lib/strkey";
+import { accountInside, contractId, isAccountId } from "../../src/lib/strkey";
 import { recipientOf, toCsv } from "../../src/screens/activity";
 import { pressKey } from "../../src/screens/keypad";
 import { visitorTag } from "../../src/server/limits";
@@ -125,6 +125,10 @@ describe("history", () => {
     const rows = [pathPayment("a", other, "2026-12-24T00:00:00Z"), pathPayment("a", other, "2026-12-24T00:00:00Z")];
     expect(readHistory(me, m, rows)).toMatchObject([{ kind: "pay", usd: "2.1200000", to: other }]);
   });
+  test("keeps the full address when it carries a number", () => {
+    const rows = [{ ...pathPayment("a", other, "2026-12-24T00:00:00Z"), to_muxed: "MFULL" }];
+    expect(readHistory(me, m, rows)).toMatchObject([{ kind: "pay", to: "MFULL" }]);
+  });
   test("CSV keeps names from running as formulas", () => {
     const rows = readHistory(me, m, [pathPayment("a", other, "2026-12-24T00:00:00Z")]);
     const csv = toCsv(rows, [{ name: '=HYPERLINK("x")', address: other }], []);
@@ -232,6 +236,18 @@ describe("the small readers agree with the Stellar library", () => {
     }
     const raw = Keypair.random().rawPublicKey();
     expect(contractId(raw)).toBe(StrKey.encodeContract(raw as never));
+  });
+  test("addresses that carry a number", () => {
+    for (const id of ["0", "7", "12345", "18446744073709551615"]) {
+      const g = Keypair.random().publicKey();
+      const m = StrKey.encodeMed25519PublicKey(Buffer.concat([Buffer.from(StrKey.decodeEd25519PublicKey(g)), Buffer.from(BigInt(id).toString(16).padStart(16, "0"), "hex")]) as never);
+      expect(MuxedAccount.fromAddress(m, "0").baseAccount().accountId()).toBe(g);
+      expect(accountInside(m)).toBe(g);
+      expect(kind(m)).toBe("Stellar");
+      const broken = m.slice(0, 30) + (m[30] === "A" ? "B" : "A") + m.slice(31);
+      for (const bad of [broken, m.slice(0, -1), g]) expect(accountInside(bad)).toBeNull();
+      expect(kind(broken)).toBe("");
+    }
   });
   test("contract values", () => {
     const read = (v: xdr.ScVal) => readValue(v.toXDR("base64"));

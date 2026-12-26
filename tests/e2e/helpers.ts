@@ -2,10 +2,15 @@ import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { test as base, expect, type Page } from "@playwright/test";
 import { ed25519 } from "@noble/curves/ed25519.js";
-import { Keypair } from "@stellar/stellar-sdk";
+import { Account, Keypair, MuxedAccount } from "@stellar/stellar-sdk";
 
 /** A testnet account that already accepts USDC. Payments in these tests go here. */
 export const PAYEE = "GCPBEK7OL5BN4URW6YVYDUYJ2I32QYF3Y6D2JCTMYPGORLFPOQO4WKGN";
+/** The same account with a customer number in it, and one whose account was never opened. */
+export const muxed = () => {
+  const withNumber = (g: string) => new MuxedAccount(new Account(g, "0"), "12345").accountId();
+  return { to: withNumber(PAYEE), inactive: withNumber(Keypair.random().publicKey()) };
+};
 const PICTURES = "out/pictures";
 mkdirSync(PICTURES, { recursive: true });
 

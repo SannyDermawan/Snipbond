@@ -1,4 +1,5 @@
 import { keyOf, type Source, USDC } from "./assets";
+import { accountInside } from "./strkey";
 import { failureOf, getBalances } from "./horizon";
 import { bondsFor, centsToUnits, ONE, type Rate, split, toUnits, withLimit } from "./money";
 import type { Holding } from "./quotes";
@@ -66,10 +67,11 @@ export type Recipient = {
 };
 export async function lookUp(address: string, cents: number): Promise<Recipient> {
   if (address === USDC.issuer) return { gets: "USDC", opens: false, needsMemo: false };
-  const b = await getBalances(address);
+  const inside = accountInside(address);
+  const b = await getBalances(inside ?? address);
   const k = keyOf(USDC);
   const room = k in b.tokens && toUnits(b.limits[k]) - toUnits(b.tokens[k]) >= centsToUnits(cents);
-  return { gets: room ? "USDC" : "XLM", opens: !b.exists, needsMemo: !!b.needsMemo, full: !room && k in b.tokens };
+  return { gets: room ? "USDC" : "XLM", opens: !b.exists, needsMemo: !inside && !!b.needsMemo, full: !room && k in b.tokens };
 }
 
 export type Problem = { title: string; text: string; /** The bond that caused it, if one did. */ code?: Source };

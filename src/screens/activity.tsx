@@ -114,7 +114,7 @@ export function EntryRow({ entry, short }: { entry: Entry; /** For a narrow list
             </span>
           )
         ) : (
-          <span className="face">{/^[G0-9]/.test(name) ? <Icon k="wallet" /> : initials(name)}</span>
+          <span className="face">{name.includes("…") ? <Icon k="wallet" /> : initials(name)}</span>
         )}
         <span className="who">
           <b>{name}</b>

@@ -8,6 +8,7 @@ import { transferStatus } from "@/lib/circle";
 import type { Rate } from "@/lib/money";
 import type { Network, Remote } from "@/lib/networks";
 import { explain, type Part, type Problem } from "@/lib/pay";
+import { accountInside } from "@/lib/strkey";
 import { FriendlyError, sign, signing } from "@/wallet/session";
 import { transfer, whileSending } from "@/wallet/transfer";
 import { type Pending, store } from "@/wallet/store";
@@ -296,7 +297,7 @@ export function PayDialog({
           </button>
           <CloseButton plain>Go back</CloseButton>
         </div>
-        {order.why !== "full" && (
+        {order.why !== "full" && !accountInside(to) && (
           <details className="quiet-more">
             <summary>It must be USDC</summary>
             <p>

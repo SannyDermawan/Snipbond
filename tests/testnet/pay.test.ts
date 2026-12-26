@@ -1,4 +1,4 @@
-import { Keypair, Operation, type Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Account, Keypair, MuxedAccount, Operation, type Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { beforeAll, expect, test } from "vitest";
 import { keyOf, type Market, USDC } from "@/lib/assets";
 import { bridgeFee } from "@/lib/circle";
@@ -105,6 +105,17 @@ test("five bonds pay exactly $5 in one transaction", async () => {
   console.log("paid", await run(await buildSale(market, me, parts, payee.publicKey(), "invoice 7"), payer));
   expect(await usdcOf(payee)).toBe("5.0000000");
   expect(await usdcOf(payer)).toBe("0.0000000");
+});
+
+test("an address that starts with M is paid with its number", async () => {
+  const to = new MuxedAccount(new Account(payee.publicKey(), "0"), "12345").accountId();
+  expect(await lookUp(to, 100)).toEqual({ gets: "USDC", opens: false, needsMemo: false, full: false });
+  const before = Number(await usdcOf(payee));
+  const parts = planSale(await holdings(), 100, ["TESOURO", "USDY"], 0.5) as Part[];
+  const hash = await run(await buildSale(market, me, parts, to), payer);
+  console.log("muxed", to, hash);
+  expect(Number(await usdcOf(payee)) - before).toBeCloseTo(1, 6);
+  expect((await getHistory(me, market))[0]).toMatchObject({ kind: "pay", hash, to, usd: "1.0000000" });
 });
 
 test("the contract refuses networks it does not know, empty amounts and unfunded senders", async () => {

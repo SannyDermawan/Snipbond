@@ -1,6 +1,6 @@
 import { keccak_256 } from "@noble/hashes/sha3.js";
 import { EVM, type Network } from "./networks";
-import { isAccountId } from "./strkey";
+import { accountInside, isAccountId } from "./strkey";
 
 export type Kind = "Stellar" | "EVM" | "Solana" | "";
 const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
@@ -48,7 +48,7 @@ function evmOk(a: string) {
 }
 
 export function kind(a: string): Kind {
-  if (isAccountId(a)) return "Stellar";
+  if (isAccountId(a) || accountInside(a)) return "Stellar";
   if (/^0x[0-9a-fA-F]{40}$/.test(a)) return evmOk(a) ? "EVM" : "";
   if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a) && base58Decode(a)?.length === 32) return "Solana";
   return "";

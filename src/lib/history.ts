@@ -39,6 +39,8 @@ export type Row = {
   source_account?: string;
   from?: string;
   to?: string;
+  /** The full address that was paid, when it carries a number. */
+  to_muxed?: string;
   amount?: string;
   source_amount?: string;
   asset_type?: string;
@@ -118,8 +120,9 @@ function readOne(me: string, m: Market, hash: string, ops: Row[]): Entry | null 
   if (out.length && sold.length) {
     const to = out[0].to!;
     const amount = sum(out.map((r) => r.amount!));
-    if (isXlm(out[0])) return to === me ? null : { ...base, kind: "pay", to, xlm: amount, sold };
-    return { ...base, kind: to === me ? "unsent" : "pay", to, usd: amount, sold };
+    const paid = out[0].to_muxed ?? to;
+    if (isXlm(out[0])) return to === me ? null : { ...base, kind: "pay", to: paid, xlm: amount, sold };
+    return { ...base, kind: to === me ? "unsent" : "pay", to: paid, usd: amount, sold };
   }
 
   const incoming = moves.filter((r) => r.to === me && r.from !== me);

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
-import { confirm, done, fill, giveBack, goesTo, leave, log, me, newEvm, notNow, openAccount, PAYEE, picture, review, test } from "./helpers";
+import { confirm, done, fill, giveBack, goesTo, leave, log, me, newEvm, notNow, openAccount, PAYEE, muxed, pay, picture, review, test } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 let page: Page;
@@ -34,6 +34,28 @@ test("saves a contact and pays them again in two clicks", async () => {
   await review(page); // click two
   await expect(page.getByRole("dialog")).toContainText("to Sam, on Stellar");
   await page.getByRole("button", { name: "Close" }).click();
+});
+
+test("pays an address that starts with M, and remembers all of it", async () => {
+  const { to, inactive } = muxed();
+  await fill(page, inactive, "1", ["TESOURO", "USDY"]);
+  await expect(page.getByText("is not active yet")).toBeVisible();
+  await page.getByRole("button", { name: "Clear it" }).click();
+  await fill(page, to, "1", ["TESOURO", "USDY"]);
+  await goesTo(page, to);
+  await expect(page.getByText("so it needs no memo")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Add the memo/ })).toHaveCount(0);
+  await picture(page, "app-muxed");
+  await review(page);
+  await expect(page.getByRole("dialog")).toContainText(to);
+  const { hash } = await pay(page);
+  log("muxed", { hash });
+  await done(page);
+  const op = await (await fetch(`https://horizon-testnet.stellar.org/transactions/${hash}/operations`)).json();
+  for (const r of op._embedded.records) expect(r).toMatchObject({ to: PAYEE, to_muxed: to, to_muxed_id: "12345" });
+  await page.goto("/r/" + hash);
+  await expect(page.getByText(to)).toBeVisible();
+  await page.goto("/app#home");
 });
 
 test("one person on several networks", async () => {

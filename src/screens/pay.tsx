@@ -2,6 +2,7 @@
 import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { kind, networkOf } from "@/lib/address";
 import { type Source, TEST_WALLET } from "@/lib/assets";
+import { accountInside } from "@/lib/strkey";
 import { findContact, inOrder, putContact, startOn } from "@/lib/contacts";
 import { bridgeFee } from "@/lib/circle";
 import { parseCents } from "@/lib/money";
@@ -81,7 +82,7 @@ function Again({ onPick }: { onPick: (address: string, network: string) => void 
           return (
             <li key={e.hash}>
               <button type="button" onClick={() => onPick(recipientOf(e), e.network === "Stellar" ? "" : e.network)}>
-                <span className="face">{/^[G0-9]/.test(name) ? <Icon k="wallet" /> : initials(name)}</span>
+                <span className="face">{name.includes("…") ? <Icon k="wallet" /> : initials(name)}</span>
                 <span className="who">
                   <b>{name}</b>
                   <small>
@@ -135,6 +136,7 @@ export function Pay({ band }: { band?: boolean }) {
   }, [setPrefill]);
 
   const type = kind(to);
+  const inside = accountInside(to);
   const net = networkOf(to, picked);
   const remote = isRemote(net) ? net : null;
   const contact = findContact(contacts, to, picked);
@@ -304,13 +306,23 @@ export function Pay({ band }: { band?: boolean }) {
         act={() => paste("")}
       />
     );
-  } else if (to === session!.address) {
+  } else if ((inside ?? to) === session!.address) {
     wrong = true;
     who = <Help text="This is your own address." action="Use our test wallet" act={() => paste(TEST_WALLET)} />;
   } else if (to && !net) who = "This address works on several networks. Which one do they use?";
   else if (found.is === "failed") {
     wrong = true;
     who = <Help text="We could not look up this address." action="Try again" act={found.retry} />;
+  } else if (inside && them?.opens) {
+    // Opening an account cannot carry the number, so the owner could not tell whose money it is.
+    wrong = true;
+    who = (
+      <Help
+        text="The account behind this address is not active yet, so your payment could get lost there. Ask them for another address."
+        action="Clear it"
+        act={() => paste("")}
+      />
+    );
   } else if (viaXlm)
     who = `${them.opens ? "This wallet is new on Stellar and can't" : them.full ? "This wallet can't take this much USDC" : "This wallet can't"}${them.full ? "" : " receive USDC yet"}, so they would get XLM worth the same. We ask you first.`;
   else if (contact && remote && contact.networks && !contact.networks.includes(remote))
@@ -324,11 +336,12 @@ export function Pay({ band }: { band?: boolean }) {
         }}
       />
     );
+  else if (inside) who = "This address already says whose money it is, so it needs no memo.";
   else if (contact && net) who = "On " + net;
 
   const memoTooLong = new TextEncoder().encode(memo).length > 28;
   const memoMissing = !remote && !!them?.needsMemo && !memo;
-  const asksMemo = net === "Stellar" && (showMemo || !!them?.needsMemo);
+  const asksMemo = net === "Stellar" && !inside && (showMemo || !!them?.needsMemo);
   const checking = !!net && !wrong && (remote ? fee === undefined : !them || !found.fresh);
   const stuck = !!wrongAmount || !!wrongBonds || wrong || memoTooLong;
   /** The first thing still to fill in. */
@@ -490,6 +503,7 @@ export function Pay({ band }: { band?: boolean }) {
       ) : (
         net === "Stellar" &&
         to !== TEST_WALLET &&
+        !inside &&
         !wrong && (
           <button type="button" className="lk memo" onClick={() => setShowMemo(true)}>
             Paying to an exchange? Add the memo they gave you
