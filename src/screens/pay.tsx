@@ -407,6 +407,8 @@ export function Pay({ band }: { band?: boolean }) {
       <ul className="picks">
         {holdings
           .filter((h) => h.cents)
+          // In the order they pay.
+          .sort((a, b) => RATES[a.code] - RATES[b.code])
           .map((h) => {
             const used = from.some((x) => x.code === h.code);
             const blocked = viaXlm && h.code === "USDC";

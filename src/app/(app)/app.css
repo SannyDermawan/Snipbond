@@ -1001,6 +1001,8 @@ form .btn + .btn {
   content: attr(data-v) / "";
   white-space: pre;
 }
+.money:has(:placeholder-shown) > span:first-child,
+.much .slot:has(:placeholder-shown) > span:first-child,
 .fit:has(:placeholder-shown)::after {
   color: var(--mute);
 }
@@ -2737,8 +2739,8 @@ li {
   }
   .band .others .lk,
   .band .piece .lk,
-  .band .cut dt,
-  .band .cut dd {
+  .band > .piece dt,
+  .band > .piece dd {
     color: #fff;
   }
   .band .others .chips button {
