@@ -6,19 +6,23 @@
 
 ## Long description
 
+**The main advantage: spend your savings while the rest keeps earning.** Your bonds are your savings and your spending money at the same time. Pay $5 from $120 in bonds, and only $5 is sold. The other $115 stays invested in your own wallet, with no loan and nothing to repay.
+
 People already save in digital dollars and get paid in them. But dollars sitting in your own wallet earn nothing by default. The Block estimates that holders give up about $12 billion of interest a year, and a US law passed in 2025 bars issuers from paying it.
 
 Tokenized government bonds do earn. The catch is spending them. Few people accept a bond as payment, so you sell first, wait, then send.
 
 Snipbond puts those real-world assets to work as money you can spend. It joins the sale and the payment. Type $5 and approve. Snipbond sells $5 of your bonds and delivers exactly 5.00 USDC. The rest stays invested, and there is no loan.
 
-**What you can do today, on testnet**
+**What makes it easy to use, today on testnet**
 
 - Open a test account with one click and get five kinds of free test bonds with one more. No wallet or faucet needed.
 - Pay any Stellar address. The sale and the payment are one transaction with one approval. If anything fails, nothing is sold.
 - Pay a wallet on Solana, Base, Arbitrum, Ethereum, Polygon or Avalanche with two approvals. The other person presses nothing and needs no gas token.
 - Pay a wallet that has never been used. It cannot hold USDC yet, so the app says why and offers to send XLM of the same value. The other person does nothing.
-- Pay from all your bonds evenly, or type the amount for each one.
+- Pay from all your bonds evenly, pick the ones to use, or type the amount for each one.
+- Save the people you pay. One 0x address can be saved for several networks under one name.
+- Copy a receipt link that opens without a wallet or an account.
 - See what is sold, the most that can be sold, the fee and what is left before you approve.
 - Open every payment on the public record of the network it arrived on.
 - See how your bonds did in a week, a month or a year, from real market prices.

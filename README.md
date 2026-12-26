@@ -2,8 +2,6 @@
 
 **Putting real-world assets to work: pay straight from your bond savings. Snipbond sells only what you spend, sends USDC to 7 networks, and leaves the rest earning. No loan.**
 
-**What that looks like:** you hold $120 in tokenized government bonds and owe a friend $5. Type `5` and approve once. $5 of bonds is sold and exactly 5.00 USDC reaches their Stellar wallet about 3 seconds later. The other $115 stays invested, in your own wallet.
-
 **Live app:** [snipbond.vercel.app](https://snipbond.vercel.app/app) · **Contract:** [on testnet](https://stellar.expert/explorer/testnet/contract/CDVUJU335HMT2UHFTUMOBSUTTOOUW7SQA6VKDSO6AYEP3CI4MEVVIRVI) · **Proof:** [test payments](#proof-on-testnet) · **For judges:** [try it in one minute](#try-it-in-one-minute) and [where to look](#where-to-look-for-each-judging-criterion)
 
 [![CI](https://github.com/SannyDermawan/Snipbond/actions/workflows/ci.yml/badge.svg)](https://github.com/SannyDermawan/Snipbond/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-1a45b8)
@@ -11,6 +9,21 @@
 [![Scissors cut a $5 strip from a US savings bond, next to a phone waiting for the payment](docs/images/hero.webp)](https://snipbond.vercel.app)
 
 Built for Stellar Hacks: Full Orbit. It runs on Stellar testnet with test tokens that have no value.
+
+## The main advantage: spend your savings while the rest keeps earning
+
+Money that earns is usually money you cannot spend, and money you can spend usually earns nothing. Snipbond puts one asset to work at both: **your bonds are your savings and your spending money at the same time.**
+
+You hold $120 in tokenized government bonds and owe a friend $5. Type `5` and approve once.
+
+| | |
+|---|---|
+| **Sold** | $5 of your bonds, and not a cent more than the payment and its cost |
+| **They get** | Exactly 5.00 USDC in their Stellar wallet, about 3 seconds later |
+| **Still earning** | The other $115, invested as before, in your own wallet |
+| **Owed** | Nothing. There is no loan, no collateral and nothing to repay |
+
+Everything else in Snipbond is there to [make this easy](#what-makes-it-easy-to-use): paying on 7 networks, five kinds of savings, saved contacts, receipts you can share, and an app that fits phones, tablets and computers.
 
 ## Run it
 
@@ -89,7 +102,9 @@ Snipbond joins the sale and the payment. Type $5, approve, and it sells $5 of yo
 
 **Where do I buy bonds?** From the issuer or on the Stellar market. Snipbond lets you spend them. To try it today, the app gives you free test bonds.
 
-## Features, and why each one exists
+## What makes it easy to use
+
+These support [the main advantage](#the-main-advantage-spend-your-savings-while-the-rest-keeps-earning). Each one is there for a reason.
 
 | Feature | Why it is there |
 |---|---|
@@ -107,9 +122,9 @@ Snipbond joins the sale and the payment. Type $5, approve, and it sells $5 of yo
 | Works like an app | On a phone the menu and the main button are under your thumb, and amounts are typed on large keys. Tablets and computers get their own layout. It can be put on the home screen. |
 | Light and dark | Light at first, dark if you choose it. |
 | Optional minimum | Some people want savings that payments cannot touch. It starts at 0, so nothing needs setting up. |
-| Contacts and pay again | Most people pay the same few people. Long addresses are easy to copy wrong. A 0x address can be saved for each network that person uses. |
+| Contacts for every network, and pay again | Most people pay the same few people, and long addresses are easy to copy wrong. One 0x address can be saved for each network that person uses, under one name. |
 | Activity and CSV | Freelancers need records for their books. |
-| Links to the public record | Every payment opens on the explorer of the network it arrived on. A receipt page shows the same without an account. |
+| Receipts you can share | Copy a link and send it. It opens without a wallet or an account. Every payment also opens on the explorer of the network it arrived on. |
 | Continue sending | A payment to another network has two steps. If it stops between them, you see where your money is and finish it. |
 
 ## Proof on testnet
@@ -153,7 +168,7 @@ These payments were made with the deployed app on 24 December 2026. Each amount 
 | Criterion | Where |
 |---|---|
 | Working product | The [live app](https://snipbond.vercel.app/app), the payments above, and [test market stock](https://snipbond.vercel.app/status) |
-| Innovation | [How Stellar is used](#how-stellar-is-used) and [how it works](#how-it-works): a bond sale sized to the payment, and one contract call to six other networks |
+| Innovation | [The main advantage](#the-main-advantage-spend-your-savings-while-the-rest-keeps-earning), [How Stellar is used](#how-stellar-is-used) and [how it works](#how-it-works): a bond sale sized to the payment, and one contract call to six other networks |
 | Market fit | [The problem](#the-problem), and what we [do not know yet](#risks-and-limits) |
 | Code quality | [`contracts/snipbond`](contracts/snipbond/src/lib.rs), [tests](#tests), CI, and [`AGENTS.md`](AGENTS.md) |
 
