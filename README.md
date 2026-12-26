@@ -23,7 +23,7 @@ Today you have to choose. Bonds earn, but you cannot pay a friend with them. Dig
 
 No loan. No selling everything first. No money sitting idle "just in case".
 
-**Made for people who own tokenized bonds.** You keep your savings in bonds, and you have someone to pay. That people like you want this is our assumption. We have not proven it yet.
+**Made for people who own bonds and still pay for things every day.** People already [use digital dollars as everyday money](https://www.theblock.co/news/markets/2026-02-17-cryptos-300-billion-stablecoin-supply-is-increasingly-used-as-everyday-money-global-study-finds-390057), and some also own tokenized bonds. Today they have to keep a pile of dollars aside for spending, and that pile earns nothing. With Snipbond the pile can go into bonds too. They hold bonds, and pay as usual. That people want this is our assumption. We have not proven it yet.
 
 **One approval instead of four.** Paying $5 from three bonds with a wallet and a swap takes three sales and a payment, and you work out every amount yourself. With Snipbond you type $5 and approve once. [Compare them side by side](#more-than-a-wallet-with-a-swap-button).
 
@@ -101,7 +101,7 @@ Tokenized government bonds do earn. The catch is spending them. Few people accep
 
 So people keep extra dollars aside "just in case", and that money earns nothing.
 
-**Who feels this:** people who own tokenized bonds and have someone to pay. Snipbond is for them, the ones who pay. The people they pay do not need it.
+**Who feels this:** people who own tokenized bonds and also pay with digital dollars day to day, for shopping, friends or anything else. Snipbond is for them, the ones who pay. Whoever they pay does not need it.
 
 ## How Snipbond solves it
 
