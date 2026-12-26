@@ -320,7 +320,7 @@ docs                 decisions, research and the submission text
 | `npm test` | Price direction, rounding, price limit, splits that always add up, your own amount for each bond, the chart, the keys | 59 of 59 pass |
 | `cargo test` | No approval, unknown network, zero amount and wrong fee are refused. The contract's balance never changes. | 11 of 11 pass |
 | `npm run test:testnet` | Real transactions: exact $5 from five bonds, one bad part cancels all, XLM to a new wallet, USDC kept and collected | 11 of 11 pass |
-| `npm run test:e2e` | Every screen and error message in a real browser on phone, tablet and computer sizes, both looks, 5 bonds, 6 networks, a payment cut off halfway | 70 of 70 pass, on the live site |
+| `npm run test:e2e` | Every screen and error message in a real browser on phone, tablet and computer sizes, both looks, 5 bonds, 6 networks, a payment cut off halfway | 70 of 70 pass, on the live site, one of them on a second run |
 
 `npm test` needs no network and no secrets, and CI runs it with the build and the contract tests on every push. The testnet and browser tests need internet, so they have their own commands. For the browser tests, run `npx playwright install chromium` once and keep `npm run dev` open.
 
