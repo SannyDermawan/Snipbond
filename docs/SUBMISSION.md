@@ -2,19 +2,30 @@
 
 **Title:** Snipbond
 
-**Short description:** Putting real-world assets to work: pay straight from your bond savings. Snipbond sells only what you spend, sends USDC to 7 networks, and leaves the rest earning. No loan.
+**Short description:** Putting real-world assets to work: spend your bond savings like cash, while the rest keeps earning. Pay $5 and only $5 of bonds is sold. USDC arrives on 7 networks. No loan.
 
 ## Long description
 
-**The main advantage: spend your savings while the rest keeps earning.** Your bonds are your savings and your spending money at the same time. Pay $5 from $120 in bonds, and only $5 is sold. The other $115 stays invested in your own wallet, with no loan and nothing to repay.
+**Spend $5. The other $115 keeps earning.**
+
+Today you have to choose. Bonds earn, but you cannot pay a friend with them. Digital dollars pay anyone, but by default they earn nothing.
+
+**With Snipbond you stop choosing.** Say you have $120 in government bonds and owe a friend $5:
+
+1. **You type $5** and approve once.
+2. **Snipbond snips off just $5 of bonds** and turns it into dollars.
+3. **Your friend has exactly 5.00 USDC** about 3 seconds later.
+4. **Your other $115 never moved.** It is still in your wallet, still earning.
+
+No loan. No selling everything first. No money sitting idle "just in case".
 
 People already save in digital dollars and get paid in them. But dollars sitting in your own wallet earn nothing by default. The Block estimates that holders give up about $12 billion of interest a year, and a US law passed in 2025 bars issuers from paying it.
 
 Tokenized government bonds do earn. The catch is spending them. Few people accept a bond as payment, so you sell first, wait, then send.
 
-Snipbond puts those real-world assets to work as money you can spend. It joins the sale and the payment. Type $5 and approve. Snipbond sells $5 of your bonds and delivers exactly 5.00 USDC. The rest stays invested, and there is no loan.
+Snipbond puts those real-world assets to work as money you can spend, by joining the sale and the payment.
 
-**What makes it easy to use, today on testnet**
+**What makes it effortless, today on testnet**
 
 - Open a test account with one click and get five kinds of free test bonds with one more. No wallet or faucet needed.
 - Pay any Stellar address. The sale and the payment are one transaction with one approval. If anything fails, nothing is sold.

@@ -1,6 +1,6 @@
 # Snipbond
 
-**Putting real-world assets to work: pay straight from your bond savings. Snipbond sells only what you spend, sends USDC to 7 networks, and leaves the rest earning. No loan.**
+**Putting real-world assets to work: spend your bond savings like cash, while the rest keeps earning.**
 
 **Live app:** [snipbond.vercel.app](https://snipbond.vercel.app/app) · **Contract:** [on testnet](https://stellar.expert/explorer/testnet/contract/CDVUJU335HMT2UHFTUMOBSUTTOOUW7SQA6VKDSO6AYEP3CI4MEVVIRVI) · **Proof:** [test payments](#proof-on-testnet) · **For judges:** [try it in one minute](#try-it-in-one-minute) and [where to look](#where-to-look-for-each-judging-criterion)
 
@@ -8,22 +8,30 @@
 
 [![Scissors cut a $5 strip from a US savings bond, next to a phone waiting for the payment](docs/images/hero.webp)](https://snipbond.vercel.app)
 
-Built for Stellar Hacks: Full Orbit. It runs on Stellar testnet with test tokens that have no value.
+Built for Stellar Hacks: Full Orbit. It runs on Stellar testnet with test tokens that have no value and earn no interest.
 
-## The main advantage: spend your savings while the rest keeps earning
+## Spend $5. The other $115 keeps earning.
 
-Money that earns is usually money you cannot spend, and money you can spend usually earns nothing. Snipbond puts one asset to work at both: **your bonds are your savings and your spending money at the same time.**
+Today you have to choose. Bonds earn, but you cannot pay a friend with them. Digital dollars pay anyone, but by default they earn nothing.
 
-You hold $120 in tokenized government bonds and owe a friend $5. Type `5` and approve once.
+**With Snipbond you stop choosing.** Say you have $120 in government bonds and owe a friend $5:
 
-| | |
-|---|---|
-| **Sold** | $5 of your bonds, and not a cent more than the payment and its cost |
-| **They get** | Exactly 5.00 USDC in their Stellar wallet, about 3 seconds later |
-| **Still earning** | The other $115, invested as before, in your own wallet |
-| **Owed** | Nothing. There is no loan, no collateral and nothing to repay |
+1. **You type $5** and approve once.
+2. **Snipbond snips off just $5 of bonds** and turns it into dollars.
+3. **Your friend has exactly 5.00 USDC** about 3 seconds later.
+4. **Your other $115 never moved.** It is still in your wallet, still earning.
 
-Everything else in Snipbond is there to [make this easy](#what-makes-it-easy-to-use): paying on 7 networks, five kinds of savings, saved contacts, receipts you can share, and an app that fits phones, tablets and computers.
+No loan. No selling everything first. No money sitting idle "just in case".
+
+That is what Snipbond is for. The rest is there to make it effortless:
+
+- **Pay almost anywhere.** Stellar, Solana, Base, Arbitrum, Ethereum, Polygon and Avalanche. The other person does not need Snipbond.
+- **Five kinds of savings.** Split a payment evenly, or pick which bonds pay.
+- **People, not addresses.** Save someone once, for every network they use.
+- **Receipts anyone can open.** One link, no wallet and no account needed.
+- **Feels like an app.** Made for phones first, with its own layout for tablets and computers, light or dark.
+
+[See every feature and why it exists](#what-makes-it-easy-to-use), or [try it in one minute](#try-it-in-one-minute).
 
 ## Run it
 
@@ -104,7 +112,7 @@ Snipbond joins the sale and the payment. Type $5, approve, and it sells $5 of yo
 
 ## What makes it easy to use
 
-These support [the main advantage](#the-main-advantage-spend-your-savings-while-the-rest-keeps-earning). Each one is there for a reason.
+These support [the main advantage](#spend-5-the-other-115-keeps-earning). Each one is there for a reason.
 
 | Feature | Why it is there |
 |---|---|
@@ -168,7 +176,7 @@ These payments were made with the deployed app on 24 December 2026. Each amount 
 | Criterion | Where |
 |---|---|
 | Working product | The [live app](https://snipbond.vercel.app/app), the payments above, and [test market stock](https://snipbond.vercel.app/status) |
-| Innovation | [The main advantage](#the-main-advantage-spend-your-savings-while-the-rest-keeps-earning), [How Stellar is used](#how-stellar-is-used) and [how it works](#how-it-works): a bond sale sized to the payment, and one contract call to six other networks |
+| Innovation | [The main advantage](#spend-5-the-other-115-keeps-earning), [How Stellar is used](#how-stellar-is-used) and [how it works](#how-it-works): a bond sale sized to the payment, and one contract call to six other networks |
 | Market fit | [The problem](#the-problem), and what we [do not know yet](#risks-and-limits) |
 | Code quality | [`contracts/snipbond`](contracts/snipbond/src/lib.rs), [tests](#tests), CI, and [`AGENTS.md`](AGENTS.md) |
 
