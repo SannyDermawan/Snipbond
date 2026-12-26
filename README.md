@@ -2,9 +2,11 @@
 
 **Putting real-world assets to work: pay straight from your bond savings. Snipbond sells only what you spend, sends USDC to 7 networks, and leaves the rest earning. No loan.**
 
-[Open the app](https://snipbond.vercel.app) · [Contract on testnet](https://stellar.expert/explorer/testnet/contract/CDVUJU335HMT2UHFTUMOBSUTTOOUW7SQA6VKDSO6AYEP3CI4MEVVIRVI) · [Test payments](#proof-on-testnet)
+**What that looks like:** you hold $120 in tokenized government bonds and owe a friend $5. Type `5` and approve once. $5 of bonds is sold and exactly 5.00 USDC reaches their Stellar wallet about 3 seconds later. The other $115 stays invested, in your own wallet.
 
-![CI](https://github.com/SannyDermawan/Snipbond/actions/workflows/ci.yml/badge.svg)
+**Live app:** [snipbond.vercel.app](https://snipbond.vercel.app/app) · **Contract:** [on testnet](https://stellar.expert/explorer/testnet/contract/CDVUJU335HMT2UHFTUMOBSUTTOOUW7SQA6VKDSO6AYEP3CI4MEVVIRVI) · **Proof:** [test payments](#proof-on-testnet) · **For judges:** [try it in one minute](#try-it-in-one-minute) and [where to look](#where-to-look-for-each-judging-criterion)
+
+[![CI](https://github.com/SannyDermawan/Snipbond/actions/workflows/ci.yml/badge.svg)](https://github.com/SannyDermawan/Snipbond/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-1a45b8)
 
 [![Scissors cut a $5 strip from a US savings bond, next to a phone waiting for the payment](docs/images/hero.webp)](https://snipbond.vercel.app)
 
@@ -48,6 +50,20 @@ If our public test market is down, over its limit or out of stock, your copy bui
 [![Snipbond on a computer: total savings, five bonds as cards, the latest payments, and a form to pay someone](docs/images/app-home.webp)](https://snipbond.vercel.app/app)
 
 ![Snipbond on a phone: the savings, paying on one page with large keys, the price chart, and the dark look](docs/images/app-phone.webp)
+
+## What it has done so far
+
+| | |
+|---|---|
+| Kinds of savings you can pay from | 5: four government bonds and one dollar token |
+| Networks a payment has arrived on | 7, each with a [record you can open](#proof-on-testnet) |
+| Approvals to pay on Stellar | 1, in one transaction |
+| Time for a $5 payment on Stellar | About 3 seconds |
+| New accounts opened in a row, each paying $5 | 20 of 20 worked |
+| Fresh clones that run with no settings | 4 of 4, on Linux and Windows |
+| Tests | [147, all passing](#tests), 69 of them in a real browser on the live site |
+
+All of this is on testnet.
 
 ## The problem
 
@@ -137,9 +153,34 @@ These payments were made with the deployed app on 24 December 2026. Each amount 
 | Criterion | Where |
 |---|---|
 | Working product | The [live app](https://snipbond.vercel.app/app), the payments above, and [test market stock](https://snipbond.vercel.app/status) |
-| Innovation | [How it works](#how-it-works): a bond sale sized to the payment, and one contract call to six other networks |
+| Innovation | [How Stellar is used](#how-stellar-is-used) and [how it works](#how-it-works): a bond sale sized to the payment, and one contract call to six other networks |
 | Market fit | [The problem](#the-problem), and what we [do not know yet](#risks-and-limits) |
 | Code quality | [`contracts/snipbond`](contracts/snipbond/src/lib.rs), [tests](#tests), CI, and [`AGENTS.md`](AGENTS.md) |
+
+## How Stellar is used
+
+Every payment starts on Stellar, and most of Snipbond is Stellar's own features put together.
+
+| Part of Stellar | What Snipbond does with it | Code |
+|---|---|---|
+| Path Payment Strict Receive | Sells just enough of each bond so that the exact amount arrives | [`src/lib/tx.ts`](src/lib/tx.ts) |
+| Several operations in one transaction | Five bonds and one payment either all go through or none do | [`src/lib/tx.ts`](src/lib/tx.ts) |
+| The built-in exchange | Its live offers are the prices you see and the ones you get | [`src/lib/quotes.ts`](src/lib/quotes.ts) |
+| Soroban smart contract | Hands USDC to Circle for six other networks in one call | [`contracts/snipbond`](contracts/snipbond/src/lib.rs) |
+| Create Account | Opens a wallet nobody has used yet, in the same transaction that pays it | [`src/lib/tx.ts`](src/lib/tx.ts) |
+| Claimable balances | Keep USDC in someone's name until they accept it, and let the sender take it back | [`src/lib/held.ts`](src/lib/held.ts) |
+| Trustlines and account data | Tell the sender what the other wallet can receive, and if it needs a memo | [`src/lib/pay.ts`](src/lib/pay.ts) |
+| The public ledger | History, receipts and the limit on free test bonds, without a database | [`src/lib/history.ts`](src/lib/history.ts), [`src/server/limits.ts`](src/server/limits.ts) |
+
+## How Circle and the bond issuers are used
+
+| From | What it powers | Code |
+|---|---|---|
+| Circle USDC | What the other person receives | [`src/lib/assets.ts`](src/lib/assets.ts) |
+| Circle CCTP, with forwarding | Burns USDC on Stellar and delivers it on the other network, so the receiver needs no gas token | [`src/lib/bridge.ts`](src/lib/bridge.ts) |
+| Circle's fee and message API | The fee before you approve, and the arrival afterwards | [`src/lib/circle.ts`](src/lib/circle.ts) |
+| Etherfuse test tokens | USTRY, CETES and TESOURO, the bonds you pay from | [`src/lib/assets.ts`](src/lib/assets.ts) |
+| Real trades on Stellar mainnet, read only | The price chart | [`src/lib/candles.ts`](src/lib/candles.ts) |
 
 ## How it works
 
@@ -181,8 +222,26 @@ Either way the other person does nothing and gets the same value. If it has to b
 ### The rest
 
 - **Prices** come from the live offers on Stellar, not from a price service, so what you see is what you can sell for.
+- **Never sent twice.** A transfer to another network is saved before it goes out. If the connection drops, the app first asks the network what happened, and then continues.
 - **No database.** Contacts, settings and a test account's key stay in your browser. History and receipts are read from Stellar and Circle.
 - **Test bonds** come from a small server endpoint. It counts requests through a coded memo on its own Stellar transactions, so the limit holds across servers without storing anyone's address.
+
+## Tech stack and layout
+
+Next.js 16, React 19 and TypeScript, hosted on Vercel. Rust with the Soroban SDK for the contract. Stellar SDK and Stellar Wallets Kit. Vitest and Playwright for tests.
+
+```
+contracts/snipbond   the Soroban contract and its tests
+src/lib              amounts, prices, transactions, Circle, history: no screens in here
+src/wallet           test accounts, Varial and xBull, signing, continuing a payment
+src/screens          the app: home, pay, savings, activity, contacts
+src/server           the test market that gives out free test bonds
+src/app              pages, styles and the four market endpoints
+tests                unit, testnet, end to end, pictures and speed
+docs                 decisions, research and the submission text
+```
+
+**Where to start reading:** [`src/lib/pay.ts`](src/lib/pay.ts), then [`src/lib/tx.ts`](src/lib/tx.ts), then [`contracts/snipbond/src/lib.rs`](contracts/snipbond/src/lib.rs). [`docs/STORY.md`](docs/STORY.md) explains the choices we made along the way, and [`docs/RESEARCH.md`](docs/RESEARCH.md) what we checked before we built.
 
 ## What is real and what is a test copy
 
@@ -213,7 +272,7 @@ Either way the other person does nothing and gets the same value. If it has to b
 
 ## Tests
 
-| Command | What it proves | Result, 24 December 2026 |
+| Command | What it proves | Result, 26 December 2026 |
 |---|---|---|
 | `npm test` | Price direction, rounding, price limit, splits that always add up, your own amount for each bond, the chart, the keys | 57 of 57 pass |
 | `cargo test` | No approval, unknown network, zero amount and wrong fee are refused. The contract's balance never changes. | 11 of 11 pass |
@@ -237,7 +296,7 @@ The sender pays 0.25% of a payment, at most $2, shown before they approve. On te
 
 These are plans, not results.
 
-## License
+## Credits and license
 
 [MIT](LICENSE). Snipbond uses [Stellar SDK](https://github.com/stellar/js-stellar-sdk) and [Soroban SDK](https://github.com/stellar/rs-soroban-sdk) (Apache 2.0), [Stellar Wallets Kit](https://github.com/Creit-Tech/Stellar-Wallets-Kit) (MIT), [Next.js](https://nextjs.org) and React (MIT), and noble cryptography (MIT). The Fraunces and Geist fonts are under the SIL Open Font License, included in [`public/fonts`](public/fonts). The pictures were made for Snipbond in Blender.
 

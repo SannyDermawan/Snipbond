@@ -49,6 +49,8 @@ We read several well-received hackathon READMEs and kept the patterns that helpe
 - a table of transactions that can be opened
 - a table that says where to find each judging criterion
 - ways to check a claim without a key or an account
+- one table for each outside service: what we use from it, and in which file
+- a small table of what has been done so far, and a map of the folders
 - limits written as plainly as features
 
 The words, pictures and structure here are our own.
