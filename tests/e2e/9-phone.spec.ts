@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import sharp from "sharp";
 import { createAccount, addMix, done, fill, giveBack, goesTo, heading, newStellar, notNow, pay, PAYEE, picture, review, test } from "./helpers";
 
 /** The app the way a phone shows it: touch, a phone's width, and our own large keys. */
@@ -131,6 +132,119 @@ test("bonds can be split evenly, or each pays its own amount", async () => {
   await expect(evenly()).toBeChecked();
 });
 
+test("split evenly follows the ticks", async () => {
+  const amounts = async () => (await page.locator(".picks .sum, .picks .own input").evaluateAll((all) =>
+    all.map((e) => Number((e instanceof HTMLInputElement ? e.value : e.textContent!).replace("$", ""))))) as number[];
+  const sum = (all: number[]) => Math.round(all.reduce((a, b) => a + b, 0) * 100) / 100;
+  const boxes = page.locator(".picks [role=checkbox]:not([disabled])");
+  const n = await boxes.count();
+  expect(n).toBeGreaterThan(2);
+  await expect(evenly()).toBeChecked();
+
+  // One bond less: it switches off by itself, and the others still pay everything.
+  await boxes.nth(0).tap();
+  await expect(evenly()).not.toBeChecked();
+  await expect(page.getByText("All $1.00 is covered")).toBeVisible();
+  expect(sum(await amounts())).toBe(1);
+  // Only one bond left: the case from a real phone.
+  for (let i = 1; i < n - 1; i++) await boxes.nth(i).tap();
+  await expect(evenly()).not.toBeChecked();
+  expect(await amounts()).toEqual([1]);
+  await both("one-bond");
+
+  // Every bond ticked again, one by one: it switches on by itself with equal shares.
+  for (let i = 0; i < n - 1; i++) {
+    await expect(evenly()).not.toBeChecked();
+    await boxes.nth(i).tap();
+  }
+  await expect(evenly()).toBeChecked();
+  expect(sum(await amounts())).toBe(1);
+
+  // Pressing it while a bond is unticked ticks them all.
+  await boxes.nth(1).tap();
+  await evenly().tap();
+  await expect(evenly()).toBeChecked();
+  for (const box of await boxes.all()) await expect(box).toBeChecked();
+
+  // Amounts typed by hand keep it off, also when a bond is taken out. Ticking the last one starts over.
+  await evenly().tap();
+  await page.getByLabel("Dollars from Ondo dollar token").tap();
+  await press("Delete", "Delete", "Delete", "Delete", "0", "Point", "5", "Done");
+  await page.locator(".say .fix").tap();
+  await expect(page.getByText("All $1.00 is covered")).toBeVisible();
+  await expect(evenly()).not.toBeChecked();
+  await boxes.nth(0).tap();
+  await expect(evenly()).not.toBeChecked();
+  expect(sum(await amounts())).toBe(1);
+  await boxes.nth(0).tap();
+  await expect(evenly()).toBeChecked();
+});
+
+/** How far the ink of the amount reaches past its own left and right side, in screen dots. */
+async function ink(p: Page) {
+  const box = await p.evaluate(() => {
+    const fit = document.querySelector<HTMLElement>("#am")!.parentElement!;
+    const b = fit.getBoundingClientRect();
+    return { x: b.x - 4, y: b.y, width: b.width + 24, height: b.height };
+  });
+  const { data, info } = await sharp(await p.screenshot({ clip: box })).greyscale().raw().toBuffer({ resolveWithObject: true });
+  let [left, right] = [info.width, 0];
+  for (let i = 0; i < data.length; i++)
+    if (Math.abs(data[i] - data[info.width - 1]) > 60) {
+      left = Math.min(left, i % info.width);
+      right = Math.max(right, i % info.width);
+    }
+  return { left, right };
+}
+test("no digit of the amount is cut off, short or long, at rest or while typing", async () => {
+  const am = page.getByLabel("How much do they get?");
+  for (const theme of ["light", "dark"])
+    for (const width of [320, 360, 412]) {
+      await page.setViewportSize({ width, height: 860 });
+      await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
+      for (const value of ["", "7", "1.00", "10.00", "1234.57", "250000.00"]) {
+        await am.fill(value);
+        for (const typing of [true, false]) {
+          if (typing) await am.focus();
+          else await am.blur();
+          await page.waitForTimeout(typing ? 450 : 350);
+          await page.addStyleTag({ content: "#am{caret-color:transparent!important}.money i{visibility:hidden}" });
+          const shown = await ink(page);
+          // The same text as plain letters, which nothing can cut.
+          await page.evaluate(() => {
+            const input = document.querySelector<HTMLInputElement>("#am")!;
+            const plain = document.createElement("span");
+            plain.id = "plain";
+            plain.textContent = input.value || "0";
+            plain.style.cssText = "grid-area:1/1;white-space:pre";
+            input.parentElement!.append(plain);
+            input.style.visibility = "hidden";
+          });
+          const whole = await ink(page);
+          const fits = await page.evaluate(() => {
+            document.querySelector("#plain")!.remove();
+            document.querySelector<HTMLElement>("#am")!.style.visibility = "";
+            const card = document.querySelector(".amount")!.getBoundingClientRect();
+            const fit = document.querySelector("#am")!.parentElement!.getBoundingClientRect();
+            return { right: card.right - fit.right, left: fit.left - card.left, over: document.documentElement.scrollWidth - innerWidth };
+          });
+          const at = JSON.stringify({ theme, width, value, typing, shown, whole, fits });
+          expect.soft(Math.abs(shown.right - whole.right) + Math.abs(shown.left - whole.left), at).toBeLessThanOrEqual(1);
+          expect.soft(Math.min(fits.left, fits.right), at).toBeGreaterThan(10);
+          expect.soft(fits.over, at).toBeLessThanOrEqual(0);
+        }
+        if (["", "1.00", "1234.57", "250000.00"].includes(value) && width === 360) {
+          await page.evaluate(() => scrollTo(0, 0));
+          await page.locator(".amount").screenshot({ path: `out/pictures/edge-${theme}-${value || "0"}.png` });
+        }
+      }
+    }
+  await page.setViewportSize({ width: 412, height: 860 });
+  await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
+  await page.goto("/app#home");
+  await fill(page, PAYEE, "1.00");
+});
+
 test("a payment with its own amounts goes through", async () => {
   await evenly().tap();
   await review(page);
@@ -239,6 +353,17 @@ test("a computer and a tablet pay straight from Home", async () => {
       await big.getByRole("checkbox", { name: "Split evenly" }).click();
       await expect(big.getByText("All $5.00 is covered")).toBeVisible();
       await shot("home-own");
+      // The list stays open while the ticks switch "Split evenly" off and on.
+      const even = big.getByRole("checkbox", { name: "Split evenly" });
+      const first = big.locator(".band .picks [role=checkbox]").first();
+      await first.click();
+      await expect(even).not.toBeChecked();
+      await expect(big.getByText("All $5.00 is covered")).toBeVisible();
+      await first.click();
+      await expect(even).toBeChecked();
+      await expect(first).toBeVisible();
+      await shot("home-even-open");
+      await big.locator(".band .much").screenshot({ path: `out/pictures/edge-home-${name}.png` });
       await big.getByRole("button", { name: "Review payment" }).click();
       await expect(heading(big)).toHaveText("Check and pay");
       await shot("review");

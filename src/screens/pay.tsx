@@ -1,5 +1,5 @@
 "use client";
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { kind, networkOf } from "@/lib/address";
 import { type Source, TEST_WALLET } from "@/lib/assets";
 import { bridgeFee } from "@/lib/circle";
@@ -117,9 +117,10 @@ export function Pay({ band }: { band?: boolean }) {
         ? [settings.from]
         : null,
   );
-  const [even, setEven] = useState(true);
-  /** Dollars typed for each bond, when they are not split evenly. */
-  const [own, setOwn] = useState<Partial<Record<Source, string>>>({});
+  /** Dollars someone set for each bond. Null while the picked bonds share the amount equally. */
+  const [mine, setMine] = useState<Partial<Record<Source, string>> | null>(null);
+  /** On Home the list of bonds stays open after it was opened, until "Split evenly" is pressed again. */
+  const [open, setOpen] = useState(false);
   /** The field the big keys type into. */
   const [typing, setTyping] = useState<"am" | Source | null>(null);
   const [order, setOrder] = useState<Order | null>(null);
@@ -146,40 +147,62 @@ export function Pay({ band }: { band?: boolean }) {
   const total = totalOf(holdings);
   // Dollars already in the wallet cannot be turned into XLM, so bonds pay for that.
   const spendable = holdings.filter((h) => h.cents && h.rate && !(viaXlm && h.code === "USDC"));
+  const every = usable(spendable, []).map((h) => h.code);
   const from = on ? spendable.filter((h) => on.includes(h.code)) : usable(spendable, []);
   const available = totalOf(from);
   const cost = amount + (fee ?? 0);
+  /** "Split evenly" follows the ticks: it is on when every bond pays and nobody set the amounts by hand. */
+  const isEven = (codes: Source[]) => every.length > 0 && every.every((c) => codes.includes(c));
+  const even = !mine && isEven(from.map((h) => h.code));
+  const shared = !mine && from.length ? planSale(from, cost, from.map((h) => h.code), settings.slip) : null;
+  const own: Partial<Record<Source, string>> =
+    mine ?? Object.fromEntries((amount && shared ? shared : []).map((p) => [p.code, dollars(p.cents)]));
   const owns = from.map((h) => ({ code: h.code, cents: parseCents(own[h.code] ?? ""), cap: h.cents }));
   const covered = owns.reduce((t, o) => t + o.cents, 0);
-  const over = even ? undefined : owns.find((o) => o.cents > o.cap);
-  let parts: Part[] | null = null;
-  if (even) parts = from.length ? planSale(from, cost, from.map((h) => h.code), settings.slip) : null;
-  else if (covered === cost && !over) parts = partsOf(from, owns, settings.slip);
+  const over = mine ? owns.find((o) => o.cents > o.cap) : undefined;
+  const parts: Part[] | null = !mine ? shared : covered === cost && !over ? partsOf(from, owns, settings.slip) : null;
   const xlmUnits = xlm && parts ? parts.reduce((t, p) => t + xlmFor(p.cents, xlm.rate), 0n) : 0n;
 
   const put = (c: number) => setText(dollars(c));
   const putOwn = (m: Map<Source, number> | null) =>
-    m && setOwn(Object.fromEntries([...m].map(([code, c]) => [code, c ? dollars(c) : ""])));
+    m && setMine(Object.fromEntries([...m].map(([code, c]) => [code, c ? dollars(c) : ""])));
   // When the amount or the fee changes, amounts that covered it before keep covering it.
   const before = useRef(cost);
   useEffect(() => {
-    if (!even && cost && covered === before.current) putOwn(settle(cost, owns));
+    if (mine && cost && covered === before.current)
+      putOwn(
+        covered
+          ? settle(cost, owns)
+          : new Map(planSale(from, cost, from.map((h) => h.code), settings.slip)?.map((p) => [p.code, p.cents])),
+      );
     before.current = cost;
   }, [cost]);
   const all = () => {
     setOn(null);
-    setEven(true);
+    setMine(null);
   };
   const split = () => {
-    if (even) putOwn(settle(cost, from.map((h) => ({ code: h.code, cents: parts?.find((p) => p.code === h.code)?.cents ?? 0, cap: h.cents }))));
-    setEven(!even);
+    setOpen(even);
+    if (!even) {
+      setOn(from.some((h) => h.code === "USDC") ? [...every, "USDC"] : null);
+      return setMine(null);
+    }
+    setMine(own);
     // On Home the list opens under the form, maybe below the edge of the window.
-    if (band && even) setTimeout(() => document.querySelector(".band")?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 40);
+    if (band) setTimeout(() => document.querySelector(".band")?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 40);
   };
   const toggle = (c: Source) => {
     const now = from.map((h) => h.code);
-    setOn(now.includes(c) ? now.filter((x) => x !== c) : [...now, c]);
-    if (!even) setOwn({ ...own, [c]: "" });
+    const adds = !now.includes(c);
+    const next = adds ? [...now, c] : now.filter((x) => x !== c);
+    setOpen(true);
+    setOn(next);
+    if (!mine) return;
+    // Ticking the last bond brings the equal shares back. Without a bond, the others pay its part.
+    if (adds) return setMine(isEven(next) && c !== "USDC" ? null : { ...mine, [c]: "" });
+    const rest = settle(cost, owns.filter((o) => o.code !== c));
+    if (rest) putOwn(rest);
+    else setMine({ ...mine, [c]: "" });
   };
 
   const paste = (address: string, whole = true) => {
@@ -257,10 +280,10 @@ export function Pay({ band }: { band?: boolean }) {
       <Help
         text={`You have ${cents(over.cap)} of ${BOND_TEXT[over.code].name}.`}
         action={`Use ${cents(over.cap)}`}
-        act={() => setOwn({ ...own, [over.code]: dollars(over.cap) })}
+        act={() => setMine({ ...own, [over.code]: dollars(over.cap) })}
       />
     );
-  else if (amount && !even && covered !== cost)
+  else if (amount && mine && covered !== cost)
     wrongBonds = (
       <Help
         text={covered < cost ? `${cents(cost - covered)} still to cover.` : `That is ${cents(covered - cost)} too much.`}
@@ -299,7 +322,7 @@ export function Pay({ band }: { band?: boolean }) {
   /** The first thing still to fill in. */
   const missing = !to || !type ? "to" : !net ? "net" : !amount ? "am" : memoMissing ? "me" : null;
 
-  const pays = new Map(amount || !even ? parts?.map((p) => [p.code, p.cents]) : []);
+  const pays = new Map(amount || mine ? parts?.map((p) => [p.code, p.cents]) : []);
   const name =
     contact?.name ??
     (to === TEST_WALLET ? "Snipbond's test wallet" : them?.opens ? "A new wallet" : net ? "A wallet on " + net : "Their wallet");
@@ -353,7 +376,7 @@ export function Pay({ band }: { band?: boolean }) {
       // A moment later, so that the page does not move away from the finger that is pressing something else.
       setTimeout(() => setTyping((now) => (now === id ? null : now)), 180);
       if (id === "am") amount && put(amount);
-      else if (parseCents(own[id] ?? "")) setOwn({ ...own, [id]: dollars(parseCents(own[id]!)) });
+      else if (mine && parseCents(own[id] ?? "")) setMine({ ...own, [id]: dollars(parseCents(own[id]!)) });
     },
   });
   const clean = (v: string) => v.replace(",", ".").replace(/[$\s]/g, "");
@@ -394,7 +417,7 @@ export function Pay({ band }: { band?: boolean }) {
                         aria-label={"Dollars from " + BOND_TEXT[h.code].name}
                         placeholder="0"
                         value={own[h.code] ?? ""}
-                        onChange={(e) => setOwn({ ...own, [h.code]: clean(e.target.value) })}
+                        onChange={(e) => setMine({ ...own, [h.code]: clean(e.target.value) })}
                         {...field(h.code)}
                       />
                     </span>
@@ -490,7 +513,7 @@ export function Pay({ band }: { band?: boolean }) {
       onClose={() => setOrder(null)}
       onWithout={(code) => {
         setOn(from.map((h) => h.code).filter((c) => c !== code));
-        setEven(true);
+        setMine(null);
         setOrder(null);
       }}
     />
@@ -500,7 +523,7 @@ export function Pay({ band }: { band?: boolean }) {
       key={typing}
       inline={wide && !band && typing === "am"}
       value={typing === "am" ? text : (own[typing] ?? "")}
-      onChange={(v) => (typing === "am" ? setText(v) : setOwn({ ...own, [typing]: v }))}
+      onChange={(v) => (typing === "am" ? setText(v) : setMine({ ...own, [typing]: v }))}
     />
   );
   const submit = (
@@ -521,6 +544,8 @@ export function Pay({ band }: { band?: boolean }) {
       />
     </span>
   );
+  /** Long amounts get smaller letters, so the whole number stays in view. */
+  const long = { "--n": Math.max(text.length, 1) + 1 } as CSSProperties;
   const quick = (some: number[]) => (
     <div className="quick" role="group" aria-label="Common amounts">
       {some.map((c) => (
@@ -532,6 +557,7 @@ export function Pay({ band }: { band?: boolean }) {
   );
   const className = (band ? "band" : "pay") + (touch && typing ? " keys" : "");
 
+  const listed = open || !even;
   if (band)
     return (
       <form onSubmit={review} className={className} noValidate>
@@ -566,7 +592,7 @@ export function Pay({ band }: { band?: boolean }) {
             <h3 className="label">
               <label htmlFor="am">How much do they get?</label>
             </h3>
-            <div className="slot" onClick={() => document.getElementById("am")!.focus()}>
+            <div className="slot" style={long} onClick={() => document.getElementById("am")!.focus()}>
               <span aria-hidden="true">$</span>
               {input}
               <span onClick={(e) => e.stopPropagation()}>{quick(QUICK.slice(1))}</span>
@@ -575,18 +601,18 @@ export function Pay({ band }: { band?: boolean }) {
           {submit}
         </div>
         {networks}
-        {(who || wrongAmount || (even && wrongBonds)) && (
+        {(who || wrongAmount || (!listed && wrongBonds)) && (
           <div className="says">
             <div className={wrong ? "say bad" : "say"} id="th" role="status">
               {who}
             </div>
             <div className="say bad" id="ah" role="status">
-              {wrongAmount || (even && wrongBonds)}
+              {wrongAmount || (!listed && wrongBonds)}
             </div>
           </div>
         )}
         {asksMemo && memoField}
-        {!even && <div className="card from">{picks}</div>}
+        {listed && <div className="card from">{picks}</div>}
         {keys}
         {dialog}
       </form>
@@ -627,7 +653,7 @@ export function Pay({ band }: { band?: boolean }) {
           <h2 className="label">
             <label htmlFor="am">How much do they get?</label>
           </h2>
-          <div className="money" onClick={() => document.getElementById("am")!.focus()}>
+          <div className="money" style={long} onClick={() => document.getElementById("am")!.focus()}>
             <span aria-hidden="true">$</span>
             {input}
             <i aria-hidden="true">

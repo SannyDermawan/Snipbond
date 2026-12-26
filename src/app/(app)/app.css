@@ -964,15 +964,22 @@ input::placeholder {
   color: #fff;
   font-weight: 600;
 }
-/* An input as wide as what is in it */
+/*
+ * An input as wide as what is in it. Browsers cut everything that leaves the box of an input, and these
+ * slanted numbers lean out of theirs. So the text beside the input is what you see, and the input on top
+ * only brings the cursor.
+ */
 .fit {
   display: inline-grid;
   max-width: 100%;
 }
 .fit::after {
   content: attr(data-v);
-  visibility: hidden;
+  content: attr(data-v) / "";
   white-space: pre;
+}
+.own .fit:has(:placeholder-shown)::after {
+  color: var(--mute);
 }
 .fit::after,
 .fit input {
@@ -984,6 +991,16 @@ input::placeholder {
 .fit input {
   width: 0;
   min-width: 100%;
+  z-index: 1;
+  color: transparent;
+  caret-color: var(--link);
+}
+.fit input::placeholder,
+.fit input::selection {
+  color: transparent;
+}
+.fit input::selection {
+  background: color-mix(in srgb, var(--link) 30%, transparent);
 }
 .fit input:focus-visible,
 .find input:focus-visible,
@@ -1028,15 +1045,21 @@ input::placeholder {
 .amount:has(#am:focus) {
   border-color: var(--link);
 }
+.amount,
+.much {
+  container-type: inline-size;
+}
 .amount .money {
+  --size: 58px;
   position: relative;
   display: flex;
   justify-content: center;
   align-items: center;
   font:
-    italic 900 58px/1.2 Fraunces,
+    italic 900 max(16px, min(var(--size), (100cqi - 52px) / (var(--n) * 0.62))) / 1.2 Fraunces,
     Georgia,
     serif;
+  min-height: calc(var(--size) * 1.2);
   letter-spacing: -0.025em;
   cursor: text;
 }
@@ -1057,12 +1080,6 @@ input::placeholder {
 }
 .amount:has(#am:focus) .money i {
   display: none;
-}
-#am {
-  caret-color: var(--link);
-}
-#am::placeholder {
-  color: var(--ink);
 }
 .amount .say {
   margin-top: 0;
@@ -2135,7 +2152,7 @@ table + .fine {
 }
 @media (max-height: 700px) and (max-width: 600px) {
   .amount .money {
-    font-size: 48px;
+    --size: 48px;
   }
   .bare-cards .bond {
     height: 90px;
@@ -2516,7 +2533,7 @@ li {
   .band .much .slot {
     cursor: text;
     font:
-      italic 900 30px/1.2 Fraunces,
+      italic 900 max(16px, min(30px, (100cqi - 180px) / (var(--n) * 0.62))) / 1.2 Fraunces,
       Georgia,
       serif;
   }
@@ -2623,7 +2640,7 @@ li {
     padding: 15px 18px;
   }
   .amount .money {
-    font-size: 70px;
+    --size: 70px;
   }
   .sums .rows {
     display: block;

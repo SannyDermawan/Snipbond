@@ -41,7 +41,7 @@ If our public test market is down, over its limit or out of stock, your copy bui
 1. Open [snipbond.vercel.app/app](https://snipbond.vercel.app/app) and press **Create a test account**. It takes about 5 seconds and starts at $0.00.
 2. Press **Get free test bonds**, then **Add test bonds**. You now hold five kinds.
 3. Press **Pay someone**. Nobody to pay? Press **Use our test wallet**, or paste any testnet address. Type `5`.
-4. Look at **Paid from**. Each bond pays an equal share. Untick **Split evenly** to type your own amount for each one.
+4. Look at **Paid from**. Each bond pays an equal share. Untick **Split evenly** to type your own amount for each one, or untick a bond to leave it out.
 5. Press **Review payment**, then **Pay $5.00**. It takes about 3 seconds.
 6. Press **View on Stellar** to see the payment on the public record.
 
