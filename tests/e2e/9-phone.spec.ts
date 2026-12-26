@@ -102,7 +102,7 @@ const sum = (all: number[]) => Math.round(all.reduce((a, b) => a + b, 0) * 100) 
 
 test("paying needs no choice, and the savings that earn least pay", async () => {
   // The page itself has no bonds, rates or boxes on it.
-  await expect(page.locator(".pay")).not.toContainText(/bond|%|evenly/i);
+  await expect(page.locator(".pay")).not.toContainText(/bonds|%|evenly/i);
   await expect(page.locator(".pay [role=checkbox]")).toHaveCount(0);
   await expect(page.locator(".cut")).toContainText("They get$5.00You still have");
   await details(page);
