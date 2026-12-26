@@ -21,6 +21,8 @@ No loan. No selling everything first. No money sitting idle "just in case".
 
 **Made for people who own bonds and still pay for things every day.** People already use digital dollars as everyday money, and some also own tokenized bonds. Today they have to keep a pile of dollars aside for spending, and that pile earns nothing. With Snipbond the pile can go into bonds too. They hold bonds, and pay as usual. That people want this is our assumption. We have not proven it yet.
 
+**Your best bonds keep working.** Snipbond spends the savings that earn least first, so the rest earns more. If you hold bonds that earn 3.8% and 11.8% a year, your $5 comes from the 3.8% ones. You choose nothing. The order follows the yearly rates the issuers state, before currency moves, so a bond with a higher rate can still lose value in dollars.
+
 **One approval instead of four.** Paying $5 from three bonds with a wallet and a swap takes three sales and a payment, and you work out every amount yourself. With Snipbond you type $5 and approve once.
 
 **The price cannot run away from you.** You sell to live offers on Stellar's own exchange. If a price moves more than 0.5% before the sale, everything is cancelled and you keep your bonds. You can set that limit from 0.1% to 5%.
@@ -39,7 +41,7 @@ Snipbond puts those real-world assets to work as money you can spend, by joining
 - Pay any Stellar address. The sale and the payment are one transaction with one approval. If anything fails, nothing is sold.
 - Pay a wallet on Solana, Base, Arbitrum, Ethereum, Polygon or Avalanche with two approvals. The other person presses nothing and needs no gas token.
 - Pay a wallet that has never been used. It cannot hold USDC yet, so the app says why and offers to send XLM of the same value. The other person does nothing.
-- Pay in three steps: who, how much, pay. The savings that earn least pay first, so your best bonds stay. Anyone who wants more control can split evenly, pick bonds or type each amount under See details.
+- Pay in three steps: who, how much, pay. Anyone who wants more control can split evenly, pick bonds or type each amount under See details.
 - Save the people you pay. One 0x address can be saved for several networks under one name.
 - Copy a receipt link that opens without a wallet or an account.
 - See what is sold, the most that can be sold, the fee and what is left before you approve.

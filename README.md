@@ -25,6 +25,8 @@ No loan. No selling everything first. No money sitting idle "just in case".
 
 **Made for people who own bonds and still pay for things every day.** People already [use digital dollars as everyday money](https://www.theblock.co/news/markets/2026-02-17-cryptos-300-billion-stablecoin-supply-is-increasingly-used-as-everyday-money-global-study-finds-390057), and some also own tokenized bonds. Today they have to keep a pile of dollars aside for spending, and that pile earns nothing. With Snipbond the pile can go into bonds too. They hold bonds, and pay as usual. That people want this is our assumption. We have not proven it yet.
 
+**Your best bonds keep working.** Snipbond spends the savings that earn least first, so the rest earns more. If you hold bonds that earn 3.8% and 11.8% a year, your $5 comes from the 3.8% ones. You choose nothing. The order follows [the yearly rates the issuers state](src/lib/rates.ts), before currency moves, so a bond with a higher rate can still lose value in dollars.
+
 **One approval instead of four.** Paying $5 from three bonds with a wallet and a swap takes three sales and a payment, and you work out every amount yourself. With Snipbond you type $5 and approve once. [Compare them side by side](#more-than-a-wallet-with-a-swap-button).
 
 **The price cannot run away from you.** You sell to live offers on Stellar's own exchange. If a price moves more than 0.5% before the sale, everything is cancelled and you keep your bonds. You can set that limit from 0.1% to 5%.
@@ -32,7 +34,6 @@ No loan. No selling everything first. No money sitting idle "just in case".
 The rest is there to make it effortless:
 
 - **Pay almost anywhere.** Stellar, Solana, Base, Arbitrum, Ethereum, Polygon and Avalanche. The other person does not need Snipbond.
-- **Your best bonds stay.** The savings that earn least pay first. You choose nothing, unless you want to.
 - **Who, how much, done.** The pay screen has no bond names, rates or settings on it.
 - **People, not addresses.** Save someone once, for every network they use.
 - **Receipts anyone can open.** One link, no wallet and no account needed.
