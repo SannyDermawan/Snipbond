@@ -71,7 +71,7 @@ If our public test market is down, over its limit or out of stock, your copy bui
 
 [![Snipbond on a computer: total savings, five bonds as cards, the latest payments, and a form to pay someone](docs/images/app-home.webp)](https://snipbond.vercel.app/app)
 
-![Snipbond on a phone: the savings, paying on one page with large keys, the price chart, and the dark look](docs/images/app-phone.webp)
+![Snipbond on a phone: the savings, a payment, where the money comes from, the price chart, and the dark look](docs/images/app-phone.webp)
 
 ## What it has done so far
 
