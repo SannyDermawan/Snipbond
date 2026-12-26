@@ -33,7 +33,7 @@ Snipbond puts those real-world assets to work as money you can spend, by joining
 - Pay any Stellar address. The sale and the payment are one transaction with one approval. If anything fails, nothing is sold.
 - Pay a wallet on Solana, Base, Arbitrum, Ethereum, Polygon or Avalanche with two approvals. The other person presses nothing and needs no gas token.
 - Pay a wallet that has never been used. It cannot hold USDC yet, so the app says why and offers to send XLM of the same value. The other person does nothing.
-- Pay from all your bonds evenly, pick the ones to use, or type the amount for each one.
+- Pay in three steps: who, how much, pay. The savings that earn least pay first, so your best bonds stay. Anyone who wants more control can split evenly, pick bonds or type each amount under See details.
 - Save the people you pay. One 0x address can be saved for several networks under one name.
 - Copy a receipt link that opens without a wallet or an account.
 - See what is sold, the most that can be sold, the fee and what is left before you approve.

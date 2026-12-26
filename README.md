@@ -26,7 +26,8 @@ No loan. No selling everything first. No money sitting idle "just in case".
 That is what Snipbond is for. The rest is there to make it effortless:
 
 - **Pay almost anywhere.** Stellar, Solana, Base, Arbitrum, Ethereum, Polygon and Avalanche. The other person does not need Snipbond.
-- **Five kinds of savings.** Split a payment evenly, or pick which bonds pay.
+- **Your best bonds stay.** The savings that earn least pay first. You choose nothing, unless you want to.
+- **Who, how much, done.** The pay screen has no bond names, rates or settings on it.
 - **People, not addresses.** Save someone once, for every network they use.
 - **Receipts anyone can open.** One link, no wallet and no account needed.
 - **Feels like an app.** Made for phones first, with its own layout for tablets and computers, light or dark.
@@ -64,8 +65,8 @@ If our public test market is down, over its limit or out of stock, your copy bui
 1. Open [snipbond.vercel.app/app](https://snipbond.vercel.app/app) and press **Create a test account**. It takes about 5 seconds and starts at $0.00.
 2. Press **Get free test bonds**, then **Add test bonds**. You now hold five kinds.
 3. Press **Pay someone**. Nobody to pay? Press **Use our test wallet**, or paste any testnet address. Type `5`.
-4. Look at **Paid from**. Each bond pays an equal share. Untick **Split evenly** to type your own amount for each one, or untick a bond to leave it out.
-5. Press **Review payment**, then **Pay $5.00**. It takes about 3 seconds.
+4. The bar shows the piece your payment cuts off, and what you still have. Curious which bonds pay? Press **See details**. There you can also split evenly, leave a bond out, or type your own amounts.
+5. Press **Continue**, check it, then press **Pay $5.00**. It takes about 3 seconds.
 6. Press **View on Stellar** to see the payment on the public record.
 
 [![Snipbond on a computer: total savings, five bonds as cards, the latest payments, and a form to pay someone](docs/images/app-home.webp)](https://snipbond.vercel.app/app)
@@ -140,7 +141,9 @@ These support [the main advantage](#spend-5-the-other-115-keeps-earning). Each o
 | Pay on 6 more networks | The other person may not use Stellar. They press nothing and need no gas token. |
 | Exchange addresses that start with M | Some exchanges give each customer one, so they know whose deposit it is. Paste it like any other address. No memo to copy, and none to forget. |
 | Five kinds of savings | People differ in risk and currency: US, Mexican, Brazilian and UK bonds, and a dollar token. |
-| Split evenly, or set each amount | Your mix stays balanced instead of draining one bond. If you want it another way, type the dollars for each bond and the app checks that they add up. |
+| Pay in three steps | Who, how much, pay. Someone who has never heard of a bond can do it. A bar shows the piece that goes and the part that stays. |
+| The savings that earn least pay first | What you keep is then what earns most. It uses the yearly rates the issuers state, dated in [`rates.ts`](src/lib/rates.ts). |
+| Your own way, under See details | Split evenly to keep your mix, leave a bond out, or type the dollars for each one. The app checks that they add up. |
 | Paying a wallet that cannot take USDC yet | New wallets, and wallets that never accepted USDC, cannot receive it. The app says which of the two it is and asks if you want to send XLM of the same value instead. |
 | Price chart | How your bonds did in a week, a month, three months or a year, in percent and in dollars. All together or one by one, from real market prices. |
 | Full breakdown first | You see what is sold, the most that can be sold, the fee and what is left before you approve. |
@@ -295,7 +298,7 @@ docs                 decisions, research and the submission text
 | USDY | **A practice copy we made.** We found no official test token for it. It is also not a government bond: the real one is a dollar token backed by US Treasuries and bank deposits. |
 | USDC | Circle's own test USDC |
 | Prices | We set the offers ourselves, using real prices copied on the dates in [`prices.json`](src/config/prices.json). [Status](https://snipbond.vercel.app/status) shows them. |
-| Interest | Test tokens earn none. The chart shows real market prices from Stellar mainnet, once a day. A single trade far from that week's price is left out. GILTS has no market there, so it has no chart. |
+| Interest | Test tokens earn none. The rates under See details are what Etherfuse and Ondo state for the real bonds, copied by hand on 26 December 2026, each in its own currency. A higher rate can still lose to a falling currency. The chart shows real market prices from Stellar mainnet, once a day. A single trade far from that week's price is left out. GILTS has no market there, so it has no chart. |
 | Stock | Official test tokens are scarce. One request can take at most a twentieth of what is left, so a new account gets a few cents of USTRY and CETES and a few dollars of GILTS. Bonds you pay with go back into stock. |
 
 ## Risks and limits

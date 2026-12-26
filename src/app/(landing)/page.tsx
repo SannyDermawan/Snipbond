@@ -434,8 +434,8 @@ export default function Landing() {
                 <summary>Do I have to sell my bonds before I pay?</summary>
                 <p>
                   No. Type the amount, check it and approve. Snipbond sells just enough of your bonds at the current
-                  price and sends the dollars for you. It takes an equal share from each bond, unless you choose which
-                  ones to use.
+                  price and sends the dollars for you. The savings that earn least pay first, unless you choose
+                  which ones to use.
                 </p>
               </details>
               <details>
