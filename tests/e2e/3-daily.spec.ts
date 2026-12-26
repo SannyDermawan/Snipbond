@@ -192,7 +192,7 @@ test("finds things in Activity and exports it", async () => {
   ]);
   const csv = readFileSync(await file.path(), "utf8").split("\n");
   expect(csv[0]).toBe("Name,Date,Type,USD,Delivered,Asset,Sold,Network,Address,Transaction");
-  expect(csv).toHaveLength(5);
+  expect(csv).toHaveLength(6);
   expect(csv.find((l) => l.startsWith('"Sam"'))).toMatch(/"1.00","1.00 USDC","(TESOURO \+ USDY|USDY \+ TESOURO)"/);
 });
 

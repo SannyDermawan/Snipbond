@@ -82,7 +82,7 @@ If our public test market is down, over its limit or out of stock, your copy bui
 | Time for a $5 payment on Stellar | About 3 seconds |
 | New accounts opened in a row, each paying $5 | 20 of 20 worked |
 | Fresh clones that run with no settings | 4 of 4, on Linux and Windows |
-| Tests | [147, all passing](#tests), 69 of them in a real browser on the live site |
+| Tests | [151, all passing](#tests), 70 of them in a real browser on the live site |
 
 All of this is on testnet.
 
@@ -138,6 +138,7 @@ These support [the main advantage](#spend-5-the-other-115-keeps-earning). Each o
 | Add free test bonds | You need bonds before you can try a payment. On testnet there is nothing to buy. |
 | Pay a Stellar address | The sale and the payment are one transaction, so it can never stop halfway. |
 | Pay on 6 more networks | The other person may not use Stellar. They press nothing and need no gas token. |
+| Exchange addresses that start with M | Some exchanges give each customer one, so they know whose deposit it is. Paste it like any other address. No memo to copy, and none to forget. |
 | Five kinds of savings | People differ in risk and currency: US, Mexican, Brazilian and UK bonds, and a dollar token. |
 | Split evenly, or set each amount | Your mix stays balanced instead of draining one bond. If you want it another way, type the dollars for each bond and the app checks that they add up. |
 | Paying a wallet that cannot take USDC yet | New wallets, and wallets that never accepted USDC, cannot receive it. The app says which of the two it is and asks if you want to send XLM of the same value instead. |
@@ -156,7 +157,7 @@ These support [the main advantage](#spend-5-the-other-115-keeps-earning). Each o
 
 Contract: [`CDVUJU335HMT2UHFTUMOBSUTTOOUW7SQA6VKDSO6AYEP3CI4MEVVIRVI`](https://stellar.expert/explorer/testnet/contract/CDVUJU335HMT2UHFTUMOBSUTTOOUW7SQA6VKDSO6AYEP3CI4MEVVIRVI)
 
-These payments were made with the deployed app on 24 December 2026. Each amount is what arrived.
+These payments were made with the deployed app on 24 and 26 December 2026. Each amount is what arrived.
 
 **On Stellar, one transaction each**
 
@@ -167,6 +168,7 @@ These payments were made with the deployed app on 24 December 2026. Each amount 
 | Brazilian government bond (TESOURO) | 1.00 USDC | [`54c35d5c`](https://stellar.expert/explorer/testnet/tx/54c35d5cf5b0e1a22424b54d9566e77c596fc25ff6dea16976210479bd68044e) |
 | UK government bond (GILTS) | 1.00 USDC | [`d402751e`](https://stellar.expert/explorer/testnet/tx/d402751ebf8e5521a86d2309eabf7ffeed2e5a14b458a701a7b2f32e00d1b258) |
 | Ondo dollar token (USDY, practice copy) | 1.00 USDC | [`67db127f`](https://stellar.expert/explorer/testnet/tx/67db127f04dd6fac93b3245f41b2d636105be50328a11a3852fa71d56fe4a438) |
+| Two bonds, to an address that starts with M | 1.00 USDC | [`2bfadd61`](https://stellar.expert/explorer/testnet/tx/2bfadd61494eef532d99273ec09f5e6721205c83472130c06bf802b9915b71e0) |
 | All five, split evenly | 5.00 USDC | [`b9f8ad83`](https://stellar.expert/explorer/testnet/tx/b9f8ad83d9c9466039cd379d4693abb8cd95c00c11852b0af799882fe009caf7) |
 
 **To wallets that could not receive USDC**
@@ -208,6 +210,7 @@ Every payment starts on Stellar, and most of Snipbond is Stellar's own features 
 | The built-in exchange | Its live offers are the prices you see and the ones you get | [`src/lib/quotes.ts`](src/lib/quotes.ts) |
 | Soroban smart contract | Hands USDC to Circle for six other networks in one call | [`contracts/snipbond`](contracts/snipbond/src/lib.rs) |
 | Create Account | Opens a wallet nobody has used yet, in the same transaction that pays it | [`src/lib/tx.ts`](src/lib/tx.ts) |
+| Muxed accounts (M addresses) | Deliver to one customer of an exchange without a memo | [`src/lib/strkey.ts`](src/lib/strkey.ts), [`src/lib/pay.ts`](src/lib/pay.ts) |
 | Claimable balances | Keep USDC in someone's name until they accept it, and let the sender take it back | [`src/lib/held.ts`](src/lib/held.ts) |
 | Trustlines and account data | Tell the sender what the other wallet can receive, and if it needs a memo | [`src/lib/pay.ts`](src/lib/pay.ts) |
 | The public ledger | History, receipts and the limit on free test bonds, without a database | [`src/lib/history.ts`](src/lib/history.ts), [`src/server/limits.ts`](src/server/limits.ts) |
@@ -314,10 +317,10 @@ docs                 decisions, research and the submission text
 
 | Command | What it proves | Result, 26 December 2026 |
 |---|---|---|
-| `npm test` | Price direction, rounding, price limit, splits that always add up, your own amount for each bond, the chart, the keys | 57 of 57 pass |
+| `npm test` | Price direction, rounding, price limit, splits that always add up, your own amount for each bond, the chart, the keys | 59 of 59 pass |
 | `cargo test` | No approval, unknown network, zero amount and wrong fee are refused. The contract's balance never changes. | 11 of 11 pass |
-| `npm run test:testnet` | Real transactions: exact $5 from five bonds, one bad part cancels all, XLM to a new wallet, USDC kept and collected | 10 of 10 pass |
-| `npm run test:e2e` | Every screen and error message in a real browser on phone, tablet and computer sizes, both looks, 5 bonds, 6 networks, a payment cut off halfway | 69 of 69 pass, on the live site |
+| `npm run test:testnet` | Real transactions: exact $5 from five bonds, one bad part cancels all, XLM to a new wallet, USDC kept and collected | 11 of 11 pass |
+| `npm run test:e2e` | Every screen and error message in a real browser on phone, tablet and computer sizes, both looks, 5 bonds, 6 networks, a payment cut off halfway | 70 of 70 pass, on the live site |
 
 `npm test` needs no network and no secrets, and CI runs it with the build and the contract tests on every push. The testnet and browser tests need internet, so they have their own commands. For the browser tests, run `npx playwright install chromium` once and keep `npm run dev` open.
 
