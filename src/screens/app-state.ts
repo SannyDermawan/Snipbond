@@ -7,6 +7,7 @@ import { type Held, heldFor } from "../lib/held";
 import { type Balances, getBalances } from "../lib/horizon";
 import { getQuotes, type Holding, holdingsOf, type Quotes } from "../lib/quotes";
 import { loadMarket, type Session } from "../wallet/session";
+import { stopped, tidy } from "../wallet/transfer";
 import { type Contact, type Pending, type Settings, store, type Theme } from "../wallet/store";
 
 export type Data = {
@@ -69,7 +70,9 @@ export function useAppState() {
       if (mine === turn.current) {
         setData(next);
         setOffline(false);
-        setPending(store.pending(address));
+        await tidy(address);
+        const left = await stopped(address);
+        if (mine === turn.current) setPending(left);
       }
       return next;
     } catch {
@@ -150,7 +153,7 @@ export function useAppState() {
       store.setSettings(s);
       setSettingsState(s);
     },
-    reloadPending: () => address && setPending(store.pending(address)),
+    reloadPending: () => address && void stopped(address).then(setPending),
     go: (page: string) => (location.hash = page),
   };
 }

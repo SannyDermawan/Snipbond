@@ -5,8 +5,21 @@ import type { Remote } from "../lib/networks";
 export type Contact = { name: string; address: string; network?: Remote };
 export type Theme = "light" | "dark";
 export type Settings = { keep: number; slip: number; from: Source | "ALL" };
-/** Bonds already sold for a payment to another network whose dollars have not left yet. */
-export type Pending = { sale: string; from: string; to: string; network: Remote; cents: number; fee: number };
+/**
+ * A payment to another network that has not finished leaving. `sale` names it: the transaction that sold the bonds,
+ * or a made up name when nothing had to be sold.
+ */
+export type Pending = {
+  sale: string;
+  from: string;
+  to: string;
+  network: Remote;
+  cents: number;
+  fee: number;
+  /** The signed transfer, kept from the moment before it goes out. Sending the same one again can never pay twice. */
+  sent?: Sent;
+};
+export type Sent = { hash: string; xdr: string };
 
 const DEFAULTS: Settings = { keep: 0, slip: 0.5, from: "ALL" };
 function read<T>(key: string, fallback: T): T {
@@ -38,6 +51,11 @@ export const store = {
   setSettings: (s: Settings) => write("settings", s),
   pending: (from: string) => read<Pending[]>("pending", []).filter((p) => p.from === from),
   addPending: (p: Pending) => write("pending", [...read<Pending[]>("pending", []), p]),
+  setSent: (sale: string, sent?: Sent) =>
+    write(
+      "pending",
+      read<Pending[]>("pending", []).map((p) => (p.sale === sale ? { ...p, sent } : p)),
+    ),
   removePending: (sale: string) =>
     write(
       "pending",

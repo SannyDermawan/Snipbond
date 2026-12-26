@@ -1,5 +1,5 @@
 "use client";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { Transaction } from "@stellar/stellar-sdk";
 import { short } from "@/lib/address";
 import { type Market, PUBLIC_SITE, type Source } from "@/lib/assets";
@@ -8,6 +8,7 @@ import type { Rate } from "@/lib/money";
 import type { Network, Remote } from "@/lib/networks";
 import { explain, type Part, type Problem } from "@/lib/pay";
 import { FriendlyError, sign, signing } from "@/wallet/session";
+import { transfer, whileSending } from "@/wallet/transfer";
 import { type Pending, store } from "@/wallet/store";
 import { totalOf, useApp, useData } from "./app-state";
 import { BOND_TEXT, cents, codeText, nameOfBond, units } from "./format";
@@ -39,6 +40,18 @@ const problemOf = (e: unknown, parts: Part[] = []): Problem =>
   e instanceof FriendlyError
     ? { title: e.title, text: e.message + " Nothing was sold." }
     : explain(e, parts, nameOfBond);
+
+/** What to say when a payment to another network stopped, and what is certain about it. */
+const stoppedAs = (p: Pending): Problem =>
+  p.sent
+    ? {
+        title: "We lost the connection",
+        text: "The dollars may already be on their way. Continue, and we first check that, so they are never sent twice.",
+      }
+    : {
+        title: "The transfer did not start",
+        text: "Your bonds are sold and the dollars are safe in your wallet as USDC. You can send them now, or later from Home.",
+      };
 
 function Steps({ labels, now }: { labels: string[]; now: number }) {
   return (
@@ -83,9 +96,28 @@ function useCopy() {
   const { setToast } = useApp();
   return (text: string, said: string) =>
     navigator.clipboard.writeText(text).then(
-      () => setToast(said),
-      () => setToast("Your browser blocked copying"),
+      () => (setToast(said), true),
+      () => (setToast("Your browser blocked copying"), false),
     );
+}
+/** The whole row can be pressed. What looks like a button on the right says what happens, and then that it did. */
+function CopyReceipt({ link }: { link: string }) {
+  const copy = useCopy();
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 2500);
+    return () => clearTimeout(t);
+  }, [copied]);
+  return (
+    <button onClick={() => void copy(link, "Receipt link copied").then(setCopied)}>
+      Copy a receipt link
+      <span className={copied ? "act did" : "act"} aria-hidden="true">
+        <Icon k={copied ? "ok" : "copy"} />
+        {copied ? "Copied" : "Copy"}
+      </span>
+    </button>
+  );
 }
 /** Links people send to each other point at the public site when this copy runs on someone's own machine. */
 const linkTo = (path: string, m: Market) =>
@@ -180,11 +212,12 @@ export function PayDialog({
         ]
       : [ask, way === "kept" ? "Selling and putting it in their name" : "Selling and paying in one go"];
     const show = (now: number) => setStep({ at: "running", labels, now });
-    let sold: Pending | undefined;
+    /** The name of a payment to another network, once it can stop half way. */
+    let id = "";
     try {
       show(0);
       const me = session!.address;
-      const { buildHeld, buildSale, buildSend, buildXlmSale } = await signing();
+      const { buildHeld, buildSale, buildXlmSale } = await signing();
       let hash = "";
       if (way === "kept") {
         const { tx, id } = await buildHeld(market, me, parts, to);
@@ -199,25 +232,26 @@ export function PayDialog({
       } else {
         if (sells) {
           hash = await send(await buildSale(market, me, parts, me), () => show(1));
-          sold = { sale: hash, from: me, to, network: remote, cents: order.cents, fee: order.fee };
-          store.addPending(sold);
         }
         const at = sells ? 2 : 0;
-        show(at);
-        hash = await send(await buildSend(me, to, remote, order.cents, order.fee), () => show(at + 1));
-        if (sold) store.removePending(sold.sale);
-        sold = undefined;
+        const p: Pending = { sale: hash || crypto.randomUUID(), from: me, to, network: remote, cents: order.cents, fee: order.fee };
+        id = p.sale;
+        hash = await whileSending(p, () => {
+          store.addPending(p);
+          return transfer(session!, p, { ask: () => show(at), signed: () => show(at + 1) });
+        });
         const arrival = await waitForArrival(hash);
         setStep({ at: "done", hash, arrival, late: !arrival });
       }
     } catch (e) {
-      const problem = sold
-        ? {
-            title: "The transfer did not start",
-            text: "Your bonds are sold and the dollars are safe in your wallet as USDC. You can send them now, or later from Home.",
-          }
-        : problemOf(e, remote ? parts.filter((p) => p.code !== "USDC") : parts);
-      setStep({ at: "failed", problem, pending: sold });
+      let stuck = store.pending(session!.address).find((p) => p.sale === id);
+      // Nothing was sold and nothing left, so there is nothing to continue.
+      if (stuck && !stuck.sent && !sells) {
+        store.removePending(id);
+        stuck = undefined;
+      }
+      const problem = stuck ? stoppedAs(stuck) : problemOf(e, remote ? parts.filter((p) => p.code !== "USDC") : parts);
+      setStep({ at: "failed", problem, pending: stuck });
     }
     reloadPending();
     void refresh();
@@ -325,10 +359,7 @@ export function PayDialog({
             </details>
           </li>
           <li>
-            <button onClick={() => void copy(linkTo("/r/" + step.hash, market), "Receipt link copied")}>
-              Copy a receipt link
-              <Icon k="r" />
-            </button>
+            <CopyReceipt link={linkTo("/r/" + step.hash, market)} />
           </li>
           {!contacts.some((c) => c.address === to) && (
             <li>
@@ -339,7 +370,10 @@ export function PayDialog({
                 }}
               >
                 Save this person
-                <Icon k="r" />
+                <span className="act" aria-hidden="true">
+                  <Icon k="add" />
+                  Save
+                </span>
               </button>
             </li>
           )}
@@ -416,31 +450,41 @@ export function PayDialog({
 
 /** Finishes a payment to another network that stopped after the bonds were sold. */
 export function ContinueDialog({ pending }: { pending: Pending }) {
-  const { contacts, session, setModal, refresh, reloadPending } = useApp();
+  const { contacts, session, setModal, setToast, refresh, reloadPending } = useApp();
   const [step, setStep] = useState<Step>({ at: "review" });
-  const send = useSender();
   const close = () => setModal(null);
   const who = contacts.find((c) => c.address === pending.to)?.name ?? short(pending.to);
   const run = async () => {
-    const labels = [
-      session!.kind === "test" ? "Approving the transfer" : "Approve the transfer in your wallet",
-      "Sending dollars to " + pending.network,
-    ];
+    const show = (first: string, now: number) =>
+      setStep({ at: "running", labels: [first, "Sending dollars to " + pending.network], now });
+    const ask = session!.kind === "test" ? "Approving the transfer" : "Approve the transfer in your wallet";
     try {
-      setStep({ at: "running", labels, now: 0 });
-      const { buildSend } = await signing();
-      const tx = await buildSend(pending.from, pending.to, pending.network, pending.cents, pending.fee);
-      const hash = await send(tx, () => setStep({ at: "running", labels, now: 1 }));
-      store.removePending(pending.sale);
+      const hash = await whileSending(pending, async () => {
+        reloadPending();
+        // What another tab, or an earlier try, did with it since this window opened.
+        const p = store.pending(session!.address).find((x) => x.sale === pending.sale);
+        if (!p) return "";
+        if (p.sent) show("Checking if it already arrived", 0);
+        else show(ask, 0);
+        return transfer(session!, p, { ask: () => show(ask, 0), signed: () => show(ask, 1) });
+      });
       reloadPending();
+      if (!hash) {
+        close();
+        return setToast("This payment was already sent");
+      }
+      setStep({ at: "running", labels: ["The transfer is on Stellar", "Sending dollars to " + pending.network], now: 1 });
       const arrival = await waitForArrival(hash);
       setStep({ at: "done", hash, arrival, late: !arrival });
     } catch (e) {
-      const { title } = problemOf(e);
+      const p = store.pending(session!.address).find((x) => x.sale === pending.sale);
       setStep({
         at: "failed",
-        problem: { title, text: "The dollars are still in your wallet as USDC. Try again when you are ready." },
+        problem: p?.sent
+          ? stoppedAs(p)
+          : { title: problemOf(e).title, text: "The dollars are still in your wallet as USDC. Try again when you are ready." },
       });
+      reloadPending();
     }
     void refresh();
   };
@@ -472,7 +516,7 @@ export function ContinueDialog({ pending }: { pending: Pending }) {
         <>
           <Rows rows={[["Network fee", cents(pending.fee)]]} />
           <button className="btn a" onClick={run}>
-            {failed ? "Try again" : "Send now"}
+            {failed ? "Try again" : pending.sent ? "Check and continue" : "Send now"}
           </button>
         </>
       )}

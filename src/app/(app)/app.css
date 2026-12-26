@@ -1757,6 +1757,31 @@ dialog.whole {
   justify-content: space-between;
   font-weight: 500;
 }
+.act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 96px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 13px;
+  background: var(--soft);
+  color: var(--link);
+  font-weight: 600;
+  font-size: 15px;
+  transition: scale 0.15s var(--out);
+}
+.act svg.i {
+  width: 17px;
+  height: 17px;
+}
+.act.did {
+  color: var(--good);
+}
+button:active > .act {
+  scale: 0.95;
+}
 .acts summary svg.i {
   width: 15px;
   height: 15px;

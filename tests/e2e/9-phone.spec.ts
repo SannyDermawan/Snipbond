@@ -208,7 +208,7 @@ test("no digit of the amount is cut off, short or long, at rest or while typing"
           if (typing) await am.focus();
           else await am.blur();
           await page.waitForTimeout(typing ? 450 : 350);
-          await page.addStyleTag({ content: "#am{caret-color:transparent!important}.money i{visibility:hidden}" });
+          await page.addStyleTag({ content: "#am{caret-color:transparent!important}.money i,.fit.bare::after{visibility:hidden}" });
           const shown = await ink(page);
           // The same text as plain letters, which nothing can cut.
           await page.evaluate(() => {
@@ -216,14 +216,14 @@ test("no digit of the amount is cut off, short or long, at rest or while typing"
             const plain = document.createElement("span");
             plain.id = "plain";
             plain.textContent = input.value || "0";
-            plain.style.cssText = "grid-area:1/1;white-space:pre";
+            plain.style.cssText = "grid-area:1/1;white-space:pre;text-align:left";
             input.parentElement!.append(plain);
-            input.style.visibility = "hidden";
+            input.parentElement!.classList.add("bare");
           });
           const whole = await ink(page);
           const fits = await page.evaluate(() => {
             document.querySelector("#plain")!.remove();
-            document.querySelector<HTMLElement>("#am")!.style.visibility = "";
+            document.querySelector("#am")!.parentElement!.classList.remove("bare");
             const card = document.querySelector(".amount")!.getBoundingClientRect();
             const fit = document.querySelector("#am")!.parentElement!.getBoundingClientRect();
             return { right: card.right - fit.right, left: fit.left - card.left, over: document.documentElement.scrollWidth - innerWidth };
@@ -245,13 +245,29 @@ test("no digit of the amount is cut off, short or long, at rest or while typing"
   await fill(page, PAYEE, "1.00");
 });
 
-test("a payment with its own amounts goes through", async () => {
+test("a payment with its own amounts goes through", async ({ browser }) => {
   await evenly().tap();
   await review(page);
   await expect(heading(page)).toHaveText("Check and pay");
   await both("review");
   await pay(page);
   await both("sent");
+  // The copy button says that it worked, and the link opens for someone without any wallet.
+  const row = page.getByRole("button", { name: "Copy a receipt link" });
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await expect(row).toContainText(/Copy$/);
+  await row.tap();
+  await expect(row).toContainText(/Copied$/);
+  await both("copied");
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(link).toMatch(/\/r\/[0-9a-f]{64}$/);
+  const stranger = await browser.newContext();
+  const theirs = await stranger.newPage();
+  await theirs.goto(link);
+  await expect(theirs.getByText("$1.00").first()).toBeVisible({ timeout: 20_000 });
+  expect(await theirs.evaluate(() => localStorage.getItem("snipbond.session"))).toBeNull();
+  await picture(theirs, "receipt-stranger");
+  await stranger.close();
   await page.getByText("See what was sold").tap();
   await expect(page.getByRole("dialog")).toContainText("You paid");
   await done(page);

@@ -120,7 +120,7 @@ test("a payment cut off after the sale can be continued later", async () => {
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.goto("/");
   await page.goto("/app");
-  await expect(page.getByText("$1.00 for Base has not left yet.")).toBeVisible();
+  await expect(page.getByText("Your $1.00 payment to Base stopped half way.")).toBeVisible();
   await picture(page, "app-continue");
   await page.getByRole("button", { name: "Continue sending" }).click();
   await page.getByRole("button", { name: "Send now" }).click();
@@ -128,7 +128,85 @@ test("a payment cut off after the sale can be continued later", async () => {
   const href = await page.getByRole("link", { name: "View on Stellar" }).getAttribute("href");
   log("continued", { to: them, hash: href!.split("/").pop() });
   await done(page);
-  await expect(page.getByText("has not left yet")).toHaveCount(0);
+  await expect(page.getByText("stopped half way")).toHaveCount(0);
+});
+
+const toBase = async () => {
+  const them = newEvm();
+  await fill(page, them, "1", ["USDY"]);
+  await page.getByRole("group", { name: "Network" }).getByRole("button", { name: "Base" }).click();
+  await review(page);
+  return them;
+};
+/** How many times this account handed dollars to Circle. */
+const transfers = async () => {
+  const r = await page.request.get(`https://horizon-testnet.stellar.org/accounts/${await me(page)}/operations?order=desc&limit=100`);
+  const rows = (await r.json())._embedded.records as { type: string; transaction_successful: boolean }[];
+  return rows.filter((o) => o.type === "invoke_host_function" && o.transaction_successful).length;
+};
+
+test("a payment that is still being sent is never called stopped", async () => {
+  // Paid from Home, which stays behind the window while the money moves.
+  await page.goto("/app#home");
+  await page.locator(".band").getByLabel("Who gets it?").fill(newEvm());
+  await page.getByRole("group", { name: "Network" }).getByRole("button", { name: "Base" }).click();
+  await amount().fill("1");
+  await review(page);
+  // Slow down the moment between the sale and the transfer, and reload the balances all the time.
+  await page.route(/soroban-testnet/, async (r) => {
+    await new Promise((ok) => setTimeout(ok, 2500));
+    await r.continue();
+  });
+  await page.evaluate(() => {
+    const w = window as unknown as { seen: string[]; saved: number };
+    w.seen = [];
+    w.saved = 0;
+    setInterval(() => {
+      window.dispatchEvent(new Event("online"));
+      if (localStorage.getItem("snipbond.pending")?.includes("sale")) w.saved++;
+    }, 700);
+    new MutationObserver(() => document.querySelectorAll(".notice").forEach((n) => w.seen.push((n as HTMLElement).innerText))).observe(
+      document.body,
+      { childList: true, subtree: true },
+    );
+  });
+  await page.getByRole("button", { name: /^Pay \$/ }).click();
+  await expect(heading(page)).toHaveText("Payment sent", { timeout: 120_000 });
+  const { seen, saved } = await page.evaluate(() => window as unknown as { seen: string[]; saved: number });
+  expect(saved).toBeGreaterThan(3); // it was saved, so closing the page then would have lost nothing
+  expect(seen).toEqual([]);
+  await done(page);
+  await expect(page.locator(".notice")).toHaveCount(0);
+});
+
+test("a lost answer never sends the dollars twice", async () => {
+  const before = await transfers();
+  await toBase();
+  let posts = 0;
+  let last = "";
+  // The transfer reaches the network, but nothing about it comes back.
+  await page.route(/horizon-testnet[^?]*\/transactions/, async (r) => {
+    if (r.request().method() === "GET") return posts > 1 ? r.abort() : r.continue();
+    const body = r.request().postData()!;
+    if (body !== last) posts++;
+    last = body;
+    if (posts < 2) return r.continue();
+    await r.fetch().catch(() => null);
+    await r.abort();
+  });
+  await page.getByRole("button", { name: /^Pay \$/ }).click();
+  await expect(heading(page)).toHaveText("We lost the connection", { timeout: 120_000 });
+  await picture(page, "error-lost-answer");
+  await page.getByRole("button", { name: "Continue sending" }).click();
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await page.getByRole("button", { name: /Check and continue|Try again/ }).click();
+  await expect(heading(page)).toHaveText("Payment sent", { timeout: 120_000 });
+  await done(page);
+  expect(posts).toBe(2);
+  expect(await transfers()).toBe(before + 1);
+  await page.reload();
+  await expect(page.locator("[data-total]")).toBeVisible();
+  await expect(page.locator(".notice")).toHaveCount(0);
 });
 
 test("says so when Circle is late or silent", async () => {

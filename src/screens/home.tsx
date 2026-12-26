@@ -37,9 +37,13 @@ function Notices() {
         <div className="notice" key={p.sale}>
           <p>
             <b>
-              {cents(p.cents)} for {p.network} has not left yet.
+              {p.sent
+                ? `We lost the connection while sending ${cents(p.cents)} to ${p.network}.`
+                : `Your ${cents(p.cents)} payment to ${p.network} stopped half way.`}
             </b>{" "}
-            The bonds are sold and the dollars are in your wallet. One more approval sends them.
+            {p.sent
+              ? "Continue, and we first check if it arrived, so it is never sent twice."
+              : "The bonds are sold and the dollars are safe in your wallet. Continue to send them."}
           </p>
           <button className="btn s" onClick={() => setModal({ kind: "continue", pending: p })}>
             Continue sending

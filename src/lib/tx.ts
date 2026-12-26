@@ -32,8 +32,8 @@ export async function buildTx(source: string, ops: xdr.Operation[], seconds = 12
   if (memo) b.addMemo(memo);
   return b.setTimeout(seconds).build();
 }
-export const submit = (tx: Transaction) =>
-  submitXdr(tx.toXDR(), Array.from(tx.hash(), (x) => x.toString(16).padStart(2, "0")).join(""));
+export const hashOf = (tx: Transaction) => Array.from(tx.hash(), (x) => x.toString(16).padStart(2, "0")).join("");
+export const submit = (tx: Transaction) => submitXdr(tx.toXDR(), hashOf(tx));
 
 /** Digits are a numeric memo, anything else is text. Exchanges use one or the other. */
 const memoOf = (m?: string) => (!m ? undefined : /^\d{1,19}$/.test(m) ? Memo.id(m) : Memo.text(m));

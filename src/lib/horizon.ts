@@ -78,6 +78,39 @@ export async function activate(address: string) {
   throw new Error("Friendbot did not activate the account");
 }
 
+/** What became of a transaction. Null when the network has never seen it. */
+export const outcome = (hash: string) =>
+  read<{ successful: boolean }>(`/transactions/${hash}`).then(
+    (t) => (t.successful ? ("done" as const) : ("failed" as const)),
+    (e) => {
+      if (isNotFound(e)) return null;
+      throw e;
+    },
+  );
+/** The network refused it, so it did not happen and never will. Any other error leaves that open. */
+export const isRefused = (e: unknown) => e instanceof HorizonError && e.status === 400;
+/**
+ * Finds out how an earlier attempt ended, by sending the very same transaction again if the network does not
+ * know it. True: it went through. False: it never can, so a new one is safe. Throws while that is not certain.
+ */
+export async function finish(xdr: string, hash: string): Promise<boolean> {
+  const known = await outcome(hash);
+  if (known) return known === "done";
+  try {
+    await submitXdr(xdr, hash);
+    return true;
+  } catch (e) {
+    if (!isRefused(e)) throw e;
+    // The list of transactions can be a few seconds behind the account that refused a repeat.
+    for (let i = 0; i < 4; i++) {
+      await new Promise((r) => setTimeout(r, 2000));
+      const late = await outcome(hash);
+      if (late) return late === "done";
+    }
+    return false;
+  }
+}
+
 /** Sends a signed transaction and waits for the ledger. Safe to repeat: same hash, same result. */
 export async function submitXdr(xdr: string, hash: string): Promise<string> {
   for (let i = 0; ; i++) {
