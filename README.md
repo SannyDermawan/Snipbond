@@ -108,7 +108,24 @@ Snipbond joins the sale and the payment. Type $5, approve, and it sells $5 of yo
 | Money that stops earning | What you sold, often rounded up | The payment and the cost of the sale |
 | The price jumps halfway | You may end up short | It is cancelled and you keep your bonds |
 
-**Where do I buy bonds?** From the issuer or on the Stellar market. Snipbond lets you spend them. To try it today, the app gives you free test bonds.
+## More than a wallet with a swap button
+
+Snipbond is not a wallet, and it does not sell bonds. You connect the wallet you already use, Varial or xBull, and pay with the bonds you already have in it. Snipbond prepares the payment. Your wallet approves it.
+
+You owe a friend $5 and want to pay it from three bonds:
+
+| | A wallet and a swap | Snipbond |
+|---|---|---|
+| **You work out** | How much of each bond to sell so that $5 is left | Nothing. You type what your friend should get |
+| **You approve** | Three swaps, then the payment: 4 times | Once |
+| **A price moves halfway** | Some bonds are sold and your friend is still waiting | Everything is cancelled and you keep your bonds |
+| **You sold a little too much** | The extra dollars sit there and stop earning | There is no extra. The rest is still bonds |
+| **Your friend's wallet cannot take USDC** | The payment fails | You are told why, and offered a way that works |
+| **Your friend is on another network** | You also need a bridge, and they may need gas there | Two approvals from you, nothing from them |
+
+A swap changes what you hold. Snipbond gets someone paid.
+
+**Where do the bonds come from?** From the issuer or the Stellar market, as they do today. Snipbond has no buy button. On testnet it hands out free test bonds, and a one-click test account that keeps its key in your browser, only so that anyone can try a payment.
 
 ## What makes it easy to use
 

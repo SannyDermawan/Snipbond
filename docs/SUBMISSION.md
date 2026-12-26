@@ -25,6 +25,8 @@ Tokenized government bonds do earn. The catch is spending them. Few people accep
 
 Snipbond puts those real-world assets to work as money you can spend, by joining the sale and the payment.
 
+**More than a wallet with a swap button.** Snipbond is not a wallet, and it does not sell bonds. You connect the wallet you already use and pay with the bonds you already have. With a swap, paying $5 from three bonds takes three sales and a payment, four approvals, and you work out the amounts yourself. With Snipbond you type what your friend should get and approve once. If any part fails, nothing is sold.
+
 **What makes it effortless, today on testnet**
 
 - Open a test account with one click and get five kinds of free test bonds with one more. No wallet or faucet needed.
