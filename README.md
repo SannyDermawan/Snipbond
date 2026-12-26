@@ -91,7 +91,7 @@ Snipbond joins the sale and the payment. Type $5, approve, and it sells $5 of yo
 | Works like an app | On a phone the menu and the main button are under your thumb, and amounts are typed on large keys. Tablets and computers get their own layout. It can be put on the home screen. |
 | Light and dark | Light at first, dark if you choose it. |
 | Optional minimum | Some people want savings that payments cannot touch. It starts at 0, so nothing needs setting up. |
-| Contacts and pay again | Most people pay the same few people. Long addresses are easy to copy wrong. |
+| Contacts and pay again | Most people pay the same few people. Long addresses are easy to copy wrong. A 0x address can be saved for each network that person uses. |
 | Activity and CSV | Freelancers need records for their books. |
 | Links to the public record | Every payment opens on the explorer of the network it arrived on. A receipt page shows the same without an account. |
 | Continue sending | A payment to another network has two steps. If it stops between them, you see where your money is and finish it. |
@@ -215,7 +215,7 @@ Either way the other person does nothing and gets the same value. If it has to b
 
 | Command | What it proves | Result, 24 December 2026 |
 |---|---|---|
-| `npm test` | Price direction, rounding, price limit, splits that always add up, your own amount for each bond, the chart, the keys | 54 of 54 pass |
+| `npm test` | Price direction, rounding, price limit, splits that always add up, your own amount for each bond, the chart, the keys | 57 of 57 pass |
 | `cargo test` | No approval, unknown network, zero amount and wrong fee are refused. The contract's balance never changes. | 11 of 11 pass |
 | `npm run test:testnet` | Real transactions: exact $5 from five bonds, one bad part cancels all, XLM to a new wallet, USDC kept and collected | 10 of 10 pass |
 | `npm run test:e2e` | Every screen and error message in a real browser on phone, tablet and computer sizes, both looks, 5 bonds, 6 networks, a payment cut off halfway | 64 of 64 pass, on the live site |

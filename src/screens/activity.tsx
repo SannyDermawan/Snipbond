@@ -7,7 +7,8 @@ import { heldIdOf, heldStory } from "@/lib/held";
 import type { Entry } from "@/lib/history";
 import { usdFromRate } from "@/lib/money";
 import type { Holding, Quotes } from "@/lib/quotes";
-import { type Contact, store } from "@/wallet/store";
+import { type Contact, findContact } from "@/lib/contacts";
+import { store } from "@/wallet/store";
 import { useApp, useData } from "./app-state";
 import { clock, dayOf, initials, nameOfBond, qty, usd } from "./format";
 import { Flag, Icon } from "./parts";
@@ -19,14 +20,13 @@ export function recipientOf(e: Entry): string {
   const bytes = Uint8Array.from(e.remote.match(/../g) ?? [], (x) => parseInt(x, 16));
   return base58Encode(bytes);
 }
-const same = (a: string, b: string) => (a.startsWith("0x") ? a.toLowerCase() === b.toLowerCase() : a === b);
 
 export function nameOf(e: Entry, contacts: Contact[]): string {
   if (e.kind === "add") return e.sold.length === 1 ? nameOfBond(e.sold[0].code) + " added" : "Free test bonds added";
   if (e.kind === "unsent") return "Sold, not sent yet";
   if (e.kind === "back") return "Payment taken back";
   const address = e.kind === "receive" ? (e.from ?? "") : recipientOf(e);
-  const known = contacts.find((c) => same(c.address, address))?.name;
+  const known = findContact(contacts, address, e.network)?.name;
   return known ?? (address === TEST_WALLET ? "Snipbond's test wallet" : short(address));
 }
 /** Dollars for a line. Bonds and XLM are valued at today's test price, because the ledger does not state dollars. */

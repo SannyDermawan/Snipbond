@@ -1,8 +1,8 @@
+import { type Contact, readContacts } from "../lib/contacts";
 import type { Session } from "./session";
 import type { Source } from "../lib/assets";
 import type { Remote } from "../lib/networks";
 
-export type Contact = { name: string; address: string; network?: Remote };
 export type Theme = "light" | "dark";
 export type Settings = { keep: number; slip: number; from: Source | "ALL" };
 /**
@@ -45,7 +45,7 @@ export const store = {
       "accounts",
       read<Session[]>("accounts", []).filter((x) => x.address !== address),
     ),
-  contacts: () => read<Contact[]>("contacts", []),
+  contacts: () => readContacts(read<Contact[]>("contacts", [])),
   setContacts: (c: Contact[]) => write("contacts", c),
   settings: () => ({ ...DEFAULTS, ...read<Partial<Settings>>("settings", {}) }),
   setSettings: (s: Settings) => write("settings", s),

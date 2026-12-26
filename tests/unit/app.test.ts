@@ -7,6 +7,8 @@ import { bridgeRecipient, solanaTokenAccount } from "../../src/lib/bridge";
 import { CONTRACT_ID, PUBLIC_MARKET, USDC } from "../../src/lib/assets";
 import { movesOf, steady } from "../../src/lib/candles";
 import { readHistory } from "../../src/lib/history";
+import { findContact, networksText, putContact, readContacts, startOn } from "../../src/lib/contacts";
+import type { Entry } from "../../src/lib/history";
 import { explain, openingCents, type Part, partsOf, planSale, settle, xlmFor } from "../../src/lib/pay";
 import { rateFromUsd, toUnits } from "../../src/lib/money";
 import { type Holding, maxAdd, readQuotes, starterSet } from "../../src/lib/quotes";
@@ -308,5 +310,40 @@ describe("history of the other ways to pay", () => {
       { ...base, id: "9", type: "create_claimable_balance", source_account: G, asset: usdc, amount: "1.0000000", claimants: [{ destination: to }, { destination: G }] },
     ];
     expect(readHistory(G, m, rows)).toMatchObject([{ kind: "pay", to, usd: "1.0000000", heldBy: "9", sold: [{ code: "TESOURO" }] }]);
+  });
+});
+
+describe("contacts", () => {
+  const EVM_A = "0x5FBdef06AD1A0Dc828e4CA88c7618F3BCD76cb81".toLowerCase();
+  const STELLAR = "GCPBEK7OL5BN4URW6YVYDUYJ2I32QYF3Y6D2JCTMYPGORLFPOQO4WKGN";
+  test("saved before a contact could have several networks", () => {
+    const old = [
+      { name: "Jo", address: EVM_A, network: "Base" },
+      { name: "Maya", address: STELLAR },
+      { name: "Jo", address: EVM_A, network: "Arbitrum" },
+    ];
+    const now = readContacts(old);
+    expect(now).toEqual([
+      { name: "Jo", address: EVM_A, networks: ["Base", "Arbitrum"] },
+      { name: "Maya", address: STELLAR },
+    ]);
+    expect(readContacts(now)).toEqual(now);
+    expect(now.map(networksText)).toEqual(["Base and Arbitrum", "Stellar"]);
+  });
+  test("one address is one contact, whatever its capitals", () => {
+    const first = readContacts([{ name: "Jo", address: EVM_A, network: "Base" }]);
+    const upper = "0x" + EVM_A.slice(2).toUpperCase();
+    const next = putContact(first, { name: "Joko", address: upper, networks: ["Polygon"] });
+    expect(next).toEqual([{ name: "Joko", address: upper, networks: ["Polygon"] }]);
+    expect(findContact(next, EVM_A, "Ethereum")?.name).toBe("Joko");
+    expect(findContact(next, STELLAR)).toBeUndefined();
+  });
+  test("starts on the network of the last payment, if it is still one of theirs", () => {
+    const [jo] = readContacts([{ name: "Jo", address: EVM_A, networks: ["Base", "Polygon"] }]);
+    const paid = (network: string) => ({ kind: "pay", network }) as unknown as Entry;
+    const to = () => EVM_A;
+    expect(startOn(jo, [paid("Polygon"), paid("Base")], to)).toBe("Polygon");
+    expect(startOn(jo, [paid("Avalanche")], to)).toBe("Base");
+    expect(startOn(undefined, [], to)).toBe("");
   });
 });

@@ -1,44 +1,44 @@
 "use client";
 import { type FormEvent, useState } from "react";
-import { kind, networkOf, short } from "@/lib/address";
+import { kind, short } from "@/lib/address";
 import { CODES, type Source } from "@/lib/assets";
+import { findContact, inOrder, networksText, putContact, sameAddress, startOn } from "@/lib/contacts";
 import { EVM, type Remote } from "@/lib/networks";
 import { WALLET_NAME } from "@/wallet/session";
 import { store } from "@/wallet/store";
-import { useApp } from "./app-state";
+import { recipientOf } from "./activity";
+import { useApp, useData } from "./app-state";
 import { cents, initials, nameOfBond } from "./format";
 import { Dialog, Icon, useClose } from "./parts";
 
 export function Contacts() {
-  const { contacts, setContacts, setModal, setPrefill, setToast, go } = useApp();
+  const { contacts, setModal, setPrefill, go } = useApp();
+  const { history } = useData();
   return (
     <>
       {contacts.length > 0 && (
         <ul className="card list people">
-          {contacts.map((c, i) => (
-            <li key={c.address + c.network}>
+          {contacts.map((c) => (
+            <li key={c.address + c.name}>
               <span className="face">{initials(c.name)}</span>
               <span className="who">
                 <b>{c.name}</b>
                 <small>
-                  {short(c.address)}, on {networkOf(c.address, c.network)}
+                  {short(c.address)}, on {networksText(c)}
                 </small>
               </span>
               <button
                 className="x bare"
-                aria-label={"Remove " + c.name}
-                onClick={() => {
-                  setContacts(contacts.filter((_, j) => j !== i));
-                  setToast(c.name + " removed", () => setContacts(contacts));
-                }}
+                aria-label={"Edit " + c.name}
+                onClick={() => setModal({ kind: "contact", address: c.address, name: c.name })}
               >
-                <Icon k="x" />
+                <Icon k="edit" />
               </button>
               <button
                 className="btn a s"
                 aria-label={"Pay " + c.name}
                 onClick={() => {
-                  setPrefill({ to: c.address, network: c.network ?? "", from: [] });
+                  setPrefill({ to: c.address, network: startOn(c, history, recipientOf), from: [] });
                   go("pay");
                 }}
               >
@@ -61,25 +61,42 @@ export function Contacts() {
 
 export function ContactDialog({ address = "", network = "", known = "" }: { address?: string; network?: string; known?: string }) {
   const { contacts, setContacts, setModal, setToast, go } = useApp();
+  /** The contact this window was opened to change. */
+  const [was] = useState(() => contacts.find((c) => c.name === known && sameAddress(c.address, address)));
   const [name, setName] = useState(known);
   const [to, setTo] = useState(address);
-  const [net, setNet] = useState(network);
+  const [nets, setNets] = useState<Remote[]>(was?.networks ?? inOrder([network]));
   const [error, setError] = useState<{ at: "name" | "to" | "net"; text: string } | null>(null);
   const evm = kind(to) === "EVM";
+  /** Another contact that already has this address. Saving updates it. */
+  const twin = contacts.find((c) => c !== was && sameAddress(c.address, to));
+  const type = (value: string) => {
+    const a = value.trim();
+    setTo(a);
+    const old = findContact(contacts, a);
+    if (!old || old === was) return;
+    if (!name.trim()) setName(old.name);
+    setNets((now) => inOrder([...now, ...(old.networks ?? [])]));
+  };
   const save = (e: FormEvent) => {
     e.preventDefault();
-    const n = name.trim();
+    const n = name.trim().slice(0, 60);
     const fail = (at: "name" | "to" | "net", text: string, id: string) => {
       setError({ at, text });
       document.getElementById(id)?.focus();
     };
     if (!n) return fail("name", "Type a name you will recognise.", "cn");
     if (!kind(to)) return fail("to", "That is not a complete wallet address. Copy all of it and paste it again.", "ca");
-    if (!networkOf(to, net)) return fail("net", "Choose the network they use.", "ce");
-    setContacts([...contacts, { name: n.slice(0, 60), address: to, network: evm ? (net as Remote) : undefined }]);
+    if (evm && !nets.length) return fail("net", "Choose at least one network they use.", "ce");
+    setContacts(putContact(contacts, evm ? { name: n, address: to, networks: nets } : { name: n, address: to }, was));
     setModal(null);
     setToast(n + " saved");
     go("contacts");
+  };
+  const remove = () => {
+    setContacts(contacts.filter((c) => c !== was));
+    setModal(null);
+    setToast(was!.name + " removed", () => setContacts(contacts));
   };
   const wrong = (at: string) =>
     error?.at === at && (
@@ -88,7 +105,7 @@ export function ContactDialog({ address = "", network = "", known = "" }: { addr
       </div>
     );
   return (
-    <Dialog title="Add a contact" onClose={() => setModal(null)}>
+    <Dialog title={was ? "Edit contact" : "Add a contact"} onClose={() => setModal(null)}>
       <form onSubmit={save} noValidate>
         <div className="field">
           <label htmlFor="cn">Name</label>
@@ -103,23 +120,44 @@ export function ContactDialog({ address = "", network = "", known = "" }: { addr
             autoComplete="off"
             spellCheck={false}
             value={to}
-            onChange={(e) => setTo(e.target.value.trim())}
+            onChange={(e) => type(e.target.value)}
           />
-          {wrong("to")}
+          {wrong("to") || (twin && <div className="say">Already saved as {twin.name}. Saving updates that contact.</div>)}
         </div>
         {evm && (
           <div className="field">
-            <label htmlFor="ce">Network they use</label>
-            <select className="in" id="ce" value={net} onChange={(e) => setNet(e.target.value)}>
-              <option value="">Choose one</option>
-              {EVM.map((x) => (
-                <option key={x}>{x}</option>
+            <h3 className="label" id="cl">
+              Networks they use
+            </h3>
+            <div className="chips ticks" role="group" aria-labelledby="cl">
+              {EVM.map((x, i) => (
+                <button
+                  type="button"
+                  key={x}
+                  id={i ? undefined : "ce"}
+                  role="checkbox"
+                  aria-checked={nets.includes(x)}
+                  onClick={() => {
+                    setNets(inOrder(nets.includes(x) ? nets.filter((n) => n !== x) : [...nets, x]));
+                    setError(null);
+                  }}
+                >
+                  <span className="tick">
+                    <Icon k="ok" />
+                  </span>
+                  {x}
+                </button>
               ))}
-            </select>
-            {wrong("net")}
+            </div>
+            {wrong("net") || <div className="say">This address is the same on all of them. Tick only the ones they use.</div>}
           </div>
         )}
         <button className="btn a">Save contact</button>
+        {was && (
+          <button type="button" className="btn" onClick={remove}>
+            Remove contact
+          </button>
+        )}
       </form>
     </Dialog>
   );

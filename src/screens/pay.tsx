@@ -2,6 +2,7 @@
 import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { kind, networkOf } from "@/lib/address";
 import { type Source, TEST_WALLET } from "@/lib/assets";
+import { findContact, inOrder, putContact, startOn } from "@/lib/contacts";
 import { bridgeFee } from "@/lib/circle";
 import { parseCents } from "@/lib/money";
 import { EVM, isRemote, type Network } from "@/lib/networks";
@@ -100,8 +101,8 @@ function Again({ onPick }: { onPick: (address: string, network: string) => void 
 /** The whole payment on one page. `band` is the short form that sits on Home on large screens. */
 export function Pay({ band }: { band?: boolean }) {
   const wide = useWide();
-  const { contacts, settings, session, prefill, setPrefill, setModal, go } = useApp();
-  const { holdings, quotes } = useData();
+  const { contacts, setContacts, settings, session, prefill, setPrefill, setModal, setToast, go } = useApp();
+  const { holdings, quotes, history } = useData();
   const [to, setTo] = useState(prefill?.to ?? "");
   /** A whole address is shown as a wallet, not as a line of text. */
   const [asWallet, setAsWallet] = useState(!!prefill?.to);
@@ -136,7 +137,7 @@ export function Pay({ band }: { band?: boolean }) {
   const type = kind(to);
   const net = networkOf(to, picked);
   const remote = isRemote(net) ? net : null;
-  const contact = contacts.find((c) => c.address === to && (c.network ?? "") === (type === "EVM" ? picked : ""));
+  const contact = findContact(contacts, to, picked);
   const amount = parseCents(text);
   const [fee, retryFee] = useFee(net);
   const found = useRecipient(to, net, amount);
@@ -208,7 +209,7 @@ export function Pay({ band }: { band?: boolean }) {
   const paste = (address: string, whole = true) => {
     setTo(address);
     setAsWallet(whole && !!kind(address));
-    setPicked(contacts.find((c) => c.address === address)?.network ?? "");
+    setPicked(startOn(findContact(contacts, address), history, recipientOf));
     setMemo("");
     setShowMemo(false);
   };
@@ -312,6 +313,17 @@ export function Pay({ band }: { band?: boolean }) {
     who = <Help text="We could not look up this address." action="Try again" act={found.retry} />;
   } else if (viaXlm)
     who = `${them.opens ? "This wallet is new on Stellar and can't" : them.full ? "This wallet can't take this much USDC" : "This wallet can't"}${them.full ? "" : " receive USDC yet"}, so they would get XLM worth the same. We ask you first.`;
+  else if (contact && remote && contact.networks && !contact.networks.includes(remote))
+    who = (
+      <Help
+        text={`You have not saved ${remote} for ${contact.name}. Check with them that they use it.`}
+        action={"Save " + remote}
+        act={() => {
+          setContacts(putContact(contacts, { ...contact, networks: inOrder([...contact.networks!, remote]) }, contact));
+          setToast(`${remote} saved for ${contact.name}`);
+        }}
+      />
+    );
   else if (contact && net) who = "On " + net;
 
   const memoTooLong = new TextEncoder().encode(memo).length > 28;
@@ -441,7 +453,14 @@ export function Pay({ band }: { band?: boolean }) {
   const networks = type === "EVM" && (
     <div className="chips" role="group" aria-label="Network" id="net" tabIndex={-1}>
       {EVM.map((x) => (
-        <button type="button" key={x} aria-pressed={x === picked} onClick={() => setPicked(x)}>
+        <button
+          type="button"
+          key={x}
+          aria-pressed={x === picked}
+          aria-label={contact?.networks?.includes(x) ? x + ", saved" : undefined}
+          onClick={() => setPicked(x)}
+        >
+          {contact?.networks?.includes(x) && <Icon k="ok" />}
           {x}
         </button>
       ))}
@@ -632,11 +651,8 @@ export function Pay({ band }: { band?: boolean }) {
               {contacts.slice(0, 4).map((c) => (
                 <button
                   type="button"
-                  key={c.address + c.network}
-                  onClick={() => {
-                    paste(c.address);
-                    setPicked(c.network ?? "");
-                  }}
+                  key={c.address + c.name}
+                  onClick={() => paste(c.address)}
                 >
                   <span className="face">{initials(c.name)}</span>
                   {c.name}

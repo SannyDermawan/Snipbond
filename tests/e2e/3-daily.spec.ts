@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
-import { confirm, done, fill, giveBack, goesTo, log, me, notNow, openAccount, PAYEE, picture, review, test } from "./helpers";
+import { confirm, done, fill, giveBack, goesTo, log, me, newEvm, notNow, openAccount, PAYEE, picture, review, test } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 let page: Page;
@@ -23,7 +23,8 @@ test("saves a contact and pays them again in two clicks", async () => {
   await picture(page, "app-contacts");
 
   // Removing someone by mistake can be undone.
-  await page.getByRole("button", { name: "Remove Sam" }).click();
+  await page.getByRole("button", { name: "Edit Sam" }).click();
+  await page.getByRole("button", { name: "Remove contact" }).click();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("button", { name: "Pay Sam" })).toBeVisible();
 
@@ -33,6 +34,72 @@ test("saves a contact and pays them again in two clicks", async () => {
   await review(page); // click two
   await expect(page.getByRole("dialog")).toContainText("to Sam, on Stellar");
   await page.getByRole("button", { name: "Close" }).click();
+});
+
+test("one person on several networks", async () => {
+  // Saved by an older version of the app, with room for one network.
+  const jo = newEvm();
+  await page.evaluate(
+    (address) => localStorage.setItem("snipbond.contacts", JSON.stringify([{ name: "Jo", address, network: "Base" }])),
+    jo,
+  );
+  await page.reload();
+  await page.goto("/app#contacts");
+  await expect(page.getByText(", on Base", { exact: false })).toBeVisible();
+  const net = (n: string) => page.getByRole("group", { name: "Network", exact: true }).getByRole("button", { name: n });
+  await page.getByRole("button", { name: "Pay Jo" }).click();
+  await goesTo(page, jo);
+  await expect(net("Base")).toHaveAttribute("aria-pressed", "true");
+
+  // Another network keeps the name, says it is not saved, and saves it with one press.
+  await net("Arbitrum").click();
+  await expect(page.locator(".person")).toContainText("Jo");
+  await expect(page.getByText("You have not saved Arbitrum for Jo.")).toBeVisible();
+  await picture(page, "contact-not-saved");
+  await page.getByRole("button", { name: "Save Arbitrum" }).click();
+  await expect(page.getByText("You have not saved Arbitrum")).toHaveCount(0);
+  await expect(net("Arbitrum, saved")).toBeVisible();
+  await expect(net("Polygon, saved")).toHaveCount(0);
+
+  // Editing adds and removes networks, and needs at least one.
+  await page.goto("/app#contacts");
+  await expect(page.getByText("on Base and Arbitrum")).toBeVisible();
+  await page.getByRole("button", { name: "Edit Jo" }).click();
+  const box = (n: string) => page.getByRole("dialog").getByRole("checkbox", { name: n });
+  await box("Base").click();
+  await box("Arbitrum").click();
+  await page.getByRole("button", { name: "Save contact" }).click();
+  await expect(page.getByText("Choose at least one network they use.")).toBeVisible();
+  await box("Polygon").click();
+  await box("Base").click();
+  await picture(page, "contact-edit");
+  await page.getByRole("button", { name: "Save contact" }).click();
+  await expect(page.getByText("on Base and Polygon")).toBeVisible();
+
+  // The same address again updates the contact.
+  await page.getByRole("button", { name: "Add a contact" }).click();
+  await page.getByLabel("Wallet address").fill("0x" + jo.slice(2).toUpperCase());
+  await expect(page.getByText("Already saved as Jo.")).toBeVisible();
+  await expect(box("Polygon")).toBeChecked();
+  await page.getByRole("button", { name: "Save contact" }).click();
+  await expect(page.getByRole("button", { name: "Pay Jo" })).toHaveCount(1);
+  await picture(page, "contact-list");
+
+  // The name follows the payment everywhere, and the next one starts where the last one went.
+  await fill(page, jo, "1", ["USDY"]);
+  await net("Ethereum").click();
+  await review(page);
+  await expect(page.getByRole("dialog")).toContainText("to Jo, on Ethereum");
+  await page.getByRole("button", { name: "Close" }).click();
+  await net("Polygon").click();
+  await confirm(page);
+  await expect(page.getByRole("dialog")).toContainText("Jo received 1.00 USDC on Polygon");
+  await expect(page.getByRole("button", { name: "Save this person" })).toHaveCount(0);
+  await done(page);
+  await expect(page.locator(".latest, main").first()).toContainText("Jo");
+  await page.goto("/app#contacts");
+  await page.getByRole("button", { name: "Pay Jo" }).click();
+  await expect(net("Polygon")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("adds more of one bond, and shows its real price history", async () => {

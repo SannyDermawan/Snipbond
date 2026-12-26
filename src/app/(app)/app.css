@@ -916,6 +916,27 @@ input::placeholder {
   margin-left: -6px;
   font-size: 11px;
 }
+.chips button > svg.i {
+  width: 15px;
+  height: 15px;
+  margin-left: -3px;
+  color: inherit;
+}
+.list .act svg.i:last-child {
+  width: 17px;
+  height: 17px;
+  color: inherit;
+}
+.chips.ticks button {
+  padding-left: 11px;
+  color: var(--ink);
+}
+.ticks + .say {
+  margin-top: 8px;
+}
+form .btn + .btn {
+  margin-top: 10px;
+}
 .chips [aria-pressed="true"],
 .tabs [aria-pressed="true"] {
   background: var(--blue);

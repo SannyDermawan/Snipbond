@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import type { Transaction } from "@stellar/stellar-sdk";
 import { short } from "@/lib/address";
 import { type Market, PUBLIC_SITE, type Source } from "@/lib/assets";
+import { findContact, inOrder, putContact } from "@/lib/contacts";
 import { transferStatus } from "@/lib/circle";
 import type { Rate } from "@/lib/money";
 import type { Network, Remote } from "@/lib/networks";
@@ -185,7 +186,7 @@ export function PayDialog({
   onClose: () => void;
   onWithout: (c: Source) => void;
 }) {
-  const { session, contacts, refresh, setModal, go, reloadPending } = useApp();
+  const { session, contacts, setContacts, refresh, setModal, go, reloadPending } = useApp();
   const { market, holdings } = useData();
   const [order, setOrder] = useState(first);
   const [step, setStep] = useState<Step>({ at: first.way === "xlm" ? "agree" : "review" });
@@ -195,6 +196,10 @@ export function PayDialog({
   const copy = useCopy();
   const { to, network, parts, way } = order;
   const remote = way === "bridge" ? (network as Remote) : null;
+  const known = findContact(contacts, to, network);
+  /** They were saved, but not for the network of this payment. Stays once pressed, to show that it worked. */
+  const [adds] = useState(() => !!known?.networks && !!remote && !known.networks.includes(remote));
+  const added = !!remote && !!known?.networks?.includes(remote);
   const who = order.name ?? short(to);
   const own = session!.kind !== "test";
   const pays = cents(order.cents + order.fee);
@@ -361,7 +366,22 @@ export function PayDialog({
           <li>
             <CopyReceipt link={linkTo("/r/" + step.hash, market)} />
           </li>
-          {!contacts.some((c) => c.address === to) && (
+          {known && adds && (
+            <li>
+              <button
+                onClick={() =>
+                  !added && setContacts(putContact(contacts, { ...known, networks: inOrder([...known.networks!, network]) }, known))
+                }
+              >
+                Save {network} for {known.name}
+                <span className={added ? "act did" : "act"} aria-hidden="true">
+                  <Icon k={added ? "ok" : "add"} />
+                  {added ? "Saved" : "Save"}
+                </span>
+              </button>
+            </li>
+          )}
+          {!known && (
             <li>
               <button
                 onClick={() => {
@@ -453,7 +473,7 @@ export function ContinueDialog({ pending }: { pending: Pending }) {
   const { contacts, session, setModal, setToast, refresh, reloadPending } = useApp();
   const [step, setStep] = useState<Step>({ at: "review" });
   const close = () => setModal(null);
-  const who = contacts.find((c) => c.address === pending.to)?.name ?? short(pending.to);
+  const who = findContact(contacts, pending.to, pending.network)?.name ?? short(pending.to);
   const run = async () => {
     const show = (first: string, now: number) =>
       setStep({ at: "running", labels: [first, "Sending dollars to " + pending.network], now });

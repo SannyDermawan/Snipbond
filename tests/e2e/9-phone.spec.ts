@@ -304,6 +304,17 @@ test("the other screens, in both looks", async () => {
   await both("activity");
   await page.goto("/app#contacts");
   await both("contacts");
+  await page.getByRole("button", { name: "Add a contact" }).tap();
+  await page.getByLabel("Name").fill("Jo");
+  await page.getByLabel("Wallet address").fill("0x5fbdef06ad1a0dc828e4ca88c7618f3bcd76cb81");
+  for (const n of ["Base", "Polygon"]) await page.getByRole("checkbox", { name: n }).tap();
+  await both("contact-add");
+  await page.getByRole("button", { name: "Save contact" }).tap();
+  await both("contacts-jo");
+  await page.getByRole("button", { name: "Pay Jo" }).tap();
+  await page.getByRole("button", { name: "Arbitrum" }).tap();
+  await both("contact-pay");
+  await page.goto("/app#contacts");
   await fill(page, newStellar().publicKey(), "1");
   await expect(page.getByText(/This wallet is new on Stellar/)).toBeVisible();
   await review(page);

@@ -8,7 +8,8 @@ import { type Balances, getBalances } from "../lib/horizon";
 import { getQuotes, type Holding, holdingsOf, type Quotes } from "../lib/quotes";
 import { loadMarket, type Session } from "../wallet/session";
 import { stopped, tidy } from "../wallet/transfer";
-import { type Contact, type Pending, type Settings, store, type Theme } from "../wallet/store";
+import type { Contact } from "../lib/contacts";
+import { type Pending, type Settings, store, type Theme } from "../wallet/store";
 
 export type Data = {
   market: Market;

@@ -172,7 +172,10 @@ test("a payment that is still being sent is never called stopped", async () => {
   });
   await page.getByRole("button", { name: /^Pay \$/ }).click();
   await expect(heading(page)).toHaveText("Payment sent", { timeout: 120_000 });
-  const { seen, saved } = await page.evaluate(() => window as unknown as { seen: string[]; saved: number });
+  const { seen, saved } = await page.evaluate(() => {
+    const w = window as unknown as { seen: string[]; saved: number };
+    return { seen: w.seen, saved: w.saved };
+  });
   expect(saved).toBeGreaterThan(3); // it was saved, so closing the page then would have lost nothing
   expect(seen).toEqual([]);
   await done(page);
