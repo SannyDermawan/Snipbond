@@ -732,7 +732,7 @@ export function Pay({ band }: { band?: boolean }) {
           {input}
         </div>
         <div className={wrongAmount ? "say bad" : "say"} id="ah" role="status">
-          {wrongAmount || `You have ${cents(total)}`}
+          {wrongAmount || `${touch && !text && typing !== "am" ? "Tap to type any amount. " : ""}You have ${cents(total)}`}
         </div>
         {quick(QUICK)}
       </section>

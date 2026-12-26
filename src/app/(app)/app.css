@@ -1001,7 +1001,7 @@ form .btn + .btn {
   content: attr(data-v) / "";
   white-space: pre;
 }
-.own .fit:has(:placeholder-shown)::after {
+.fit:has(:placeholder-shown)::after {
   color: var(--mute);
 }
 .fit::after,

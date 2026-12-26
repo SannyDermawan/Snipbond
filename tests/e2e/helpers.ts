@@ -99,7 +99,7 @@ export async function details(page: Page) {
   await expect(heading(page)).toHaveText(/^Where the .+ comes from$/);
 }
 export async function closeDetails(page: Page) {
-  await page.getByRole("dialog").getByRole("button", { name: "Done", exact: true }).last().click();
+  await page.locator("dialog .sheet > .btn.a").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 export const picks = (page: Page) => page.getByRole("dialog").locator(".picks").getByRole("checkbox");
