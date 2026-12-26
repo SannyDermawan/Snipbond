@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { confirm, done, fill, giveBack, heading, log, me, newEvm, newStellar, openAccount, PAYEE, picture, review, test } from "./helpers";
+import { confirm, done, fill, giveBack, heading, leave, log, me, newEvm, newStellar, openAccount, PAYEE, picture, review, test } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 let page: Page;
@@ -7,7 +7,7 @@ test.beforeAll(async ({ browser }) => {
   page = await browser.newPage();
   await openAccount(page);
 });
-test.afterAll(() => page.close());
+test.afterAll(() => leave(page));
 test.afterEach(() => page.unrouteAll({ behavior: "ignoreErrors" }));
 const blocked = () => expect(page.getByRole("button", { name: "Review payment" })).toBeDisabled();
 

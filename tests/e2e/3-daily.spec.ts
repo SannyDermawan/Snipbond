@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
-import { confirm, done, fill, giveBack, goesTo, log, me, newEvm, notNow, openAccount, PAYEE, picture, review, test } from "./helpers";
+import { confirm, done, fill, giveBack, goesTo, leave, log, me, newEvm, notNow, openAccount, PAYEE, picture, review, test } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 let page: Page;
@@ -8,7 +8,7 @@ test.beforeAll(async ({ browser }) => {
   page = await browser.newPage();
   await openAccount(page);
 });
-test.afterAll(() => page.close());
+test.afterAll(() => leave(page));
 
 test("saves a contact and pays them again in two clicks", async () => {
   await fill(page, PAYEE, "1", ["TESOURO", "USDY"]);

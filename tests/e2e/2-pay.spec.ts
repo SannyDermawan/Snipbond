@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { BOND, confirm, done, fill, giveBack, log, newEvm, newSolana, openAccount, PAYEE, picture, test } from "./helpers";
+import { BOND, confirm, done, fill, giveBack, leave, log, newEvm, newSolana, openAccount, PAYEE, picture, test } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 let page: Page;
@@ -7,12 +7,12 @@ test.beforeAll(async ({ browser }) => {
   page = await browser.newPage();
   await openAccount(page);
 });
-test.afterAll(() => page.close());
+test.afterAll(() => leave(page));
 
 // Official USTRY and CETES test tokens are scarce, so those payments are a few cents.
 for (const [bond, amount] of [
   ["USTRY", "0.10"],
-  ["CETES", "0.02"],
+  ["CETES", "0.01"],
   ["TESOURO", "1"],
   ["GILTS", "1"],
   ["USDY", "1"],

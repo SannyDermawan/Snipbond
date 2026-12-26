@@ -150,3 +150,9 @@ export async function onStellar(address: string) {
     usdc: balances.find((b) => b.asset_code === "USDC")?.balance,
   };
 }
+/** Closes the page of a whole file. A test that failed half way did not give its bonds back yet. */
+export async function leave(page: Page) {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  if (await page.evaluate(() => !!localStorage.getItem("snipbond.session")).catch(() => false)) await giveBack(page).catch(() => {});
+  await page.close();
+}

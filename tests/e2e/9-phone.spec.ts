@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { createAccount, addMix, done, fill, giveBack, goesTo, heading, newStellar, notNow, pay, PAYEE, picture, review, test } from "./helpers";
+import { addMix, createAccount, done, fill, giveBack, goesTo, heading, leave, newStellar, notNow, pay, PAYEE, picture, review, test } from "./helpers";
 
 /** The app the way a phone shows it: touch, a phone's width, and our own large keys. */
 test.describe.configure({ mode: "serial" });
@@ -15,7 +15,7 @@ test.beforeAll(async ({ browser }) => {
     colorScheme: "dark",
   });
 });
-test.afterAll(() => page.close());
+test.afterAll(() => leave(page));
 
 /** Both looks of the same screen. */
 async function both(name: string) {
