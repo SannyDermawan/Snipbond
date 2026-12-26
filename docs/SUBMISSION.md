@@ -19,13 +19,19 @@ Today you have to choose. Bonds earn, but you cannot pay a friend with them. Dig
 
 No loan. No selling everything first. No money sitting idle "just in case".
 
+**Made for the person who pays.** You keep your savings in tokenized bonds, and you have people to pay. We start with freelancers and small business owners who keep their income in bonds and pay contractors or suppliers a few times a month. That they want this is our assumption. We have not proven it yet.
+
+**One approval instead of four.** Paying $5 from three bonds with a wallet and a swap takes three sales and a payment, and you work out every amount yourself. With Snipbond you type $5 and approve once.
+
+**The price cannot run away from you.** You sell to live offers on Stellar's own exchange. If a price moves more than 0.5% before the sale, everything is cancelled and you keep your bonds. You can set that limit from 0.1% to 5%.
+
 People already save in digital dollars and get paid in them. But dollars sitting in your own wallet earn nothing by default. The Block estimates that holders give up about $12 billion of interest a year, and a US law passed in 2025 bars issuers from paying it.
 
 Tokenized government bonds do earn. The catch is spending them. Few people accept a bond as payment, so you sell first, wait, then send.
 
 Snipbond puts those real-world assets to work as money you can spend, by joining the sale and the payment.
 
-**More than a wallet with a swap button.** Snipbond is not a wallet, and it does not sell bonds. You connect the wallet you already use and pay with the bonds you already have. With a swap, paying $5 from three bonds takes three sales and a payment, four approvals, and you work out the amounts yourself. With Snipbond you type what your friend should get and approve once. If any part fails, nothing is sold.
+**More than a wallet with a swap button.** Snipbond is not a wallet, and it does not sell bonds. You connect the wallet you already use and pay with the bonds you already have. A swap changes what you hold. Snipbond gets someone paid.
 
 **What makes it effortless, today on testnet**
 

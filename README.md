@@ -23,7 +23,13 @@ Today you have to choose. Bonds earn, but you cannot pay a friend with them. Dig
 
 No loan. No selling everything first. No money sitting idle "just in case".
 
-That is what Snipbond is for. The rest is there to make it effortless:
+**Made for the person who pays.** You keep your savings in tokenized bonds, and you have people to pay. We start with freelancers and small business owners who keep their income in bonds and pay contractors or suppliers a few times a month. That they want this is our assumption. We have not proven it yet.
+
+**One approval instead of four.** Paying $5 from three bonds with a wallet and a swap takes three sales and a payment, and you work out every amount yourself. With Snipbond you type $5 and approve once. [Compare them side by side](#more-than-a-wallet-with-a-swap-button).
+
+**The price cannot run away from you.** You sell to live offers on Stellar's own exchange. If a price moves more than 0.5% before the sale, everything is cancelled and you keep your bonds. You can set that limit from 0.1% to 5%.
+
+The rest is there to make it effortless:
 
 - **Pay almost anywhere.** Stellar, Solana, Base, Arbitrum, Ethereum, Polygon and Avalanche. The other person does not need Snipbond.
 - **Your best bonds stay.** The savings that earn least pay first. You choose nothing, unless you want to.
@@ -95,7 +101,7 @@ Tokenized government bonds do earn. The catch is spending them. Few people accep
 
 So people keep extra dollars aside "just in case", and that money earns nothing.
 
-**Who it is for first:** freelancers and small business owners who are paid in USDC and pay others a few times a month. That people like this want Snipbond is our assumption. We have not proven it yet.
+**Who feels this first:** people who hold their savings in bonds and have to pay others, like a freelancer who pays a contractor or a shop owner who pays a supplier. Snipbond is for them, the ones who pay. The people they pay do not need it.
 
 ## How Snipbond solves it
 
