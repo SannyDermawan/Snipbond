@@ -6,12 +6,13 @@ import { ISSUER, USDC_ISSUER } from "./candles";
  * payment asks, "how much of this bond gives exactly this many dollars", and stops there. Nothing is signed or sent.
  */
 const HORIZON = "https://horizon.stellar.org";
-/** The payments we try, in dollars. */
+/** The payments the status page tries, in dollars. */
 export const TRIED = [5, 20] as const;
-/** Bonds that have to be sold, or null when nobody buys that much. */
+/** One sale of one bond. */
 export type Trial = {
-  sells: Record<(typeof TRIED)[number], number | null>;
-  /** Dollars lost on the $20 sale against the middle between the best buyer and the best seller. */
+  /** Bonds that have to be sold, or null when nobody buys that much. */
+  sells: number | null;
+  /** Dollars lost against the middle between the best buyer and the best seller. */
   lost: number | null;
 };
 type Hop = { source_amount: string };
@@ -32,19 +33,16 @@ export function lostOn(dollars: number, sold: number | null, book: Book): number
   return Math.max(0, (sold * (Number(bid.price) + Number(sell.price))) / 2 - dollars);
 }
 
-export async function tryPayments(code: Code): Promise<Trial> {
+export async function trySale(code: Code, dollars: number): Promise<Trial> {
   const issuer = ISSUER[code];
-  const sold = (dollars: number) =>
+  const [routes, book] = await Promise.all([
     ask<{ _embedded: { records: Hop[] } }>("/paths/strict-receive", {
       source_assets: `${code}:${issuer}`,
       destination_asset_type: "credit_alphanum4",
       destination_asset_code: "USDC",
       destination_asset_issuer: USDC_ISSUER,
-      destination_amount: String(dollars),
-    }).then((r) => cheapest(r._embedded.records));
-  const [five, twenty, book] = await Promise.all([
-    sold(5),
-    sold(20),
+      destination_amount: dollars.toFixed(2),
+    }),
     ask<Book>("/order_book", {
       selling_asset_type: type(code),
       selling_asset_code: code,
@@ -55,5 +53,6 @@ export async function tryPayments(code: Code): Promise<Trial> {
       limit: "1",
     }),
   ]);
-  return { sells: { 5: five, 20: twenty }, lost: lostOn(20, twenty, book) };
+  const sells = cheapest(routes._embedded.records);
+  return { sells, lost: lostOn(dollars, sells, book) };
 }

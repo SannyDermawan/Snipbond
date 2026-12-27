@@ -146,7 +146,8 @@ export async function loadMarket(published: Market): Promise<{ market: Market; p
 function checkOpening(tx: Transaction, me: string, m: Market) {
   const known = new Set([...CODES.map((c) => keyOf(assetOf(m, c))), keyOf(USDC)]);
   const fine = (o: Transaction["operations"][number]) => {
-    if ((o.source ?? tx.source) !== me) return o.type === "createAccount" || (o.type === "payment" && o.destination === me);
+    if ((o.source ?? tx.source) !== me)
+      return o.type === "createAccount" || (o.type === "payment" && o.destination === me);
     return o.type === "changeTrust" && "code" in o.line && known.has(`${o.line.code}:${o.line.issuer}`);
   };
   if (tx.source === me || !tx.operations.every(fine))
@@ -154,7 +155,11 @@ function checkOpening(tx: Transaction, me: string, m: Market) {
 }
 
 /** One transaction from the market that opens this account with bonds in it. Only the account's own yes is added here. */
-async function open(s: Session, published: Market, on: (s: AddStep) => void): Promise<{ hash: string; market: Market; short: Code[] }> {
+async function open(
+  s: Session,
+  published: Market,
+  on: (s: AddStep) => void,
+): Promise<{ hash: string; market: Market; short: Code[] }> {
   const { TransactionBuilder, submit } = await signing();
   for (let i = 0; ; i++) {
     const body = { address: s.address, wallet: s.kind !== "test" };
@@ -238,7 +243,11 @@ export async function addTestBonds(
     }
     on("send");
     try {
-      const { hash, short = [] } = await post<{ hash: string; short?: Code[] }>("/api/add", { address: s.address, code, cents });
+      const { hash, short = [] } = await post<{ hash: string; short?: Code[] }>("/api/add", {
+        address: s.address,
+        code,
+        cents,
+      });
       return { hash, market, short };
     } catch (e) {
       // The server switched to a practice market, so the account needs that market's tokens.

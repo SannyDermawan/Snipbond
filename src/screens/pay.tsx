@@ -1,13 +1,24 @@
 "use client";
 import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { kind, networkOf } from "@/lib/address";
-import { type Source, TEST_WALLET } from "@/lib/assets";
+import { POOLED, type Source, TEST_WALLET } from "@/lib/assets";
 import { accountInside } from "@/lib/strkey";
 import { findContact, inOrder, putContact, startOn } from "@/lib/contacts";
 import { bridgeFee } from "@/lib/circle";
 import { parseCents } from "@/lib/money";
 import { EVM, isRemote, type Network } from "@/lib/networks";
-import { lookUp, openingCents, type Part, partsOf, planBest, planSale, type Recipient, settle, usable, xlmFor } from "@/lib/pay";
+import {
+  lookUp,
+  openingCents,
+  type Part,
+  partsOf,
+  planBest,
+  planSale,
+  type Recipient,
+  settle,
+  usable,
+  xlmFor,
+} from "@/lib/pay";
 import { RATES, RATES_FROM } from "@/lib/rates";
 import { signing } from "@/wallet/session";
 import { totalOf, useApp, useData } from "./app-state";
@@ -104,7 +115,7 @@ function Again({ onPick }: { onPick: (address: string, network: string) => void 
 export function Pay({ band }: { band?: boolean }) {
   const wide = useWide();
   const { contacts, setContacts, settings, session, prefill, setPrefill, setModal, setToast, go } = useApp();
-  const { holdings, quotes, history } = useData();
+  const { holdings, quotes, history, market } = useData();
   const [to, setTo] = useState(prefill?.to ?? "");
   /** A whole address is shown as a wallet, not as a line of text. */
   const [asWallet, setAsWallet] = useState(!!prefill?.to);
@@ -129,6 +140,8 @@ export function Pay({ band }: { band?: boolean }) {
   /** The field the big keys type into. */
   const [typing, setTyping] = useState<"am" | Source | null>(null);
   const [order, setOrder] = useState<Order | null>(null);
+  /** Looking for the shortest way to sell and send, just before the last check opens. */
+  const [routing, setRouting] = useState(false);
   const touch = useTouch();
   const wallet = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -157,7 +170,13 @@ export function Pay({ band }: { band?: boolean }) {
   const from = on ? spendable.filter((h) => on.includes(h.code)) : usable(spendable, []);
   const available = totalOf(from);
   const cost = amount + (fee ?? 0);
-  const plan = (cents: number) => (even ? planSale : planBest)(from, cents, from.map((h) => h.code), settings.slip);
+  const plan = (cents: number) =>
+    (even ? planSale : planBest)(
+      from,
+      cents,
+      from.map((h) => h.code),
+      settings.slip,
+    );
   const shared = !mine && from.length ? plan(cost) : null;
   const own: Partial<Record<Source, string>> =
     mine ?? Object.fromEntries((amount && shared ? shared : []).map((p) => [p.code, dollars(p.cents)]));
@@ -174,11 +193,7 @@ export function Pay({ band }: { band?: boolean }) {
   const before = useRef(cost);
   useEffect(() => {
     if (mine && cost && covered === before.current)
-      putOwn(
-        covered
-          ? settle(cost, owns)
-          : new Map(plan(cost)?.map((p) => [p.code, p.cents])),
-      );
+      putOwn(covered ? settle(cost, owns) : new Map(plan(cost)?.map((p) => [p.code, p.cents])));
     before.current = cost;
   }, [cost]);
   const all = () => {
@@ -198,7 +213,12 @@ export function Pay({ band }: { band?: boolean }) {
     setEven(false);
     if (!mine) return;
     // Without a bond, the others pay its part.
-    const rest = adds ? null : settle(cost, owns.filter((o) => o.code !== c));
+    const rest = adds
+      ? null
+      : settle(
+          cost,
+          owns.filter((o) => o.code !== c),
+        );
     if (rest) putOwn(rest);
     else setMine({ ...mine, [c]: "" });
   };
@@ -236,7 +256,11 @@ export function Pay({ band }: { band?: boolean }) {
     wrongAmount = <Help text={`Payments to ${remote} start at $1.00.`} action="Make it $1.00" act={() => put(100)} />;
   else if (amount && viaXlm && !xlm)
     wrongAmount = (
-      <Help text="Our test market cannot pay in XLM right now." action="Use our test wallet" act={() => paste(TEST_WALLET)} />
+      <Help
+        text="Our test market cannot pay in XLM right now."
+        action="Use our test wallet"
+        act={() => paste(TEST_WALLET)}
+      />
     );
   else if (amount && viaXlm && them.opens && amount < least)
     wrongAmount = (
@@ -268,11 +292,18 @@ export function Pay({ band }: { band?: boolean }) {
     );
   else if (amount && fee === null)
     wrongAmount = (
-      <Help text={`Circle, which carries dollars to ${remote}, did not tell us its fee.`} action="Ask again" act={retryFee} />
+      <Help
+        text={`Circle, which carries dollars to ${remote}, did not tell us its fee.`}
+        action="Ask again"
+        act={retryFee}
+      />
     );
-  else if (!from.length) wrongBonds = <Help text="Pick at least one to pay from." action="Use all my bonds" act={all} />;
+  else if (!from.length)
+    wrongBonds = <Help text="Pick at least one to pay from." action="Use all my bonds" act={all} />;
   else if (amount && cost > available)
-    wrongBonds = <Help text={`These hold ${cents(available)}, which is not enough.`} action="Use all my bonds" act={all} />;
+    wrongBonds = (
+      <Help text={`These hold ${cents(available)}, which is not enough.`} action="Use all my bonds" act={all} />
+    );
   else if (over)
     wrongBonds = (
       <Help
@@ -284,7 +315,9 @@ export function Pay({ band }: { band?: boolean }) {
   else if (amount && mine && covered !== cost)
     wrongBonds = (
       <Help
-        text={covered < cost ? `${cents(cost - covered)} still to cover.` : `That is ${cents(covered - cost)} too much.`}
+        text={
+          covered < cost ? `${cents(cost - covered)} still to cover.` : `That is ${cents(covered - cost)} too much.`
+        }
         action={covered < cost ? "Add the rest" : "Take it off"}
         act={() => putOwn(settle(cost, owns))}
       />
@@ -345,16 +378,31 @@ export function Pay({ band }: { band?: boolean }) {
   const pays = new Map(amount || mine ? parts?.map((p) => [p.code, p.cents]) : []);
   const name =
     contact?.name ??
-    (to === TEST_WALLET ? "Snipbond's test wallet" : them?.opens ? "A new wallet" : net ? "A wallet on " + net : "Their wallet");
-  const review = (e?: FormEvent) => {
+    (to === TEST_WALLET
+      ? "Snipbond's test wallet"
+      : them?.opens
+        ? "A new wallet"
+        : net
+          ? "A wallet on " + net
+          : "Their wallet");
+  const review = async (e?: FormEvent) => {
     e?.preventDefault();
     if (missing) {
       const at = document.getElementById(missing);
       at?.scrollIntoView({ block: "center" });
       return at?.focus();
     }
-    if (stuck || checking || !parts || typeof fee !== "number") return;
+    if (stuck || checking || routing || !parts || typeof fee !== "number") return;
     (document.activeElement as HTMLElement | null)?.blur();
+    let once: Pick<Order, "parts" | "sales"> | null = null;
+    if (remote && parts.some((p) => POOLED.includes(p.code))) {
+      setRouting(true);
+      // Without an answer soon, the payment simply takes the usual way.
+      const late = new Promise<null>((r) => setTimeout(() => r(null), 5000));
+      const ask = signing().then((s) => s.inOneGo(market, parts, settings.slip));
+      once = await Promise.race([ask.catch(() => null), late]);
+      setRouting(false);
+    }
     setOrder({
       to,
       network: net as Network,
@@ -367,6 +415,7 @@ export function Pay({ band }: { band?: boolean }) {
       cents: amount,
       fee,
       parts,
+      ...once,
     });
   };
   const shows = amount > 0 && total >= cost;
@@ -380,7 +429,10 @@ export function Pay({ band }: { band?: boolean }) {
       if (!touch) return e.currentTarget.select();
       // Once the keys are up, bring the field above them.
       const box = e.currentTarget.closest(".card, .band, li");
-      setTimeout(() => box?.scrollIntoView({ block: id === "am" && (band || !wide) ? "start" : "nearest", behavior: "smooth" }), 60);
+      setTimeout(
+        () => box?.scrollIntoView({ block: id === "am" && (band || !wide) ? "start" : "nearest", behavior: "smooth" }),
+        60,
+      );
     },
     onBlur: () => {
       // A moment later, so that the page does not move away from the finger that is pressing something else.
@@ -396,7 +448,10 @@ export function Pay({ band }: { band?: boolean }) {
     </div>
   );
   const sheet = details && (
-    <Dialog title={amount ? `Where the ${cents(cost)} comes from` : "Where the money comes from"} onClose={() => setDetails(false)}>
+    <Dialog
+      title={amount ? `Where the ${cents(cost)} comes from` : "Where the money comes from"}
+      onClose={() => setDetails(false)}
+    >
       <p className="lead">
         {mine
           ? "Type how much each one pays."
@@ -415,7 +470,13 @@ export function Pay({ band }: { band?: boolean }) {
             const pay = pays.get(h.code);
             return (
               <li key={h.code} className={used ? "" : "unused"}>
-                <button type="button" role="checkbox" aria-checked={used} disabled={blocked} onClick={() => toggle(h.code)}>
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={used}
+                  disabled={blocked}
+                  onClick={() => toggle(h.code)}
+                >
                   <span className="tick">
                     <Icon k="ok" />
                   </span>
@@ -479,7 +540,8 @@ export function Pay({ band }: { band?: boolean }) {
         {mine ? "Choose for me" : "Type my own amounts"}
       </button>
       <p className="fine">
-        What the real bonds earn in a year, from their issuers on {RATES_FROM}, before currency moves. Test tokens earn nothing.
+        What the real bonds earn in a year, from their issuers on {RATES_FROM}, before currency moves. Test tokens earn
+        nothing.
       </p>
       <CloseButton>Done</CloseButton>
       {touch && typing && typing !== "am" && (
@@ -504,7 +566,16 @@ export function Pay({ band }: { band?: boolean }) {
   const taken = (
     <span id="sm">
       Taken from your savings
-      {remote && (typeof fee === "number" ? <>, with a fee of <b>{cents(fee)}</b></> : fee === undefined ? ". Checking the fee…" : "")}
+      {remote &&
+        (typeof fee === "number" ? (
+          <>
+            , with a fee of <b>{cents(fee)}</b>
+          </>
+        ) : fee === undefined ? (
+          ". Checking the fee…"
+        ) : (
+          ""
+        ))}
     </span>
   );
   const networks = type === "EVM" && (
@@ -559,7 +630,11 @@ export function Pay({ band }: { band?: boolean }) {
   const person = (
     <div className="person" ref={wallet} tabIndex={-1} data-to={to}>
       <span className="face">
-        {contact || to === TEST_WALLET ? initials(name.replace("Snipbond's", "S").replace("wallet", "")) : <Icon k="wallet" />}
+        {contact || to === TEST_WALLET ? (
+          initials(name.replace("Snipbond's", "S").replace("wallet", ""))
+        ) : (
+          <Icon k="wallet" />
+        )}
       </span>
       <span className="who">
         <small>Paying</small>
@@ -635,8 +710,14 @@ export function Pay({ band }: { band?: boolean }) {
   );
   const keys = touch && typing === "am" && <Keypad inline={wide && !band} value={text} onChange={setText} />;
   const submit = (
-    <button className={missing ? "btn" : "btn a"} disabled={stuck || (!missing && (checking || !parts))}>
-      {!missing && !stuck && checking ? (band ? "Checking…" : "Checking their wallet…") : "Continue"}
+    <button className={missing ? "btn" : "btn a"} disabled={stuck || routing || (!missing && (checking || !parts))}>
+      {routing
+        ? "Checking the price…"
+        : !missing && !stuck && checking
+          ? band
+            ? "Checking…"
+            : "Checking their wallet…"
+          : "Continue"}
     </button>
   );
   const input = (
@@ -716,7 +797,9 @@ export function Pay({ band }: { band?: boolean }) {
   return (
     <form onSubmit={review} className={className} noValidate>
       <section className="card who-gets">
-        <h2 className={asWallet && type ? "hidden" : "ask"}>{asWallet && type ? whom : <label htmlFor="to">{whom}</label>}</h2>
+        <h2 className={asWallet && type ? "hidden" : "ask"}>
+          {asWallet && type ? whom : <label htmlFor="to">{whom}</label>}
+        </h2>
         {asWallet && type ? person : slot}
         {networks}
         <div className={wrong ? "say bad" : "say"} id="th" role="status">
@@ -734,7 +817,8 @@ export function Pay({ band }: { band?: boolean }) {
           {input}
         </div>
         <div className={wrongAmount ? "say bad" : "say"} id="ah" role="status">
-          {wrongAmount || `${touch && !text && typing !== "am" ? "Tap to type any amount. " : ""}You have ${cents(total)}`}
+          {wrongAmount ||
+            `${touch && !text && typing !== "am" ? "Tap to type any amount. " : ""}You have ${cents(total)}`}
         </div>
         {quick(QUICK)}
       </section>

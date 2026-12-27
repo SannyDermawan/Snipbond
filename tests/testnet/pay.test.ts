@@ -8,7 +8,7 @@ import { activate, getBalances, PASSPHRASE } from "@/lib/horizon";
 import { fromUnits } from "@/lib/money";
 import { explain, lookUp, openingCents, type Part, planSale, xlmFor } from "@/lib/pay";
 import { getQuotes, holdingsOf } from "@/lib/quotes";
-import { buildHeld, buildSale, buildSend, buildTakeBack, buildTx, buildXlmSale, submit, toAsset } from "@/lib/tx";
+import { buildHeld, buildSale, buildSend, buildTakeBack, buildTx, buildXlmSale, inOneGo, submit, toAsset } from "@/lib/tx";
 import { addBonds, openAccount, prepareClaim } from "@/server/engine";
 import { serve } from "@/server/market";
 
@@ -23,6 +23,8 @@ const run = (tx: Transaction, key: Keypair) => {
   return submit(tx);
 };
 const holdings = async () => holdingsOf(market, await getQuotes(market), await getBalances(me));
+/** The pools only know the official test tokens, and those come from our public market, which needs its key. */
+const needsOfficial = (t: { skip: (why: string) => void }) => market.mode !== "public" && t.skip("needs the public market");
 const usdcOf = async (k: Keypair) => (await getBalances(k.publicKey())).tokens[keyOf(USDC)];
 
 beforeAll(async () => {
@@ -156,6 +158,44 @@ test("the sender can take back what nobody collected", async () => {
   await run(await buildTakeBack(me, id), payer);
   expect(await usdcOf(payer)).toBe("0.5000000");
   expect((await getHistory(me, market))[0]).toMatchObject({ kind: "back", usd: "0.5000000" });
+});
+
+test("one approval sells US and Mexican bonds and sends the dollars to Base", async (t) => {
+  needsOfficial(t);
+  const to = "0x" + "22".repeat(20);
+  const fee = await bridgeFee("Base");
+  const before = await getBalances(me);
+  const of = (b: typeof before, code: "USTRY" | "CETES" | "TESOURO") => Number(b.tokens[keyOf({ code, issuer: market.issuers[code] })]);
+  const plan = planSale(await holdings(), 100 + fee, ["USTRY", "CETES"], 0.5) as Part[];
+  const route = (await inOneGo(market, plan, 0.5))!;
+  expect(route.parts.map((p) => p.code)).toEqual(["USTRY", "CETES"]);
+  const tx = await buildSend(me, to, "Base", 100, fee, route.sales);
+  expect(tx.operations).toHaveLength(1);
+  const hash = await run(tx, payer);
+  console.log("sold and sent", hash);
+  const after = await getBalances(me);
+  // Dollars passed through. Only the two bonds went down, by what the pools asked.
+  expect(after.tokens[keyOf(USDC)]).toBe(before.tokens[keyOf(USDC)]);
+  expect(of(after, "TESOURO")).toBe(of(before, "TESOURO"));
+  const sold = route.parts.map((p) => ({ code: p.code, amount: fromUnits(p.sell) }));
+  expect(of(before, "USTRY") - of(after, "USTRY")).toBeCloseTo(Number(sold[0].amount), 3);
+  expect((await getHistory(me, market))[0]).toMatchObject({ kind: "pay", network: "Base", hash, usd: "1.0000000", sold: [{ code: "USTRY" }, { code: "CETES" }] });
+});
+
+test("one approval does nothing at all when a price moved past its limit", async (t) => {
+  needsOfficial(t);
+  const plan = planSale(await holdings(), 100, ["USTRY", "CETES"], 0.5) as Part[];
+  const route = (await inOneGo(market, plan, 0.5))!;
+  const before = (await getBalances(me)).tokens;
+  const sales = [route.sales[0], { ...route.sales[1], max: "1" }];
+  const failure = await buildSend(me, "0x" + "22".repeat(20), "Base", 80, 20, sales).then(
+    () => null,
+    (e) => explain(e, plan),
+  );
+  expect(failure).toMatchObject({ title: "The payment was cancelled" });
+  expect((await getBalances(me)).tokens).toEqual(before);
+  // Bonds without a pool keep the way with two approvals.
+  expect(await inOneGo(market, planSale(await holdings(), 100, ["USTRY", "TESOURO"], 0.5) as Part[], 0.5)).toBeNull();
 });
 
 test("scarce test bonds go back into the market", async () => {

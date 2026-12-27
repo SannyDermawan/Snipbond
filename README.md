@@ -4,7 +4,7 @@
 
 Snipbond is a payment app on Stellar for people who keep their savings in tokenized government bonds. When you pay someone, it sells just enough of your bonds to cover that payment and sends exactly that amount in USDC, on Stellar or to six other networks through Circle. Unlike a wallet with a swap button, it takes one approval on Stellar instead of a swap and a send, sells the bonds that earn the least first so your best ones keep working, and refuses any price worse than the limit you set. On Stellar the money arrives in under 5 seconds, with no loan and no selling everything first. The rest of your bonds stay in your wallet and keep earning, so you never need to keep idle dollars on the side.
 
-**Live app:** [snipbond.vercel.app](https://snipbond.vercel.app/app) · **Contract:** [on testnet](https://stellar.expert/explorer/testnet/contract/CDVUJU335HMT2UHFTUMOBSUTTOOUW7SQA6VKDSO6AYEP3CI4MEVVIRVI) · **Proof:** [test payments](#proof-on-testnet) · **For judges:** [try it in one minute](#try-it-in-one-minute) and [where to look](#where-to-look-for-each-judging-criterion)
+**Live app:** [snipbond.vercel.app](https://snipbond.vercel.app/app) · **Contract:** [on testnet](https://stellar.expert/explorer/testnet/contract/CASOHQUKAWH3MKKDOO6VCQZ2HFAVJGUNPRKDXPX3FHE6RNFEDCHTT7VJ) · **Proof:** [test payments](#proof-on-testnet) · **For judges:** [try it in one minute](#try-it-in-one-minute) and [where to look](#where-to-look-for-each-judging-criterion)
 
 [![CI](https://github.com/SannyDermawan/Snipbond/actions/workflows/ci.yml/badge.svg)](https://github.com/SannyDermawan/Snipbond/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-1a45b8)
 
@@ -174,7 +174,7 @@ These support [the main advantage](#spend-5-the-other-115-keeps-earning). Each o
 
 ## Proof on testnet
 
-Contract: [`CDVUJU335HMT2UHFTUMOBSUTTOOUW7SQA6VKDSO6AYEP3CI4MEVVIRVI`](https://stellar.expert/explorer/testnet/contract/CDVUJU335HMT2UHFTUMOBSUTTOOUW7SQA6VKDSO6AYEP3CI4MEVVIRVI)
+Contract: [`CASOHQUKAWH3MKKDOO6VCQZ2HFAVJGUNPRKDXPX3FHE6RNFEDCHTT7VJ`](https://stellar.expert/explorer/testnet/contract/CASOHQUKAWH3MKKDOO6VCQZ2HFAVJGUNPRKDXPX3FHE6RNFEDCHTT7VJ)
 
 These payments were made with the deployed app on 24 and 26 December 2026. Each amount is what arrived.
 

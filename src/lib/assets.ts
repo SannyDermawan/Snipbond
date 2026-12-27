@@ -29,6 +29,12 @@ export type Market = {
 };
 export const PUBLIC_MARKET: Market = { ...published.market, mode: "public" };
 export const CONTRACT_ID: string = published.contract;
+/** Ours, now and before. Payments through an older one stay readable. */
+export const OUR_CONTRACTS: string[] = [published.contract, ...published.earlier];
+/** Soroswap's router on testnet. */
+export const ROUTER_ID: string = published.router;
+/** Bonds with an official pool against USDC there, so one contract call can sell them and send the dollars on. */
+export const POOLED: Source[] = ["USTRY", "CETES"];
 export const PUBLIC_SITE: string = published.site;
 /** Ours, for people who want to try a payment and have nobody to pay. */
 export const TEST_WALLET: string = published.testWallet;

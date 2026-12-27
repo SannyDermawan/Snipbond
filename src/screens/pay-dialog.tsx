@@ -7,6 +7,7 @@ import { findContact, inOrder, putContact } from "@/lib/contacts";
 import { transferStatus } from "@/lib/circle";
 import type { Rate } from "@/lib/money";
 import type { Network, Remote } from "@/lib/networks";
+import type { PoolSale } from "@/lib/tx";
 import { explain, type Part, type Problem } from "@/lib/pay";
 import { accountInside } from "@/lib/strkey";
 import { FriendlyError, sign, signing } from "@/wallet/session";
@@ -14,6 +15,7 @@ import { transfer, whileSending } from "@/wallet/transfer";
 import { type Pending, store } from "@/wallet/store";
 import { totalOf, useApp, useData } from "./app-state";
 import { BOND_TEXT, cents, codeText, nameOfBond, units } from "./format";
+import { MainnetCheck } from "./realmarket";
 import { ChainLinks, Cut, Dialog, Flag, Icon, Rows, useClose } from "./parts";
 
 export type Order = {
@@ -30,6 +32,8 @@ export type Order = {
   cents: number;
   fee: number;
   parts: Part[];
+  /** Set when one contract call can sell these bonds and send the dollars to another network, in one approval. */
+  sales?: PoolSale[];
 };
 type Step =
   | { at: "agree" }
@@ -209,14 +213,19 @@ export function PayDialog({
 
   const run = async () => {
     const ask = own ? "Approve it in your wallet" : "Approving";
-    const sells = remote && parts.some((p) => p.code !== "USDC");
-    const labels = remote
-      ? [
-          ...(sells ? [own ? "Approve the sale in your wallet" : "Approving the sale", "Selling just enough bonds"] : []),
-          own ? "Approve the transfer in your wallet" : "Approving the transfer",
-          "Sending dollars to " + network,
-        ]
-      : [ask, way === "kept" ? "Selling and putting it in their name" : "Selling and paying in one go"];
+    const { sales } = order;
+    const sells = remote && !sales && parts.some((p) => p.code !== "USDC");
+    const labels = sales
+      ? [ask, "Selling just enough bonds and sending dollars to " + network]
+      : remote
+        ? [
+            ...(sells
+              ? [own ? "Approve the sale in your wallet" : "Approving the sale", "Selling just enough bonds"]
+              : []),
+            own ? "Approve the transfer in your wallet" : "Approving the transfer",
+            "Sending dollars to " + network,
+          ]
+        : [ask, way === "kept" ? "Selling and putting it in their name" : "Selling and paying in one go"];
     const show = (now: number) => setStep({ at: "running", labels, now });
     /** The name of a payment to another network, once it can stop half way. */
     let id = "";
@@ -240,7 +249,15 @@ export function PayDialog({
           hash = await send(await buildSale(market, me, parts, me), () => show(1));
         }
         const at = sells ? 2 : 0;
-        const p: Pending = { sale: hash || crypto.randomUUID(), from: me, to, network: remote, cents: order.cents, fee: order.fee };
+        const p: Pending = {
+          sale: hash || crypto.randomUUID(),
+          from: me,
+          to,
+          network: remote,
+          cents: order.cents,
+          fee: order.fee,
+          sales,
+        };
         id = p.sale;
         hash = await whileSending(p, () => {
           store.addPending(p);
@@ -371,7 +388,10 @@ export function PayDialog({
             <li>
               <button
                 onClick={() =>
-                  !added && setContacts(putContact(contacts, { ...known, networks: inOrder([...known.networks!, network]) }, known))
+                  !added &&
+                  setContacts(
+                    putContact(contacts, { ...known, networks: inOrder([...known.networks!, network]) }, known),
+                  )
                 }
               >
                 Save {network} for {known.name}
@@ -401,8 +421,8 @@ export function PayDialog({
         </ul>
         {!remote && !step.claim && (
           <p className="fine">
-            This is test money. Many wallets, MetaMask among them, may only show Stellar&apos;s real network, so it may not
-            appear there. The record above is the proof.
+            This is test money. Many wallets, MetaMask among them, may only show Stellar&apos;s real network, so it may
+            not appear there. The record above is the proof.
           </p>
         )}
         <div className="go">
@@ -462,15 +482,26 @@ export function PayDialog({
           [way === "kept" ? "They collect" : "Arrives as", worth],
           ["Fee", remote ? cents(order.fee) : "Under $0.01"],
           ...(order.memo ? ([["Memo", order.memo]] as [string, string][]) : []),
-          ...(way === "kept" ? [] : ([["Takes", remote ? "Usually under 30 seconds" : "About 5 seconds"]] as [string, string][])),
+          ...(way === "kept"
+            ? []
+            : ([["Takes", remote ? "Usually under 30 seconds" : "About 5 seconds"]] as [string, string][])),
         ]}
       />
       <details className="quiet-more sold">
         <summary>See what is sold</summary>
         <SoldList parts={parts} limits />
-        <p className="fine">If a price moves past its limit while you pay, everything is cancelled and you keep your bonds.</p>
+        <p className="fine">
+          If a price moves past its limit while you pay, everything is cancelled and you keep your bonds.
+        </p>
       </details>
-      {own && remote && <p className="fine">Your wallet asks you twice: once to sell, once to send.</p>}
+      {own && remote && parts.some((p) => p.code !== "USDC") && (
+        <p className="fine">
+          {order.sales
+            ? "Your wallet asks you once. The bonds are sold and the dollars are sent together, or nothing happens."
+            : "Your wallet asks you twice: once to sell, once to send."}
+        </p>
+      )}
+      <MainnetCheck parts={parts} />
       <button className="btn a" onClick={run}>
         Pay {cents(order.cents)}
       </button>
@@ -503,16 +534,26 @@ export function ContinueDialog({ pending }: { pending: Pending }) {
         close();
         return setToast("This payment was already sent");
       }
-      setStep({ at: "running", labels: ["The transfer is on Stellar", "Sending dollars to " + pending.network], now: 1 });
+      setStep({
+        at: "running",
+        labels: ["The transfer is on Stellar", "Sending dollars to " + pending.network],
+        now: 1,
+      });
       const arrival = await waitForArrival(hash);
       setStep({ at: "done", hash, arrival, late: !arrival });
     } catch (e) {
       const p = store.pending(session!.address).find((x) => x.sale === pending.sale);
       setStep({
         at: "failed",
+        pending: p,
         problem: p?.sent
           ? stoppedAs(p)
-          : { title: problemOf(e).title, text: "The dollars are still in your wallet as USDC. Try again when you are ready." },
+          : pending.sales
+            ? problemOf(e)
+            : {
+                title: problemOf(e).title,
+                text: "The dollars are still in your wallet as USDC. Try again when you are ready.",
+              },
       });
       reloadPending();
     }
@@ -542,6 +583,8 @@ export function ContinueDialog({ pending }: { pending: Pending }) {
           <ChainLinks hash={done.hash} remote={pending.network} arrival={done.arrival} />
           <CloseButton>Done</CloseButton>
         </>
+      ) : step.at === "failed" && !step.pending ? (
+        <CloseButton>Close</CloseButton>
       ) : (
         <>
           <Rows rows={[["Network fee", cents(pending.fee)]]} />

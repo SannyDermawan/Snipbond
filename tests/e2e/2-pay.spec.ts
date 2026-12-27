@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { BOND, confirm, done, fill, giveBack, leave, log, newEvm, newSolana, next, openAccount, PAYEE, picture, test } from "./helpers";
+import { BOND, confirm, done, fill, giveBack, leave, log, newEvm, newSolana, next, openAccount, pay, PAYEE, picture, review, test } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 let page: Page;
@@ -25,16 +25,17 @@ for (const [bond, amount] of [
     await done(page);
   });
 
-for (const [network, to] of [
-  ["Solana", newSolana()],
-  ["Base", newEvm()],
-  ["Arbitrum", newEvm()],
-  ["Ethereum", newEvm()],
-  ["Polygon", newEvm()],
-  ["Avalanche", newEvm()],
+// The first two come from US bonds, which are sold and sent in one transaction. The others take two.
+for (const [network, to, bond] of [
+  ["Solana", newSolana(), "USTRY"],
+  ["Base", newEvm(), "USTRY"],
+  ["Arbitrum", newEvm(), "USDY"],
+  ["Ethereum", newEvm(), "USDY"],
+  ["Polygon", newEvm(), "USDY"],
+  ["Avalanche", newEvm(), "USDY"],
 ])
   test(`pays someone on ${network}`, async () => {
-    await fill(page, to, "1");
+    await fill(page, to, "1", [bond]);
     if (network !== "Solana") {
       await expect(page.getByText("This address works on several networks")).toBeVisible();
       await page.getByRole("group", { name: "Network" }).getByRole("button", { name: network }).click();
@@ -42,7 +43,20 @@ for (const [network, to] of [
     await expect(next(page)).toBeEnabled();
     const fee = await page.locator("#sm b").textContent();
     if (network === "Base") await picture(page, "app-pay-base");
-    const paid = await confirm(page);
+    await review(page);
+    if (network === "Base") {
+      // The same payment, priced against the real buyers on mainnet, and kept apart from this one.
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("button", { name: "Check mainnet price" }).click();
+      await expect(dialog.getByText("It would go through, and lose under $0.01 to the price.")).toBeVisible();
+      await expect(dialog.getByText(/No money was sent, and your payment stays on testnet/)).toBeVisible();
+      await dialog.locator(".mainnet").scrollIntoViewIfNeeded();
+      await picture(page, "app-mainnet");
+    }
+    const paid = await pay(page);
+    const calls = await (await fetch(`https://horizon-testnet.stellar.org/transactions/${paid.hash}/operations`)).json();
+    const sold = calls._embedded.records[0].asset_balance_changes.some((c: { asset_code?: string }) => c.asset_code === "USTRY");
+    expect(sold).toBe(bond === "USTRY");
     await expect(page.getByRole("dialog")).toContainText("received 1.00 USDC on " + network);
     // Straight to the other network's own record, without a detour.
     const there = await page.getByRole("link", { name: "View on " + network }).getAttribute("href");

@@ -3,7 +3,16 @@
  *   stellar contract build && npx tsx scripts/deploy-contract.ts
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { Address, hash, Keypair, Operation, rpc, scValToNative, TransactionBuilder, type xdr } from "@stellar/stellar-sdk";
+import {
+  Address,
+  hash,
+  Keypair,
+  Operation,
+  rpc,
+  scValToNative,
+  TransactionBuilder,
+  type xdr,
+} from "@stellar/stellar-sdk";
 import published from "../src/config/public-market.json";
 import { USDC } from "../src/lib/assets";
 import { activate, PASSPHRASE } from "../src/lib/horizon";
@@ -37,10 +46,17 @@ const made = await run(
     address: new Address(k.publicKey()),
     wasmHash: hash(wasm),
     salt: crypto.getRandomValues(new Uint8Array(32)),
-    constructorArgs: [new Address(toAsset(USDC).contractId(PASSPHRASE)).toScVal(), new Address(MESSENGER).toScVal()],
+    constructorArgs: [
+      new Address(toAsset(USDC).contractId(PASSPHRASE)).toScVal(),
+      new Address(MESSENGER).toScVal(),
+      new Address(published.router).toScVal(),
+    ],
   }),
 );
 const contract = String(scValToNative(made.value!));
 console.log("contract", contract, made.hash);
 const target = new URL("../src/config/public-market.json", import.meta.url);
-writeFileSync(target, `${JSON.stringify({ ...published, contract }, null, 2)}\n`);
+writeFileSync(
+  target,
+  `${JSON.stringify({ ...published, contract, earlier: [...published.earlier, published.contract] }, null, 2)}\n`,
+);

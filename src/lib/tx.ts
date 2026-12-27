@@ -9,14 +9,15 @@ import {
   nativeToScVal,
   Operation,
   rpc,
+  scValToNative,
   type Transaction,
   TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
-import { assetOf, CONTRACT_ID, keyOf, type Market, routeOf, type Token, USDC } from "./assets";
+import { assetOf, CONTRACT_ID, keyOf, type Market, POOLED, ROUTER_ID, routeOf, type Token, USDC } from "./assets";
 import { bridgeRecipient } from "./bridge";
 import { getBalances, loadAccount, PASSPHRASE, submitXdr } from "./horizon";
-import { centsToUnits, fromUnits, type Rate } from "./money";
+import { centsToUnits, fromUnits, type Rate, withLimit } from "./money";
 import { REMOTE, type Remote } from "./networks";
 import { type Part, xlmFor } from "./pay";
 
@@ -113,19 +114,73 @@ export async function buildHeld(m: Market, from: string, parts: Part[], to: stri
 export const buildTakeBack = (from: string, balanceId: string) =>
   buildTx(from, [Operation.claimClaimableBalance({ balanceId })]);
 
-/** The contract call that hands USDC to Circle. `cents` is what arrives, `fee` goes on top. */
+const i128 = (n: bigint) => nativeToScVal(n, { type: "i128" });
+const contractOf = (t: Token) => toAsset(t).contractId(PASSPHRASE);
+/** One bond to sell inside the contract call: exactly this much USDC, for at most `max` of the token. */
+export type PoolSale = { token: string; usdc: string; max: string };
+/**
+ * The same sale through Soroswap's pools, where the contract can sell the bonds and send the dollars under one
+ * approval. Null when a bond has no pool there, or when the pool would take more of it than was agreed.
+ */
+export async function inOneGo(
+  m: Market,
+  parts: Part[],
+  limit: number,
+): Promise<{ parts: Part[]; sales: PoolSale[] } | null> {
+  const bonds = parts.filter((p) => p.code !== "USDC");
+  if (m.mode !== "public" || !bonds.length || !bonds.every((p) => POOLED.includes(p.code))) return null;
+  const soroban = new rpc.Server(RPC_URL);
+  const out = await Promise.all(
+    parts.map(async (p) => {
+      if (p.code === "USDC") return { part: p };
+      const token = contractOf(assetOf(m, p.code));
+      const usdc = centsToUnits(p.cents);
+      const path = xdr.ScVal.scvVec([token, contractOf(USDC)].map((a) => new Address(a).toScVal()));
+      const question = new TransactionBuilder(new Account(m.maker, "0"), { fee: FEE, networkPassphrase: PASSPHRASE })
+        .addOperation(new Contract(ROUTER_ID).call("router_get_amounts_in", i128(usdc), path))
+        .setTimeout(30)
+        .build();
+      const answer = await soroban.simulateTransaction(question);
+      if (!rpc.Api.isSimulationSuccess(answer)) return null;
+      const [sell] = scValToNative(answer.result!.retval) as bigint[];
+      if (sell <= 0n || sell > p.max) return null;
+      const roomy = withLimit(sell, limit);
+      const max = roomy < p.max ? roomy : p.max;
+      return { part: { ...p, sell, max }, sale: { token, usdc: String(usdc), max: String(max) } };
+    }),
+  );
+  if (out.some((x) => !x)) return null;
+  return { parts: out.map((x) => x!.part), sales: out.flatMap((x) => x!.sale ?? []) };
+}
+
+/**
+ * The contract call that hands USDC to Circle. `cents` is what arrives, `fee` goes on top. With `sales`, the
+ * contract sells those bonds first, in the same call.
+ */
 export async function buildSend(
   from: string,
   to: string,
   network: Remote,
   cents: number,
   fee: number,
+  sales?: PoolSale[],
 ): Promise<Transaction> {
   const { recipient, owner } = bridgeRecipient(to);
-  const i128 = (n: bigint) => nativeToScVal(n, { type: "i128" });
   const call = new Contract(CONTRACT_ID).call(
-    "send",
+    sales ? "sell_and_send" : "send",
     new Address(from).toScVal(),
+    ...(sales
+      ? [
+          xdr.ScVal.scvVec(
+            sales.map((s) =>
+              nativeToScVal(
+                { max_in: BigInt(s.max), token: new Address(s.token), usdc: BigInt(s.usdc) },
+                { type: { max_in: ["symbol", "i128"], token: ["symbol"], usdc: ["symbol", "i128"] } },
+              ),
+            ),
+          ),
+        ]
+      : []),
     i128(centsToUnits(cents + fee)),
     i128(centsToUnits(fee)),
     nativeToScVal(REMOTE[network].domain, { type: "u32" }),
@@ -145,7 +200,8 @@ export async function buildSend(
         .build();
       return await soroban.prepareTransaction(draft);
     } catch (e) {
-      if (i === 4) throw e;
+      // A price that moved too far does not come back by asking again and again.
+      if (i === (sales ? 1 : 4)) throw e;
       await new Promise((r) => setTimeout(r, 1500));
     }
   }

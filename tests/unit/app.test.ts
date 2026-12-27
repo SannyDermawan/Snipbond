@@ -128,6 +128,22 @@ describe("history", () => {
     expect(e).toMatchObject({ kind: "pay", network: "Base", hash: "b", saleHash: "a", usd: "1.0000000", sold: [{ code: "TESOURO", amount: "4.6" }] });
     expect(recipientOf(e)).toBe(EVM.toLowerCase());
   });
+  test("reads a payment that sold and sent in one transaction", () => {
+    const one = send("b", "2026-12-24T00:00:10Z");
+    const change = (code: "USTRY" | "USDC", from: string, to: string, amount: string) => ({
+      type: "transfer", from, to, amount, asset_code: code, asset_issuer: code === "USDC" ? USDC.issuer : m.issuers[code],
+    });
+    const row = {
+      ...one,
+      parameters: [one.parameters[0], b64(nativeToScVal("sell_and_send", { type: "symbol" })), one.parameters[2], b64(xdr.ScVal.scvVec([])), ...one.parameters.slice(3)],
+      asset_balance_changes: [change("USTRY", me, other, "0.7"), change("USDC", other, me, "1.0000000"), change("USDC", me, other, "1.0600000")],
+    };
+    // A sale from before that was never sent is not part of it.
+    const [e, left] = readHistory(me, m, [row, pathPayment("a", me, "2026-12-24T00:00:00Z")]);
+    expect(e).toMatchObject({ kind: "pay", network: "Base", usd: "1.0000000", sold: [{ code: "USTRY", amount: "0.7" }, { code: "USDC", amount: "0.0600000" }] });
+    expect(e.saleHash).toBeUndefined();
+    expect(left.kind).toBe("unsent");
+  });
   test("shows a sale that was never sent", () => {
     expect(readHistory(me, m, [pathPayment("a", me, "2026-12-24T00:00:00Z")])[0].kind).toBe("unsent");
   });

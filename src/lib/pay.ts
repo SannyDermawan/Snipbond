@@ -89,6 +89,11 @@ export async function lookUp(address: string, cents: number): Promise<Recipient>
 }
 
 export type Problem = { title: string; text: string; /** The bond that caused it, if one did. */ code?: Source };
+/** A contract call does everything or nothing, and a price past its limit is the usual reason for nothing. */
+const CANCELLED: Problem = {
+  title: "The payment was cancelled",
+  text: "The price probably moved past your limit while you were paying, so nothing was sold and nothing was sent. Review the payment and try again.",
+};
 /** Turns a network answer into words. `parts` is used to name the bond that stopped the payment. */
 export function explain(e: unknown, parts: Part[] = [], nameOf: (c: Source) => string = (c) => c): Problem {
   const { tx, ops } = failureOf(e);
@@ -127,6 +132,9 @@ export function explain(e: unknown, parts: Part[] = [], nameOf: (c: Source) => s
         title: "Their wallet just changed",
         text: "Something changed in their wallet while you were paying. Nothing was sold. Review the payment and try again.",
       };
+    case "function_trapped":
+    case "resource_limit_exceeded":
+      return CANCELLED;
   }
   if (tx === "tx_bad_auth" || tx === "tx_bad_auth_extra")
     return {
@@ -146,6 +154,7 @@ export function explain(e: unknown, parts: Part[] = [], nameOf: (c: Source) => s
       text: "Stellar charges a tiny fee in XLM, and your wallet has run out of it. Nothing was sold.",
     };
   const message = e instanceof Error ? e.message : String((e as { message?: unknown })?.message ?? "");
+  if (/HostError/.test(message)) return CANCELLED;
   if (/reject|declin|denied|cancel|closed/i.test(message))
     return { title: "You did not approve it", text: "Nothing was sold. You can try again whenever you like." };
   if (/fetch|network|timeout|timed out|aborted|load failed/i.test(message))

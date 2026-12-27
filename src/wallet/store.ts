@@ -2,6 +2,7 @@ import { type Contact, readContacts } from "../lib/contacts";
 import type { Session } from "./session";
 import type { Source } from "../lib/assets";
 import type { Remote } from "../lib/networks";
+import type { PoolSale } from "../lib/tx";
 
 export type Theme = "light" | "dark";
 export type Settings = { keep: number; slip: number; from: Source | "ALL" };
@@ -16,6 +17,8 @@ export type Pending = {
   network: Remote;
   cents: number;
   fee: number;
+  /** Bonds that are sold in the same transaction. Then nothing is sold unless the dollars leave too. */
+  sales?: PoolSale[];
   /** The signed transfer, kept from the moment before it goes out. Sending the same one again can never pay twice. */
   sent?: Sent;
 };

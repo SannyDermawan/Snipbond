@@ -1,4 +1,4 @@
-import { type Code, CODES, CONTRACT_ID, keyOf, type Market, type Source, USDC } from "./assets";
+import { type Code, CODES, keyOf, type Market, OUR_CONTRACTS, type Source, USDC } from "./assets";
 import { heldStory } from "./held";
 import { isNotFound, list } from "./horizon";
 import { fromUnits, toUnits } from "./money";
@@ -56,17 +56,30 @@ export type Row = {
   claimant?: string;
   balance_id?: string;
   parameters?: { value: string; type: string }[];
+  /** What a contract call moved, token by token. */
+  asset_balance_changes?: {
+    type: string;
+    from?: string;
+    to?: string;
+    amount: string;
+    asset_code?: string;
+    asset_issuer?: string;
+  }[];
 };
 /** Stellar's own faucet. What it gives is for network fees, not a payment from someone. */
 const FRIENDBOT = "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR";
 const sum = (a: string[]) => fromUnits(a.reduce((t, x) => t + toUnits(x), 0n));
 
-/** Reads a call to our contract's `send` from the raw parameters the network shows. */
+/** Reads a call to our contract's `send` or `sell_and_send` from the raw parameters the network shows. */
 export function readSend(params: { value: string }[] = []) {
-  if (params.length !== 8) return null;
-  const [contract, name, from, amount, fee, domain, recipient, owner] = params.map((p) => readValue(p.value));
+  const [contract, name, from, ...rest] = params.map((p) => readValue(p.value));
+  // The sales come first in the longer one. What they really cost is in the balance changes.
+  if (name === "sell_and_send") rest.shift();
+  else if (name !== "send") return null;
+  if (rest.length !== 5 || !OUR_CONTRACTS.includes(String(contract))) return null;
+  const [amount, fee, domain, recipient, owner] = rest;
   const network = byDomain(Number(domain));
-  if (contract !== CONTRACT_ID || name !== "send" || !network) return null;
+  if (!network) return null;
   if (typeof amount !== "bigint" || typeof fee !== "bigint") return null;
   const bytes = (owner ?? recipient) as Uint8Array;
   return {
@@ -98,8 +111,18 @@ function readOne(me: string, m: Market, hash: string, ops: Row[]): Entry | null 
 
   const call = ops.find((r) => r.type === "invoke_host_function");
   const send = call && readSend(call.parameters);
-  if (send && send.from === me)
-    return { ...base, kind: "pay", network: send.network, usd: send.usd, remote: send.remote, sold: [] };
+  if (send && send.from === me) {
+    // Empty for a plain `send`: its bonds were sold in the transaction before it.
+    const changes = call.asset_balance_changes ?? [];
+    const together = changes.flatMap((c): Sold[] => {
+      const code = c.from === me && codeOf(m, c.asset_code, c.asset_issuer);
+      return code ? [{ code, amount: c.amount }] : [];
+    });
+    const fromBonds = sum(changes.filter((c) => c.to === me && c.asset_code === USDC.code).map((c) => c.amount));
+    const cash = send.total - toUnits(fromBonds);
+    if (together.length && cash > 0n) together.push({ code: "USDC", amount: fromUnits(cash) });
+    return { ...base, kind: "pay", network: send.network, usd: send.usd, remote: send.remote, sold: together };
+  }
 
   const held = ops.find((r) => r.type === "create_claimable_balance" && r.asset === keyOf(USDC));
   if (held && (held.source_account ?? me) === me) {
@@ -150,9 +173,9 @@ export function readHistory(me: string, m: Market, rows: Row[]): Entry[] {
   const groups = new Map<string, Row[]>();
   for (const r of rows) groups.set(r.transaction_hash, [...(groups.get(r.transaction_hash) ?? []), r]);
   const out = [...groups].flatMap(([hash, ops]) => readOne(me, m, hash, ops) ?? []);
-  // A payment to another network is two transactions: the sale, then the send that follows it.
+  // A payment to another network can be two transactions: the sale, then the send that follows it.
   for (let i = 0; i < out.length; i++) {
-    if (out[i].network === "Stellar") continue;
+    if (out[i].network === "Stellar" || out[i].sold.length) continue;
     const j = out.findIndex((e, k) => k > i && e.kind === "unsent");
     if (j < 0) continue;
     out[i] = { ...out[i], saleHash: out[j].hash, sold: out[j].sold };

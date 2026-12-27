@@ -1,71 +1,89 @@
 "use client";
 import { useEffect, useState } from "react";
 import { type Code, CODES } from "@/lib/assets";
-import { type Trial, TRIED, tryPayments } from "@/lib/realmarket";
-import { BOND_TEXT, nameOfBond, qty } from "./format";
-import { Flag, Rows } from "./parts";
+import type { Part } from "@/lib/pay";
+import { type Trial, TRIED, trySale } from "@/lib/realmarket";
+import { cents, nameOfBond, qty } from "./format";
+import { Flag } from "./parts";
 
-type State = Trial | "offline" | undefined;
-function useTrial(code: Code): State {
-  const [trial, setTrial] = useState<State>();
-  useEffect(() => {
-    let live = true;
-    tryPayments(code).then(
-      (t) => live && setTrial(t),
-      () => live && setTrial("offline"),
+const lost = (n: number) => (n < 0.01 ? "under $0.01" : "$" + n.toFixed(2));
+
+/**
+ * Asks Stellar's real network what this same payment would sell there. It stands apart from the payment, because
+ * the payment itself runs on testnet. Nothing is signed or sent.
+ */
+export function MainnetCheck({ parts }: { parts: Part[] }) {
+  const [state, setState] = useState<"idle" | "asking" | "offline" | (Trial & Part)[]>("idle");
+  // Dollars that are already in the wallet are not sold, so they have no price to check.
+  const sold = parts.filter((p) => p.code !== "USDC");
+  if (!sold.length) return null;
+  const check = () => {
+    setState("asking");
+    Promise.all(sold.map(async (p) => ({ ...p, ...(await trySale(p.code as Code, p.cents / 100)) }))).then(
+      setState,
+      () => setState("offline"),
     );
-    return () => {
-      live = false;
-    };
-  }, [code]);
-  return trial;
-}
-const lost = (n: number) => (n < 0.01 ? "Under $0.01" : "$" + n.toFixed(2));
-
-/** The same payment, tried against the real buyers of one bond. Nothing is sent. */
-export function RealMarket({ code }: { code: Code }) {
-  const t = useTrial(code);
-  const dead = t && t !== "offline" && TRIED.every((d) => t.sells[d] === null);
+  };
+  if (state === "idle" || state === "asking")
+    return (
+      <button type="button" className="btn w s check" onClick={check} disabled={state === "asking"}>
+        {state === "asking" ? "Checking mainnet…" : "Check mainnet price"}
+      </button>
+    );
+  const none = state !== "offline" && state.filter((t) => t.sells === null);
+  const total = state !== "offline" ? state.reduce((a, t) => a + (t.lost ?? 0), 0) : 0;
   return (
-    <section className="card real">
-      <h2>On the real market right now</h2>
-      {!t ? (
-        <p className="fine" role="status">
-          Asking Stellar&apos;s real network…
-        </p>
-      ) : t === "offline" ? (
-        <p className="fine">Stellar&apos;s real network did not answer.</p>
-      ) : dead ? (
-        <p className="fine">
-          Nobody there buys {BOND_TEXT[code].name} for dollars yet. A payment from them would be cancelled, and you would
-          keep your bonds.
-        </p>
+    <section className="mainnet" role="status">
+      <h3>The same payment on mainnet</h3>
+      {state === "offline" ? (
+        <p>Stellar&apos;s real network did not answer.</p>
       ) : (
         <>
-          <Rows
-            rows={[
-              ...TRIED.map((d): [string, string] => {
-                const n = t.sells[d];
-                return [`To pay $${d}`, n === null ? "Not enough buyers" : `Sells ${qty(n)} ${code}`];
-              }),
-              ...(t.lost === null ? [] : ([["Lost to the price on $20", lost(t.lost)]] as [string, string][])),
-            ]}
-          />
-          <p className="fine">We only ask for the price. Nothing is signed or sent, and no real money moves.</p>
+          <p>
+            <b>
+              {none && none.length
+                ? `It would not go through. Nobody there buys enough ${none.map((t) => nameOfBond(t.code)).join(" or ")} for dollars yet.`
+                : `It would go through, and lose ${lost(total)} to the price.`}
+            </b>
+          </p>
+          <ul>
+            {state.map((t) => (
+              <li key={t.code}>
+                {t.sells === null
+                  ? `No buyers for ${cents(t.cents)} of ${t.code}`
+                  : `${qty(t.sells)} ${t.code} for ${cents(t.cents)}`}
+              </li>
+            ))}
+          </ul>
         </>
       )}
+      <p className="fine">Real prices, asked just now. No money was sent, and your payment stays on testnet.</p>
+      <button type="button" className="lk" onClick={check}>
+        Check again
+      </button>
     </section>
   );
 }
 
 function Row({ code }: { code: Code }) {
-  const t = useTrial(code);
-  const cell = (d: (typeof TRIED)[number]) => {
-    if (!t) return "…";
-    if (t === "offline") return "–";
-    const n = t.sells[d];
+  const [tries, setTries] = useState<Trial[] | "offline">();
+  useEffect(() => {
+    let live = true;
+    Promise.all(TRIED.map((d) => trySale(code, d))).then(
+      (t) => live && setTries(t),
+      () => live && setTries("offline"),
+    );
+    return () => {
+      live = false;
+    };
+  }, [code]);
+  const cell = (i: number) => {
+    if (!tries) return "…";
+    if (tries === "offline") return "–";
+    const n = tries[i].sells;
     return n === null ? "No buyers" : qty(n);
   };
+  const gone = tries && tries !== "offline" ? tries[TRIED.length - 1].lost : null;
   return (
     <tr>
       <td>
@@ -77,10 +95,10 @@ function Row({ code }: { code: Code }) {
           </span>
         </span>
       </td>
-      {TRIED.map((d) => (
-        <td key={d}>{cell(d)}</td>
+      {TRIED.map((d, i) => (
+        <td key={d}>{cell(i)}</td>
       ))}
-      <td className="hm">{t && t !== "offline" && t.lost !== null ? lost(t.lost) : "–"}</td>
+      <td className="hm">{gone === null ? "–" : lost(gone)}</td>
     </tr>
   );
 }
@@ -89,10 +107,10 @@ function Row({ code }: { code: Code }) {
 export function RealMarkets() {
   return (
     <section className="real">
-      <h2>The same payments on the real market</h2>
+      <h2>The same payments on mainnet</h2>
       <p className="fine">
-        What $5 and $20 would sell on Stellar&apos;s real network right now. We only ask for the price. Nothing is signed or
-        sent.
+        What $5 and $20 would sell on Stellar&apos;s real network right now. We only ask for the price. Nothing is
+        signed or sent.
       </p>
       <table>
         <thead>
@@ -110,8 +128,8 @@ export function RealMarkets() {
         </tbody>
       </table>
       <p className="fine">
-        &quot;Lost&quot; is the gap to the middle between the best buyer and the best seller. The network fee is on top, under
-        $0.01.
+        &quot;Lost&quot; is the gap to the middle between the best buyer and the best seller. The network fee is on top,
+        under $0.01.
       </p>
     </section>
   );

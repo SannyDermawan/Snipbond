@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
-import { confirm, done, fill, giveBack, heading, log, newStellar, onStellar, openAccount, pay, PAYEE, payFrom, picture, review, STARTS_WITH, test } from "./helpers";
+import { confirm, done, fill, giveBack, heading, log, newEvm, newStellar, onStellar, openAccount, pay, PAYEE, payFrom, picture, review, STARTS_WITH, test } from "./helpers";
 
 /**
  * Stands in for the Varial browser extension: it answers the same window messages the real
@@ -106,6 +106,22 @@ test("a Varial-style wallet connects, gets its bonds once and pays", async ({ pa
   wallet.reject = false;
   log("wallet", await confirm(page));
   await done(page);
+
+  // US bonds are sold and sent to another network with one approval. Ondo dollars take two.
+  for (const [bond, asks] of [
+    ["USTRY", "once"],
+    ["USDY", "twice"],
+  ]) {
+    const before = wallet.asked;
+    await fill(page, newEvm(), "1", [bond]);
+    await page.getByRole("group", { name: "Network" }).getByRole("button", { name: "Base" }).click();
+    await review(page);
+    await expect(dialog).toContainText("Your wallet asks you " + asks);
+    if (asks === "once") await picture(page, "app-once");
+    log("wallet " + asks, await pay(page));
+    expect(wallet.asked - before).toBe(asks === "once" ? 1 : 2);
+    await done(page);
+  }
 });
 
 test("a wallet that says no to the bonds is connected all the same", async ({ page }) => {
