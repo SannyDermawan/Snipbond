@@ -10,6 +10,8 @@
 
 Built for Stellar Hacks: Full Orbit. It runs on Stellar testnet with test tokens that have no value and earn no interest.
 
+Snipbond is a payment app on Stellar for people who keep their savings in tokenized government bonds. When you pay someone, it sells just enough of your bonds to cover that payment and sends exactly that amount in USDC, on Stellar or to six other networks through Circle. Unlike a wallet with a swap button, it takes one approval on Stellar instead of a swap and a send, sells the bonds that earn the least first so your best ones keep working, and refuses any price worse than the limit you set. On Stellar the money arrives in under 5 seconds, with no loan and no selling everything first. The rest of your bonds stay in your wallet and keep earning, so you never need to keep idle dollars on the side.
+
 ## Spend $5. The other $115 keeps earning.
 
 Today you have to choose. Bonds earn, but you cannot spend them. Digital dollars pay anyone, but by default they earn nothing.
@@ -37,7 +39,7 @@ Digital dollars are already big in Brazil, where [over 90% of crypto flows invol
 
 The rest is there to make it effortless:
 
-- **Pay almost anywhere.** Stellar, Solana, Base, Arbitrum, Ethereum, Polygon and Avalanche. The other person does not need Snipbond. It usually takes under 20 seconds to Base, Arbitrum, Ethereum and Polygon, and under 25 seconds to Avalanche.
+- **Pay almost anywhere.** Stellar, Solana, Base, Arbitrum, Ethereum, Polygon and Avalanche. The other person does not need Snipbond. It usually takes under 20 seconds to Base, Arbitrum, Ethereum and Polygon, and under 25 seconds to Avalanche and Solana.
 - **Who, how much, done.** The pay screen has no bond names, rates or settings on it.
 - **People, not addresses.** Save someone once, for every network they use.
 - **Receipts anyone can open.** One link, no wallet and no account needed.
@@ -76,8 +78,10 @@ If our public test market is down, over its limit or out of stock, your copy bui
 1. Open [snipbond.vercel.app/app](https://snipbond.vercel.app/app) and press **Create a test account**. It takes about 5 seconds and starts with five kinds of free test bonds, about $40 in all.
 2. Press **Pay someone**. Nobody to pay? Press **Use our test wallet**, or paste any testnet address. Type `5`.
 3. The bar shows the piece your payment cuts off, and what you still have. Curious which bonds pay? Press **See details**. There you can also split evenly, leave a bond out, or type your own amounts.
-4. Press **Continue**, check it, then press **Pay $5.00**. It takes under 5 seconds.
+4. Press **Continue**, check it, then press **Pay $5.00**. It takes under 5 seconds on Stellar.
 5. Press **View on Stellar** to see the payment on the public record.
+
+Paying someone on another network? Base, Arbitrum, Ethereum and Polygon usually take under 20 seconds, and Avalanche and Solana under 25 seconds.
 
 [![Snipbond on a computer: total savings, five bonds as cards, the latest payments, and a form to pay someone](docs/images/app-home.webp)](https://snipbond.vercel.app/app)
 
