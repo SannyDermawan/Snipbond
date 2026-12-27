@@ -14,12 +14,12 @@ Built for Stellar Hacks: Full Orbit. It runs on Stellar testnet with test tokens
 
 Today you have to choose. Bonds earn, but you cannot pay a friend with them. Digital dollars pay anyone, but by default they earn nothing.
 
-**With Snipbond you stop choosing.** Say you have $120 in government bonds and owe a friend $5:
+**With Snipbond you stop choosing.** Say you have $120 in government bonds and buy $5 of food:
 
 1. **You type $5** and approve once.
 2. **Snipbond snips off just $5 of bonds** and turns it into dollars.
-3. **Your friend has exactly 5.00 USDC** in under 5 seconds.
-4. **Your other $115 never moved.** It is still in your wallet, still earning.
+3. **The food seller has exactly 5.00 USDC** in their wallet in under 5 seconds.
+4. **Your other $115 in bonds never moved.** It is still in your wallet, still earning.
 
 No loan. No selling everything first. No money sitting idle "just in case".
 
