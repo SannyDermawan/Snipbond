@@ -111,3 +111,4 @@ https://stellar.expert/explorer/testnet/contract/CBIOAGIEUTKM5I6UTRNF4G7FQPCMB3G
 | Three bonds to Ethereum | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/e10b95ae6cff5ff97ddff7988e8e0daa12d2887bc931de2b8fdad782fcacabbc |
 | Three bonds to Polygon | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/a4c154ab4b1c9126230ee79bb93fe312bb889a98a33114d04ba8024cebb08126 |
 | Three bonds to Avalanche | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/474ac3ea8bd3e97b7b589afb09359c2668d905c37bfeb371e6ffef3329690dd2 |
+| Refused by Stellar in our browser test: a bond went past its price limit, so nothing was sold | nothing | https://stellar.expert/explorer/testnet/tx/5ddda69cc3d73b8eaf1cd0d477c5e7a2070bdd208f99b871d7b4ddb92db315a9 |
