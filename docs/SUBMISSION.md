@@ -41,11 +41,17 @@ Snipbond puts those real-world assets to work as money you can spend, by joining
 
 **More than a wallet with a swap button.** Snipbond is not a wallet, and it does not sell bonds. You connect the wallet you already use and pay with the bonds you already have. A swap changes what you hold. Snipbond gets someone paid.
 
+**What it adds to a plain path payment.** Stellar can already sell one asset and deliver another. Snipbond adds what a person with savings needs:
+
+- It sells the bonds that earn least first, so the best ones keep earning.
+- It splits one payment across several bonds, each with its own price limit, in one approval. All of it happens or none of it.
+- From US and Mexican bonds, one contract call sells just enough and sends the dollars to someone on Solana, Base, Arbitrum, Ethereum, Polygon or Avalanche. One approval instead of two.
+
 **What makes it effortless, today on testnet**
 
 - Open a test account with one click. It starts with five kinds of free test bonds, so you can pay at once. No wallet or faucet needed.
 - Pay any Stellar address. The sale and the payment are one transaction with one approval. If anything fails, nothing is sold.
-- Pay a wallet on Solana, Base, Arbitrum, Ethereum, Polygon or Avalanche with two approvals. The other person presses nothing and needs no gas token. It usually takes under 20 seconds to Base, Arbitrum, Ethereum and Polygon, and under 25 seconds to Avalanche and Solana.
+- Pay a wallet on Solana, Base, Arbitrum, Ethereum, Polygon or Avalanche, with one approval from US and Mexican bonds and two from the others. The other person presses nothing and needs no gas token. It usually takes under 20 seconds to Base, Arbitrum, Ethereum and Polygon, and under 25 seconds to Avalanche and Solana.
 - Pay a wallet that has never been used. It cannot hold USDC yet, so the app says why and offers to send XLM of the same value. The other person does nothing.
 - Pay in three steps: who, how much, pay. Anyone who wants more control can split evenly, pick bonds or type each amount under See details.
 - Save the people you pay. One 0x address can be saved for several networks under one name.
@@ -58,10 +64,10 @@ Snipbond puts those real-world assets to work as money you can spend, by joining
 **How it uses Stellar**
 
 - One Path Payment Strict Receive for each bond, all in one transaction, so the amount that arrives is exact.
-- A small Soroban contract that hands USDC to Circle CCTP with a forwarding request, in one call. It has no owner and never keeps money.
+- A small Soroban contract that sells US and Mexican bonds on Soroswap and hands the USDC to Circle CCTP with a forwarding request, in one call. It has no owner and never keeps money.
 - Official Etherfuse test bonds, Circle's test USDC, and offers on Stellar's own exchange.
 
-**What is a test copy:** all tokens are test tokens with no value. USDY is a practice copy we made, and it is not a government bond. The real GILTS has no buyers for USDC yet. We set the test prices ourselves, from real prices with their dates shown. The app also asks Stellar's real network, without sending anything, what the same payment would cost there: on 27 December 2026, $20 from USTRY, CETES or TESOURO lost under $0.01 to the price. The contract has not been audited.
+**What is a test copy:** all tokens are test tokens with no value. USDY is a practice copy we made, and it is not a government bond. The real GILTS has no buyers for USDC yet. We set the test prices ourselves, from real prices with their dates shown. The app also asks Stellar's real network, without sending anything, what the same payment would cost there: on 27 December 2026, $20 from USTRY, CETES or TESOURO lost under $0.01 to the price. Press Check mainnet price on the last screen before you pay to ask about your own payment. The contract has not been audited.
 
 **Where do I buy bonds?** You buy bonds from the issuer or on the Stellar market. Snipbond lets you spend them. To try it today, the app gives you free test bonds.
 
@@ -88,6 +94,8 @@ https://stellar.expert/explorer/testnet/contract/CASOHQUKAWH3MKKDOO6VCQZ2HFAVJGU
 | Ondo dollar token (USDY, practice copy), to Stellar | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/67db127f04dd6fac93b3245f41b2d636105be50328a11a3852fa71d56fe4a438 |
 | All five, split evenly, to Stellar | 5.00 USDC | https://stellar.expert/explorer/testnet/tx/b9f8ad83d9c9466039cd379d4693abb8cd95c00c11852b0af799882fe009caf7 |
 | To a wallet nobody had opened | 8.6816104 XLM | https://stellar.expert/explorer/testnet/tx/800cf4635776f44235f26fed3225cd7f0efe7edbb8ce340631fdb768c322e604 |
+| US Treasury bond to Solana, one approval | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/a5b13424b1cf10451d59d168a7fc46ee88d8de0b42e33587387c296b0610686e |
+| US Treasury bond to Base, one approval | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/55dfbd3cf933f23a228f48d0229d43e9a5b5b6b0f5bd49f4a8df5f7bc578bfeb |
 | Five bonds to Solana | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/7c5d904eeee9618bd326702be611098bbae168aaaa757903d47ba54171b4e25b |
 | Three bonds to Base | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/97614c6d93ebeae43b5ca91820741d34440e205a2a14d420cc5d2ca560e409df |
 | Three bonds to Arbitrum | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/c801126b6c7cedc0997125bbd1b569cc8ba62c5ff55a9d5df622cee84627766f |

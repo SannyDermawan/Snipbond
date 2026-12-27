@@ -189,7 +189,7 @@ function flow() {
           ? "Straight to her Stellar wallet. She does not need Snipbond or bonds."
           : `In her ${net} wallet. She does not need Snipbond, bonds or coins for fees.`,
       );
-      swap("m1", stellar ? "1 approval" : "2 approvals");
+      swap("m1", stellar ? "1 approval" : "1 or 2 approvals");
       swap("m2", stellar ? "Under 5 seconds" : "About 30 seconds");
       swap("m3", stellar ? "Under 1¢" : `About ${FEE_CENTS[net]}¢`);
       start = performance.now();
