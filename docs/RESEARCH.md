@@ -35,6 +35,27 @@ All checks were made on 24 December 2026 unless a line says otherwise.
 | Soroban RPC test server limit | We found no published number. | |
 | The name | One web search found no company, app or trademark called Snipbond. This is not a legal search. | |
 
+## Who holds these assets on Stellar
+
+Read from the public ledger of Stellar mainnet through [Horizon](https://horizon.stellar.org/assets) on 27 December 2026 at 02:13 UTC. We took the issuers from [Etherfuse](https://etherfuse.com/.well-known/stellar.toml) and [Ondo](https://ondo.finance/.well-known/stellar.toml), then read the balances of all 4,555 accounts that had opened any Etherfuse bond or USDY.
+
+| Asset | Accounts that opened it | Accounts holding any | Accounts holding at least $1 | Tokens in circulation | Value, our estimate |
+|---|---|---|---|---|---|
+| USDY | 3,483 | 715 | 482 | 469,710,427 | $541.5 million |
+| USTRY | 1,215 | 283 | 169 | 11,168,951 | $12.1 million |
+| CETES | 1,439 | 392 | 207 | 35,284,906 | $2.1 million |
+| TESOURO | 224 | 92 | 48 | 933,910 | $214,000 |
+| GILTS | 25 | 3 | 1 | 3,708 | about $5,000 |
+
+- **766 accounts** hold at least $1 of these five together. **237 of them** also hold at least $1 of Circle's USDC. An account that holds several of them is counted once.
+- Dollar values use the closing prices of 23 December 2026 on Stellar's exchange. GILTS has no market against USDC there, so we used our test price.
+- The amounts are small: the middle account holds about $13. A few very large accounts hold almost all of the value.
+- An account is not always one person. It can belong to an exchange or a company, and one person can have several. Many USDY accounts hold the same round amount, so we think some came from reward programs.
+- Bonds kept in lending contracts or on exchanges are not counted for each person. More than half of all CETES is held by contracts.
+- USDY is not a government bond.
+- [Bitquery](https://bitquery.io/investigations/stellar-real-world-assets) counted 684 holders of USDY and 280 of USTRY in September 2026, close to our 715 and 283.
+- We found no holder counts for Stellar published by Etherfuse or Ondo.
+
 ## News, opened again before writing
 
 | Article | What it supports | What we do not claim |
