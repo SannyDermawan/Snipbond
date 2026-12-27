@@ -19,7 +19,11 @@ Today you have to choose. Bonds earn, but you cannot pay a friend with them. Dig
 
 No loan. No selling everything first. No money sitting idle "just in case".
 
-**Made for people who own bonds and still pay for things every day.** People already use digital dollars as everyday money, and some also own tokenized bonds. Today they have to keep a pile of dollars aside for spending, and that pile earns nothing. With Snipbond the pile can go into bonds too. They hold bonds, and pay as usual. That people want this is our assumption. We have not proven it yet.
+**Made for people who own bonds and still pay for things every day.** People already use digital dollars as everyday money, and some also own tokenized bonds. Today they have to keep a pile of dollars aside for spending, and that pile earns nothing. With Snipbond the pile can go into bonds too. They hold bonds, and pay as usual.
+
+**An example, not a real user.** Bia lives in São Paulo and keeps $2,000 in tokenized bonds. Every week she pays people who take digital dollars: her share of the rent to a flatmate, dinner with friends, money to her mother. She used to keep $300 aside for that, earning nothing. With Snipbond the $300 is in bonds too, and she still pays every week.
+
+Digital dollars are already big in Brazil: officials there say over 90% of the country's crypto flows now involve stablecoins (Chainalysis, 2025). How many of those people also own tokenized bonds, we do not know. That enough of them want this is our assumption. We have not proven it yet.
 
 **Your best bonds keep working.** Snipbond spends the savings that earn least first, so the rest earns more. If you hold bonds that earn 3.8% and 11.8% a year, your $5 comes from the 3.8% ones. You choose nothing. The order follows the yearly rates the issuers state, before currency moves, so a bond with a higher rate can still lose value in dollars.
 
