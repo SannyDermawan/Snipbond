@@ -67,8 +67,8 @@ export const BOND: Record<BondKey, Bond> = {
     ac: "#173fc0",
     scissors: "b",
     lb: "#fff",
-    status: "Testnet only",
-    risk: "Backed by the UK government. The price also moves with the pound. Testnet only.",
+    status: "No mainnet market yet",
+    risk: "Backed by the UK government. The price also moves with the pound. The real token has no market yet.",
     stripes: ["#012169", "#fff", "#C8102E"],
   },
   usdy: {

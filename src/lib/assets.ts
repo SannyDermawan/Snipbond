@@ -47,7 +47,7 @@ export const LABEL: Record<Code, string> = {
   USTRY: "Official test token",
   CETES: "Official test token",
   TESOURO: "Official test token",
-  GILTS: "Testnet only",
+  GILTS: "No mainnet market yet",
   USDY: "Practice copy",
 };
 /** In the local fallback every bond is a token we issued ourselves. */

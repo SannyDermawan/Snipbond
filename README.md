@@ -350,7 +350,7 @@ docs                 decisions, research and the submission text
 | Thing | Status |
 |---|---|
 | USTRY, CETES, TESOURO | Official test tokens from Etherfuse, the issuer. They have no value. |
-| GILTS | Official test token. The real one has just appeared on mainnet, and nobody buys it for USDC there yet. |
+| GILTS | Official test token. The real token is already on mainnet, but it has no market there yet, so the app labels it **No mainnet market yet**. |
 | USDY | **A practice copy we made.** We found no official test token for it. It is also not a government bond: the real one is a dollar token backed by US Treasuries and bank deposits. |
 | USDC | Circle's own test USDC |
 | Soroswap's pools | Soroswap's own testnet pools, with official USTRY and CETES. Little is traded there, so their prices drift from the real ones. We traded in them to bring them closer, and a pool that asks for more bonds than the exchange is not used. |
@@ -370,9 +370,9 @@ Our test prices are ours, so here is the same question put to real buyers. On 27
 | CETES | 82.7187 | 330.8749 | 0.03%, under $0.01 |
 | TESOURO | 21.7884 | 87.1537 | 0.03%, under $0.01 |
 | USDY | 4.3495 | 17.3981 | 0.16%, $0.03 |
-| GILTS | No buyers | No buyers | Cannot be sold for USDC there yet |
+| GILTS | No market yet | No market yet | Cannot be checked yet |
 
-"Lost" is the gap to the middle between the best buyer and the best seller. Smaller amounts of GILTS can find a buyer, but a very bad one: $2 would have cost about 330 GILTS, worth some $470. The app says such a payment would be cancelled. [The status page](https://snipbond.vercel.app/status) asks again for all five bonds every time it opens.
+"Lost" is the gap to the middle between the best buyer and the best seller. **UK bonds are the exception.** The real GILTS token already exists on mainnet, but almost nobody trades it: on that day, $2 would have cost about 330 GILTS, worth some $470. That is not a real price, so **Check mainnet price** says that there is no market yet and shows no number. You can still pay with GILTS on testnet. [The status page](https://snipbond.vercel.app/status) asks again for all five bonds every time it opens.
 
 ## Risks and limits
 

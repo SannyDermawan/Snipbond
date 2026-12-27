@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { type Code, CODES } from "@/lib/assets";
 import type { Part } from "@/lib/pay";
-import { TOO_MUCH, type Trial, TRIED, trySale } from "@/lib/realmarket";
+import { NO_MARKET, TOO_MUCH, type Trial, TRIED, trySale } from "@/lib/realmarket";
 import { cents, nameOfBond, qty, usd } from "./format";
 import { Flag } from "./parts";
 
@@ -16,8 +16,10 @@ const isBad = (t: Trial) => t.lost !== null && t.lost > TOO_MUCH;
 export function MainnetCheck({ parts }: { parts: Part[] }) {
   const [state, setState] = useState<"idle" | "asking" | "offline" | (Trial & Part)[]>("idle");
   // Dollars that are already in the wallet are not sold, so they have no price to check.
-  const sold = parts.filter((p) => p.code !== "USDC");
-  if (!sold.length) return null;
+  const bonds = parts.filter((p) => p.code !== "USDC");
+  if (!bonds.length) return null;
+  const waits = bonds.filter((p) => NO_MARKET.includes(p.code as Code));
+  const sold = bonds.filter((p) => !waits.includes(p));
   const check = () => {
     setState("asking");
     Promise.all(sold.map(async (p) => ({ ...p, ...(await trySale(p.code as Code, p.cents / 100)) }))).then(
@@ -40,9 +42,17 @@ export function MainnetCheck({ parts }: { parts: Part[] }) {
   return (
     <section className="mainnet" role="status">
       <h3>The same payment on mainnet</h3>
+      {waits.map((p) => (
+        <p key={p.code}>
+          <b>{nameOfBond(p.code)} have no market on mainnet yet.</b> The real {p.code} token is already there, but
+          almost nobody trades it, so its mainnet price can&apos;t be checked. You can still pay with it here on
+          testnet.
+        </p>
+      ))}
+      {waits.length > 0 && sold.length > 0 && <p>For the rest of this payment:</p>}
       {state === "offline" ? (
         <p>Stellar&apos;s real network did not answer.</p>
-      ) : (
+      ) : sold.length === 0 ? null : (
         <>
           <p>
             <b>
@@ -64,17 +74,23 @@ export function MainnetCheck({ parts }: { parts: Part[] }) {
           </ul>
         </>
       )}
-      <p className="fine">Real prices, asked just now. No money was sent, and your payment stays on testnet.</p>
-      <button type="button" className="lk" onClick={check}>
-        Check again
-      </button>
+      <p className="fine">
+        {sold.length ? "Real prices, asked just now. " : ""}No money was sent, and your payment stays on testnet.
+      </p>
+      {sold.length > 0 && (
+        <button type="button" className="lk" onClick={check}>
+          Check again
+        </button>
+      )}
     </section>
   );
 }
 
 function Row({ code }: { code: Code }) {
   const [tries, setTries] = useState<Trial[] | "offline">();
+  const waits = NO_MARKET.includes(code);
   useEffect(() => {
+    if (waits) return;
     let live = true;
     Promise.all(TRIED.map((d) => trySale(code, d))).then(
       (t) => live && setTries(t),
@@ -83,8 +99,9 @@ function Row({ code }: { code: Code }) {
     return () => {
       live = false;
     };
-  }, [code]);
+  }, [code, waits]);
   const cell = (i: number) => {
+    if (waits) return "No market yet";
     if (!tries) return "…";
     if (tries === "offline") return "–";
     const t = tries[i];

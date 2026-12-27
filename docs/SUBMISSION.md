@@ -67,7 +67,7 @@ Snipbond puts those real-world assets to work as money you can spend, by joining
 - A small Soroban contract that sells US and Mexican bonds on Soroswap and hands the USDC to Circle CCTP with a forwarding request, in one call. It has no owner and never keeps money.
 - Official Etherfuse test bonds, Circle's test USDC, and offers on Stellar's own exchange.
 
-**What is a test copy:** all tokens are test tokens with no value. USDY is a practice copy we made, and it is not a government bond. The real GILTS has no buyers for USDC yet. We set the test prices ourselves, from real prices with their dates shown. The app also asks Stellar's real network, without sending anything, what the same payment would cost there: on 27 December 2026, $20 from USTRY, CETES or TESOURO lost under $0.01 to the price. Press Check mainnet price on the last screen before you pay to ask about your own payment. The contract has not been audited.
+**What is a test copy:** all tokens are test tokens with no value. USDY is a practice copy we made, and it is not a government bond. The real GILTS token is on mainnet but has no market there yet, so its mainnet price cannot be checked. We set the test prices ourselves, from real prices with their dates shown. The app also asks Stellar's real network, without sending anything, what the same payment would cost there: on 27 December 2026, $20 from USTRY, CETES or TESOURO lost under $0.01 to the price. Press Check mainnet price on the last screen before you pay to ask about your own payment. The contract has not been audited.
 
 **Where do I buy bonds?** You buy bonds from the issuer or on the Stellar market. Snipbond lets you spend them. To try it today, the app gives you free test bonds.
 

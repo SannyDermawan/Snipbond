@@ -22,8 +22,9 @@ for (const [bond, amount] of [
     await review(page);
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Check mainnet price" }).click();
-    // Only the UK bonds have no real buyers there.
-    await expect(dialog.getByText(bond === "GILTS" ? /^It would (be cancelled|not go through)/ : /^It would go through/)).toBeVisible();
+    // The UK token is on mainnet, but nobody really trades it. The app says so and shows no price.
+    if (bond === "GILTS") await expect(dialog.locator(".mainnet")).not.toContainText("go through");
+    await expect(dialog.getByText(bond === "GILTS" ? "UK government bonds have no market on mainnet yet." : /^It would go through/)).toBeVisible();
     log("mainnet", { bond, says: (await dialog.locator(".mainnet").innerText()).split("\n").slice(1, 4) });
     if (bond === "GILTS") await picture(page, "app-mainnet-uk");
     const paid = await pay(page);

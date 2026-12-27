@@ -7,6 +7,11 @@ import { ISSUER, USDC_ISSUER } from "./candles";
  * payment asks, "how much of this bond gives exactly this many dollars", and stops there. Nothing is signed or sent.
  */
 const HORIZON = "https://horizon.stellar.org";
+/**
+ * Bonds whose real token exists on mainnet, but that nobody really trades there yet. The odd offer that does appear
+ * asks for hundreds of bonds for two dollars, so there is no price to show.
+ */
+export const NO_MARKET: Code[] = ["GILTS"];
 /** The payments the status page tries, in dollars. */
 export const TRIED = [5, 20] as const;
 /** One sale of one bond. */
