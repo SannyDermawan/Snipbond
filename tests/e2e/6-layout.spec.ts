@@ -21,7 +21,7 @@ test("no page scrolls sideways, on any screen", async ({ page }) => {
     for (const path of PAGES) {
       await page.goto(path);
       if (path.startsWith("/app")) await expect(page.locator("header h1")).toBeVisible();
-      if (path === "/status") await expect(page.getByText("Brazilian government bonds")).toBeVisible();
+      if (path === "/status") await expect(page.locator("section.real").getByText("Brazilian government bonds")).toBeVisible();
       await page.waitForTimeout(300);
       const extra = await page.evaluate(() => {
         window.scrollTo({ left: 500 });

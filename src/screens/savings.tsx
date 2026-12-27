@@ -4,6 +4,7 @@ import { usdFromRate } from "@/lib/money";
 import type { Holding } from "@/lib/quotes";
 import { totalOf, useApp, useData } from "./app-state";
 import { Doing } from "./chart";
+import { RealMarket } from "./realmarket";
 import { BOND_TEXT, cents, codeText, qty, units } from "./format";
 import { Flag, Icon, useWide } from "./parts";
 
@@ -47,6 +48,7 @@ function One({ h }: { h: Holding }) {
           </button>
         )}
       </div>
+      {h.code !== "USDC" && <RealMarket key={h.code} code={h.code} />}
       <section className="card">
         <h2>Good to know</h2>
         <p className="fine">{BOND_TEXT[h.code].about}</p>

@@ -2,15 +2,18 @@ import { type Code, CODES } from "./assets";
 
 /**
  * Real daily closing prices from the public Stellar exchange, for the chart only.
- * This is the one place that reads mainnet, and it can only read. GILTS has no dollar market there.
+ * This file and realmarket.ts are the only places that read mainnet, and they can only read. GILTS has no dollar
+ * market there.
  */
 const URL_ = "https://horizon.stellar.org/trade_aggregations";
-const USDC_ISSUER = "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN";
+export const USDC_ISSUER = "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN";
 const ETHERFUSE = "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC";
-const ISSUER: Partial<Record<Code, string>> = {
+/** The real issuers, as they state them on their own sites. */
+export const ISSUER: Record<Code, string> = {
   USTRY: ETHERFUSE,
   CETES: ETHERFUSE,
   TESOURO: ETHERFUSE,
+  GILTS: ETHERFUSE,
   USDY: "GAJMPX5NBOG6TQFPQGRABJEEB2YE7RFRLUKJDZAZGAD5GFX4J7TADAZ6",
 };
 const DAY = 86_400_000;
@@ -66,7 +69,7 @@ export async function getCandles(): Promise<{ candles: Candles; copiedOn?: strin
       old.map(async ([c, s]) => {
         // The last copied day may not have been over yet.
         const from = Math.max(s.at(-1)!.day - 1, Math.floor(Date.now() / DAY) - 199);
-        return [c, [...s.filter((p) => p.day < from), ...(await fetchSeries(c, ISSUER[c]!, from))] as Series] as const;
+        return [c, [...s.filter((p) => p.day < from), ...(await fetchSeries(c, ISSUER[c], from))] as Series] as const;
       }),
     );
     return { candles: finish(live) };

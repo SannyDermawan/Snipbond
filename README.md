@@ -242,7 +242,7 @@ Every payment starts on Stellar, and most of Snipbond is Stellar's own features 
 | Circle CCTP, with forwarding | Burns USDC on Stellar and delivers it on the other network, so the receiver needs no gas token | [`src/lib/bridge.ts`](src/lib/bridge.ts) |
 | Circle's fee and message API | The fee before you approve, and the arrival afterwards | [`src/lib/circle.ts`](src/lib/circle.ts) |
 | Etherfuse test tokens | USTRY, CETES and TESOURO, the bonds you pay from | [`src/lib/assets.ts`](src/lib/assets.ts) |
-| Real trades on Stellar mainnet, read only | The price chart | [`src/lib/candles.ts`](src/lib/candles.ts) |
+| Real trades and live offers on Stellar mainnet, read only | The price chart, and [what a payment would cost there](#what-it-would-cost-on-the-real-market) | [`src/lib/candles.ts`](src/lib/candles.ts), [`src/lib/realmarket.ts`](src/lib/realmarket.ts) |
 
 ## How it works
 
@@ -310,12 +310,26 @@ docs                 decisions, research and the submission text
 | Thing | Status |
 |---|---|
 | USTRY, CETES, TESOURO | Official test tokens from Etherfuse, the issuer. They have no value. |
-| GILTS | Official test token. It exists on testnet only: we found no market for it against USDC on mainnet. |
+| GILTS | Official test token. The real one has just appeared on mainnet, and nobody buys it for USDC there yet. |
 | USDY | **A practice copy we made.** We found no official test token for it. It is also not a government bond: the real one is a dollar token backed by US Treasuries and bank deposits. |
 | USDC | Circle's own test USDC |
 | Prices | We set the offers ourselves, using real prices copied on the dates in [`prices.json`](src/config/prices.json). [Status](https://snipbond.vercel.app/status) shows them. |
 | Interest | Test tokens earn none. The rates under See details are what Etherfuse and Ondo state for the real bonds, copied by hand on 26 December 2026, each in its own currency. A higher rate can still lose to a falling currency. The chart shows real market prices from Stellar mainnet, once a day. A single trade far from that week's price is left out. GILTS has no market there, so it has no chart. |
 | Stock | Official test tokens are scarce. A new test account starts with $10 of each bond and $0.50 of GILTS, which we have least of. A wallet gets the same once, the first time it connects, after one approval. If you want more, one request gives up to $10 of a bond, or $2 of GILTS. Bonds you pay with go back into stock. |
+
+### What it would cost on the real market
+
+Our test prices are ours, so here is the same question put to real buyers. On 27 December 2026 at 11:05 UTC we asked Stellar's real network what $5 and $20 would sell, the way a payment asks. We signed and sent nothing.
+
+| Bond | Sold for $5 | Sold for $20 | Lost to the price on $20 |
+|---|---|---|---|
+| USTRY | 4.6097 | 18.4387 | Under $0.01 |
+| CETES | 82.7187 | 330.8749 | Under $0.01 |
+| TESOURO | 21.7884 | 87.1537 | Under $0.01 |
+| USDY | 4.3495 | 17.3981 | $0.03 |
+| GILTS | No buyers | No buyers | Cannot be sold for USDC there yet |
+
+"Lost" is the gap to the middle between the best buyer and the best seller. The app asks again every time you open it: under each bond in Savings, and for all five on [the status page](https://snipbond.vercel.app/status).
 
 ## Risks and limits
 
@@ -327,7 +341,7 @@ docs                 decisions, research and the submission text
 - **Some wallets hide test money.** MetaMask, for example, may show only Stellar's real network. The payment is on the public record either way.
 - **Bonds can lose value.** Mexican, Brazilian and UK bonds also follow their currency. In 119 days we measured, CETES fell 13.4% and TESOURO 5.2% against the dollar.
 - **A thin market means a worse price.** The limit stops a bad sale, but then you cannot pay from that bond until buyers return.
-- **The contract has not been audited.** Mainnet is not in the code at all.
+- **The contract has not been audited.** The code cannot pay on mainnet. It only reads prices there.
 - **Other networks depend on Circle.** If Circle is late, the app says so and keeps tracking the transfer.
 - **Not yet tried with the real xBull.** The real Varial extension (5.53.1) connects, gets its bonds and pays in our browser tests. Refusing was tested with a stand-in that answers the way Varial does. Right after a wallet is opened, Varial can warn that there is not enough XLM for the fee, because it has not seen the new balance yet. The payment still goes through.
 - **We have no users yet.** That enough people want this is our assumption. We have not proven it yet.

@@ -142,6 +142,10 @@ test("adds more of one bond, and shows its real price history", async () => {
   const last = await year.getAttribute("aria-valuetext");
   await year.press("Home");
   await expect(year).not.toHaveAttribute("aria-valuetext", last!);
+  // The same payment, tried against real buyers on the real network. Nothing is sent.
+  const real = page.locator("section.real");
+  await expect(real.getByText(/^Sells [\d.]+ TESOURO$/)).toHaveCount(2);
+  await expect(real).toContainText("Lost to the price on $20");
   await picture(page, "app-savings");
   await page.getByRole("button", { name: "Add more" }).click();
   const dialog = page.getByRole("dialog");

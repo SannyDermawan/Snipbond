@@ -11,6 +11,7 @@ import { findContact, networksText, putContact, readContacts, startOn } from "..
 import type { Entry } from "../../src/lib/history";
 import { explain, openingCents, type Part, partsOf, planBest, planSale, settle, xlmFor } from "../../src/lib/pay";
 import { rateFromUsd, toUnits } from "../../src/lib/money";
+import { cheapest, lostOn } from "../../src/lib/realmarket";
 import { type Holding, evenMix, maxAdd, readQuotes, starterSet } from "../../src/lib/quotes";
 import { HorizonError, PASSPHRASE } from "../../src/lib/horizon";
 import { readValue } from "../../src/lib/scval";
@@ -388,5 +389,22 @@ describe("contacts", () => {
     expect(startOn(jo, [paid("Polygon"), paid("Base")], to)).toBe("Polygon");
     expect(startOn(jo, [paid("Avalanche")], to)).toBe("Base");
     expect(startOn(undefined, [], to)).toBe("");
+  });
+});
+
+describe("the real market, read only", () => {
+  const book = { bids: [{ price: "1.08" }], asks: [{ price: "1.10" }] };
+  test("takes the route that sells the least", () => {
+    expect(cheapest([{ source_amount: "4.7" }, { source_amount: "4.6" }])).toBe(4.6);
+    expect(cheapest([])).toBeNull();
+  });
+  test("counts what is lost against the middle price", () => {
+    expect(lostOn(20, 20 / 1.08, book)).toBeCloseTo(0.185, 3);
+    expect(lostOn(20, null, book)).toBeNull();
+    expect(lostOn(20, 18, { bids: [], asks: [] })).toBeNull();
+  });
+  test("nothing that signs or sends can reach it", () => {
+    const text = readFileSync("src/lib/realmarket.ts", "utf8") + readFileSync("src/lib/candles.ts", "utf8");
+    expect(text).not.toMatch(/POST|submit|sign\(|stellar-sdk/);
   });
 });

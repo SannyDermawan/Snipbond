@@ -7,6 +7,7 @@ import { getQuotes, maxAdd, type Quotes } from "@/lib/quotes";
 import { loadMarket } from "@/wallet/session";
 import { cents, nameOfBond, usd } from "./format";
 import { Flag } from "./parts";
+import { RealMarkets } from "./realmarket";
 import { Plain } from "./receipt";
 
 /** Live stock of the test market, read from the ledger by the visitor's own browser. */
@@ -83,6 +84,7 @@ export function Status() {
           </p>
         </>
       )}
+      <RealMarkets />
     </Plain>
   );
 }

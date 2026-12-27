@@ -2961,3 +2961,10 @@ li {
     color: var(--mute);
   }
 }
+
+/* What a payment would cost on the real market */
+.plain section.real {
+  margin-top: 26px;
+  display: grid;
+  gap: 8px;
+}
