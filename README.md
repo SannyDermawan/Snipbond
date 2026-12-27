@@ -99,7 +99,7 @@ Paying someone on another network? Base, Arbitrum, Ethereum and Polygon usually 
 | Time for a $5 payment on Stellar | Under 5 seconds |
 | New accounts opened in a row, each paying $5 | 20 of 20 worked |
 | Fresh clones that run with no settings | 4 of 4, on Linux and Windows |
-| Tests | [171, all passing](#tests), 74 of them in a real browser on the live site |
+| Tests | [172, all passing](#tests), 74 of them in a real browser on the live site |
 
 All of this is on testnet.
 
@@ -366,13 +366,13 @@ Our test prices are ours, so here is the same question put to real buyers. On 27
 
 | Bond | Sold for $5 | Sold for $20 | Lost to the price on $20 |
 |---|---|---|---|
-| USTRY | 4.6097 | 18.4387 | Under $0.01 |
-| CETES | 82.7187 | 330.8749 | Under $0.01 |
-| TESOURO | 21.7884 | 87.1537 | Under $0.01 |
-| USDY | 4.3495 | 17.3981 | $0.03 |
+| USTRY | 4.6097 | 18.4387 | 0.03%, under $0.01 |
+| CETES | 82.7187 | 330.8749 | 0.03%, under $0.01 |
+| TESOURO | 21.7884 | 87.1537 | 0.03%, under $0.01 |
+| USDY | 4.3495 | 17.3981 | 0.16%, $0.03 |
 | GILTS | No buyers | No buyers | Cannot be sold for USDC there yet |
 
-"Lost" is the gap to the middle between the best buyer and the best seller. [The status page](https://snipbond.vercel.app/status) asks again for all five bonds every time it opens.
+"Lost" is the gap to the middle between the best buyer and the best seller. Smaller amounts of GILTS can find a buyer, but a very bad one: $2 would have cost about 330 GILTS, worth some $470. The app says such a payment would be cancelled. [The status page](https://snipbond.vercel.app/status) asks again for all five bonds every time it opens.
 
 ## Risks and limits
 
@@ -420,7 +420,7 @@ On testnet anyone can try Snipbond, because the tokens have no value. Before mai
 
 | Command | What it proves | Result, 27 December 2026 |
 |---|---|---|
-| `npm test` | Price direction, rounding, price limit, splits that always add up, which bonds pay first, your own amount for each bond, the chart, the keys | 66 of 66 pass |
+| `npm test` | Price direction, rounding, price limit, splits that always add up, which bonds pay first, your own amount for each bond, the chart, the keys | 67 of 67 pass |
 | `cargo test` | No approval, unknown network, zero amount and wrong fee are refused. The contract's balance never changes. A price past its limit, or a refused transfer, gives the bonds back. | 18 of 18 pass |
 | `npm run test:testnet` | Real transactions: exact $5 from five bonds, one bad part cancels all, XLM to a new wallet, USDC kept and collected, bonds sold and sent with one approval | 13 of 13 pass |
 | `npm run test:e2e` | Every screen and error message in a real browser on phone, tablet and computer sizes, both looks, 5 bonds, 6 networks, a payment cut off halfway, and one payment with the real Varial extension | 74 of 74 pass, on the live site |

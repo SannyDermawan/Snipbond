@@ -29,7 +29,8 @@ async function ask<T>(path: string, q: Record<string, string>): Promise<T> {
 const type = (code: string) => (code.length > 4 ? "credit_alphanum12" : "credit_alphanum4");
 
 /** The best of the routes the network offers, as a payment would take it. */
-export const cheapest = (routes: Hop[]) => (routes.length ? Math.min(...routes.map((r) => Number(r.source_amount))) : null);
+export const cheapest = (routes: Hop[]) =>
+  routes.length ? Math.min(...routes.map((r) => Number(r.source_amount))) : null;
 /** The highest price limit someone can set. A sale that loses more than this would always be cancelled. */
 export const TOO_MUCH = 0.05;
 /**

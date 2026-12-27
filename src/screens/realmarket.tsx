@@ -2,11 +2,12 @@
 import { useEffect, useState } from "react";
 import { type Code, CODES } from "@/lib/assets";
 import type { Part } from "@/lib/pay";
-import { type Trial, TRIED, trySale } from "@/lib/realmarket";
-import { cents, nameOfBond, qty } from "./format";
+import { TOO_MUCH, type Trial, TRIED, trySale } from "@/lib/realmarket";
+import { cents, nameOfBond, qty, usd } from "./format";
 import { Flag } from "./parts";
 
-const lost = (n: number) => (n < 0.01 ? "under $0.01" : "$" + n.toFixed(2));
+const percent = (n: number) => (n < 0.0001 ? "under 0.01%" : (n * 100).toFixed(2) + "%");
+const isBad = (t: Trial) => t.lost !== null && t.lost > TOO_MUCH;
 
 /**
  * Asks Stellar's real network what this same payment would sell there. It stands apart from the payment, because
@@ -30,8 +31,12 @@ export function MainnetCheck({ parts }: { parts: Part[] }) {
         {state === "asking" ? "Checking mainnet…" : "Check mainnet price"}
       </button>
     );
-  const none = state !== "offline" && state.filter((t) => t.sells === null);
-  const total = state !== "offline" ? state.reduce((a, t) => a + (t.lost ?? 0), 0) : 0;
+  const tried = state === "offline" ? [] : state;
+  const names = (some: Part[]) => some.map((t) => nameOfBond(t.code)).join(" or ");
+  const none = tried.filter((t) => t.sells === null);
+  const bad = tried.filter(isBad);
+  const worth = tried.reduce((a, t) => a + t.worth, 0);
+  const lost = 1 - tried.reduce((a, t) => a + t.cents / 100, 0) / worth;
   return (
     <section className="mainnet" role="status">
       <h3>The same payment on mainnet</h3>
@@ -41,9 +46,11 @@ export function MainnetCheck({ parts }: { parts: Part[] }) {
         <>
           <p>
             <b>
-              {none && none.length
-                ? `It would not go through. Nobody there buys enough ${none.map((t) => nameOfBond(t.code)).join(" or ")} for dollars yet.`
-                : `It would go through, and lose ${lost(total)} to the price.`}
+              {none.length
+                ? `It would not go through. Nobody there buys enough ${names(none)} for dollars yet.`
+                : bad.length
+                  ? `It would be cancelled, and you would keep your bonds. The few buyers of ${names(bad)} there pay too little.`
+                  : `It would go through, and lose ${percent(Math.max(0, lost))} to the price.`}
             </b>
           </p>
           <ul>
@@ -51,7 +58,7 @@ export function MainnetCheck({ parts }: { parts: Part[] }) {
               <li key={t.code}>
                 {t.sells === null
                   ? `No buyers for ${cents(t.cents)} of ${t.code}`
-                  : `${qty(t.sells)} ${t.code} for ${cents(t.cents)}`}
+                  : `${qty(t.sells)} ${t.code}${isBad(t) ? `, worth about ${usd(t.worth)},` : ""} for ${cents(t.cents)}`}
               </li>
             ))}
           </ul>
@@ -80,8 +87,8 @@ function Row({ code }: { code: Code }) {
   const cell = (i: number) => {
     if (!tries) return "…";
     if (tries === "offline") return "–";
-    const n = tries[i].sells;
-    return n === null ? "No buyers" : qty(n);
+    const t = tries[i];
+    return t.sells === null ? "No buyers" : isBad(t) ? "No fair price" : qty(t.sells);
   };
   const gone = tries && tries !== "offline" ? tries[TRIED.length - 1].lost : null;
   return (
@@ -98,7 +105,7 @@ function Row({ code }: { code: Code }) {
       {TRIED.map((d, i) => (
         <td key={d}>{cell(i)}</td>
       ))}
-      <td className="hm">{gone === null ? "–" : lost(gone)}</td>
+      <td className="hm">{gone === null ? "–" : percent(gone)}</td>
     </tr>
   );
 }
@@ -129,7 +136,7 @@ export function RealMarkets() {
       </table>
       <p className="fine">
         &quot;Lost&quot; is the gap to the middle between the best buyer and the best seller. The network fee is on top,
-        under $0.01.
+        under $0.01. A sale that would lose more than 5% counts as no fair price, because Snipbond would cancel it.
       </p>
     </section>
   );

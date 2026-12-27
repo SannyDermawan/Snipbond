@@ -11,7 +11,7 @@ import { findContact, networksText, putContact, readContacts, startOn } from "..
 import type { Entry } from "../../src/lib/history";
 import { explain, openingCents, type Part, partsOf, planBest, planSale, settle, xlmFor } from "../../src/lib/pay";
 import { rateFromUsd, toUnits } from "../../src/lib/money";
-import { cheapest, lostOn } from "../../src/lib/realmarket";
+import { cheapest, fairPrice, TOO_MUCH, trialOf } from "../../src/lib/realmarket";
 import { type Holding, evenMix, maxAdd, readQuotes, starterSet } from "../../src/lib/quotes";
 import { HorizonError, PASSPHRASE } from "../../src/lib/horizon";
 import { readValue } from "../../src/lib/scval";
@@ -415,9 +415,16 @@ describe("the real market, read only", () => {
     expect(cheapest([])).toBeNull();
   });
   test("counts what is lost against the middle price", () => {
-    expect(lostOn(20, 20 / 1.08, book)).toBeCloseTo(0.185, 3);
-    expect(lostOn(20, null, book)).toBeNull();
-    expect(lostOn(20, 18, { bids: [], asks: [] })).toBeNull();
+    expect(trialOf(20, 20 / 1.08, fairPrice(book, 5)).lost).toBeCloseTo(0.0092, 3);
+    expect(trialOf(20, null, 1).lost).toBeNull();
+  });
+  test("a buyer who pays next to nothing is not a fair price", () => {
+    // What mainnet showed for GILTS on 27 December 2026: one tiny offer, and 330 bonds asked for $2.
+    const gilts = { bids: [{ price: "0.0000187" }], asks: [] };
+    const t = trialOf(2, 329.84749, fairPrice(gilts, 1.430716));
+    expect(t.worth).toBeCloseTo(471.92, 1);
+    expect(t.lost).toBeGreaterThan(TOO_MUCH);
+    expect(fairPrice({ bids: gilts.bids, asks: [{ price: "1.44" }] }, 1.43)).toBe(1.43);
   });
   test("nothing that signs or sends can reach it", () => {
     const text = readFileSync("src/lib/realmarket.ts", "utf8") + readFileSync("src/lib/candles.ts", "utf8");

@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { BOND, confirm, done, fill, giveBack, leave, log, newEvm, newSolana, next, openAccount, pay, PAYEE, picture, review, test } from "./helpers";
+import { BOND, done, fill, giveBack, leave, log, newEvm, newSolana, next, openAccount, pay, PAYEE, picture, review, test } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 let page: Page;
@@ -19,7 +19,14 @@ for (const [bond, amount] of [
 ])
   test(`pays from ${bond} alone`, async () => {
     await fill(page, PAYEE, amount, [bond]);
-    const paid = await confirm(page);
+    await review(page);
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Check mainnet price" }).click();
+    // Only the UK bonds have no real buyers there.
+    await expect(dialog.getByText(bond === "GILTS" ? /^It would (be cancelled|not go through)/ : /^It would go through/)).toBeVisible();
+    log("mainnet", { bond, says: (await dialog.locator(".mainnet").innerText()).split("\n").slice(1, 4) });
+    if (bond === "GILTS") await picture(page, "app-mainnet-uk");
+    const paid = await pay(page);
     await expect(page.getByRole("dialog")).toContainText(BOND[bond]);
     log("stellar", { bond, amount, ...paid });
     await done(page);
@@ -48,7 +55,7 @@ for (const [network, to, bond] of [
       // The same payment, priced against the real buyers on mainnet, and kept apart from this one.
       const dialog = page.getByRole("dialog");
       await dialog.getByRole("button", { name: "Check mainnet price" }).click();
-      await expect(dialog.getByText("It would go through, and lose under $0.01 to the price.")).toBeVisible();
+      await expect(dialog.getByText(/^It would go through, and lose (under )?0\.\d+% to the price\.$/)).toBeVisible();
       await expect(dialog.getByText(/No money was sent, and your payment stays on testnet/)).toBeVisible();
       await dialog.locator(".mainnet").scrollIntoViewIfNeeded();
       await picture(page, "app-mainnet");
