@@ -12,7 +12,7 @@ Built for Stellar Hacks: Full Orbit. It runs on Stellar testnet with test tokens
 
 ## Spend $5. The other $115 keeps earning.
 
-Today you have to choose. Bonds earn, but you cannot pay a friend with them. Digital dollars pay anyone, but by default they earn nothing.
+Today you have to choose. Bonds earn, but you cannot spend them. Digital dollars pay anyone, but by default they earn nothing.
 
 **With Snipbond you stop choosing.** Say you have $120 in government bonds and buy $5 of food:
 
@@ -93,7 +93,7 @@ If our public test market is down, over its limit or out of stock, your copy bui
 | Time for a $5 payment on Stellar | Under 5 seconds |
 | New accounts opened in a row, each paying $5 | 20 of 20 worked |
 | Fresh clones that run with no settings | 4 of 4, on Linux and Windows |
-| Tests | [154, all passing](#tests), 71 of them in a real browser on the live site |
+| Tests | [157, all passing](#tests), 73 of them in a real browser on the live site |
 
 All of this is on testnet.
 
@@ -323,18 +323,18 @@ docs                 decisions, research and the submission text
 - **A thin market means a worse price.** The limit stops a bad sale, but then you cannot pay from that bond until buyers return.
 - **The contract has not been audited.** Mainnet is not in the code at all.
 - **Other networks depend on Circle.** If Circle is late, the app says so and keeps tracking the transfer.
-- **Not yet tried with the real Varial and xBull extensions.** Connecting, approving, refusing and being on the wrong network were tested with a stand-in that answers the way Varial does.
+- **Not yet tried with the real xBull.** The real Varial extension (5.53.1) connects, gets its bonds and pays in our browser tests. Refusing was tested with a stand-in that answers the way Varial does. Right after a wallet is opened, Varial can warn that there is not enough XLM for the fee, because it has not seen the new balance yet. The payment still goes through.
 - **We have no users yet.** That enough people want this is our assumption. We have not proven it yet.
 - **An account is not always one person.** The 766 accounts we counted on the ledger can include exchanges, companies, reward programs and people with several accounts. Most hold little. [How we counted](docs/RESEARCH.md#who-holds-these-assets-on-stellar).
 
 ## Tests
 
-| Command | What it proves | Result, 26 December 2026 |
+| Command | What it proves | Result, 27 December 2026 |
 |---|---|---|
-| `npm test` | Price direction, rounding, price limit, splits that always add up, which bonds pay first, your own amount for each bond, the chart, the keys | 61 of 61 pass |
+| `npm test` | Price direction, rounding, price limit, splits that always add up, which bonds pay first, your own amount for each bond, the chart, the keys | 62 of 62 pass |
 | `cargo test` | No approval, unknown network, zero amount and wrong fee are refused. The contract's balance never changes. | 11 of 11 pass |
 | `npm run test:testnet` | Real transactions: exact $5 from five bonds, one bad part cancels all, XLM to a new wallet, USDC kept and collected | 11 of 11 pass |
-| `npm run test:e2e` | Every screen and error message in a real browser on phone, tablet and computer sizes, both looks, 5 bonds, 6 networks, a payment cut off halfway | 71 of 71 pass, on the live site, two of them on a second run |
+| `npm run test:e2e` | Every screen and error message in a real browser on phone, tablet and computer sizes, both looks, 5 bonds, 6 networks, a payment cut off halfway, and one payment with the real Varial extension | 73 of 73 pass, on the live site |
 
 `npm test` needs no network and no secrets, and CI runs it with the build and the contract tests on every push. The testnet and browser tests need internet, so they have their own commands. For the browser tests, run `npx playwright install chromium` once and keep `npm run dev` open.
 
