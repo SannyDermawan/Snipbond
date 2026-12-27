@@ -6,7 +6,7 @@ export type Quote = { rate: Rate; /** Test bonds the maker can still hand out. *
 export type Quotes = { bonds: Partial<Record<Code, Quote>>; /** USDC the market can still pay out. */ usdc: bigint; /** XLM for one dollar, and how much is left. */ xlm?: { rate: Rate; left: bigint } };
 
 type OfferRow = { selling: Row; buying: Row; amount: string; price_r: { n: number | string; d: number | string } };
-type Row = { asset_type: string; asset_code?: string; asset_issuer?: string };
+type Row = { asset_type?: string; asset_code?: string; asset_issuer?: string };
 const is = (r: Row, a: Token) => r.asset_code === a.code && r.asset_issuer === a.issuer;
 
 /** Turns the market maker's live offers into prices. A bond with no offer has no route and no quote. */
@@ -66,6 +66,29 @@ export const maxAdd = (q: Quotes) =>
       return [c, b ? Math.min(CAP[c], worthCents(b.stock, b.rate)) : 0];
     }),
   ) as Record<Code, number>;
+/**
+ * What a new test account starts with, and a wallet that connects for the first time. UK bonds are a
+ * small $0.50 until our stock of them is filled again.
+ */
+const STARTER: Record<Code, number> = { USTRY: 1000, CETES: 1000, TESOURO: 1000, GILTS: 50, USDY: 1000 };
+/** The starter set, cut down to the stock, and the bonds that came up short. */
+export function starterSet(q: Quotes): { give: Partial<Record<Code, number>>; short: Code[] } {
+  const max = maxAdd(q);
+  return {
+    give: Object.fromEntries(CODES.map((c) => [c, Math.min(STARTER[c], max[c])]).filter(([, v]) => v)),
+    short: CODES.filter((c) => max[c] < STARTER[c]),
+  };
+}
+/** Wallets that got bonds from us before this day had no starter set yet. */
+const STARTER_SINCE = "2026-12-27T09:00:00Z";
+/** Whether the market already gave this account bonds. The public ledger remembers, so nobody has to. */
+export async function hadStarter(m: Market, address: string): Promise<boolean> {
+  type Paid = { from?: string; asset_code?: string; asset_issuer?: string; created_at: string };
+  const paid = await list<Paid>(`/accounts/${address}/payments?order=desc&limit=200`);
+  return paid.some(
+    (p) => p.from === m.maker && p.created_at >= STARTER_SINCE && CODES.some((c) => is(p, assetOf(m, c))),
+  );
+}
 /** The free mix, in cents: the same amount of every bond, so the smallest limit sets it. A bond without that much left sits out. */
 export function evenMix(q: Quotes): Partial<Record<Code, number>> {
   const each = Math.min(...Object.values(CAP));

@@ -4,7 +4,7 @@ import { confirm, done, fill, giveBack, heading, newEvm, newSolana, next, openAc
 /** Takes the app pictures used on the landing page and in the README. The names are examples. */
 test("photographs the app after a few real payments", async ({ browser }) => {
   const page = await browser.newPage({ deviceScaleFactor: 2 });
-  await openAccount(page, ["TESOURO", "USDY"]);
+  await openAccount(page);
   const base = newEvm();
   const solana = newSolana();
   await page.evaluate(

@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
-import { addMix, createAccount, done, fill, giveBack, goesTo, heading, log, newStellar, notNow, onStellar, pay, PAYEE, picture, review, test } from "./helpers";
+import { addMix, createAccount, done, fill, giveBack, goesTo, heading, log, newStellar, onStellar, pay, PAYEE, picture, review, test } from "./helpers";
 
-test("a new visitor starts from nothing, gets test bonds and pays $5", async ({ page }) => {
+test("a new visitor gets an account with bonds in it, pays $5 and adds more", async ({ page }) => {
   const problems: string[] = [];
   page.on("console", (m) => m.type() === "error" && problems.push(m.text().slice(0, 300)));
   page.on("pageerror", (e) => problems.push(e.message.slice(0, 300)));
@@ -12,7 +12,8 @@ test("a new visitor starts from nothing, gets test bonds and pays $5", async ({ 
   await picture(page, "app-0-connect");
   const opened = await createAccount(page);
   expect(opened).toBeLessThan(process.env.PRACTICE ? 200 : 25);
-  await picture(page, "app-home-empty");
+  await expect(page.getByText("Free test bonds added")).toBeVisible();
+  await picture(page, "app-home-new");
   const added = await addMix(page);
   await picture(page, "app-added");
   await page.getByRole("button", { name: "Pay someone" }).last().click();
@@ -48,8 +49,6 @@ test("a new visitor starts from nothing, gets test bonds and pays $5", async ({ 
 
 test("pays a wallet nobody ever opened, and one that never accepted USDC", async ({ page }) => {
   await createAccount(page);
-  await addMix(page);
-  await notNow(page);
   const dialog = page.getByRole("dialog");
 
   const fresh = newStellar().publicKey();

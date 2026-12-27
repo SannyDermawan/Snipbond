@@ -14,7 +14,7 @@ Today you have to choose. Bonds earn, but you cannot pay a friend with them. Dig
 
 1. **You type $5** and approve once.
 2. **Snipbond snips off just $5 of bonds** and turns it into dollars.
-3. **Your friend has exactly 5.00 USDC** about 3 seconds later.
+3. **Your friend has exactly 5.00 USDC** in under 5 seconds.
 4. **Your other $115 never moved.** It is still in your wallet, still earning.
 
 No loan. No selling everything first. No money sitting idle "just in case".
@@ -41,9 +41,9 @@ Snipbond puts those real-world assets to work as money you can spend, by joining
 
 **What makes it effortless, today on testnet**
 
-- Open a test account with one click and get five kinds of free test bonds with one more. No wallet or faucet needed.
+- Open a test account with one click. It starts with five kinds of free test bonds, so you can pay at once. No wallet or faucet needed.
 - Pay any Stellar address. The sale and the payment are one transaction with one approval. If anything fails, nothing is sold.
-- Pay a wallet on Solana, Base, Arbitrum, Ethereum, Polygon or Avalanche with two approvals. The other person presses nothing and needs no gas token.
+- Pay a wallet on Solana, Base, Arbitrum, Ethereum, Polygon or Avalanche with two approvals. The other person presses nothing and needs no gas token. It usually takes under 20 seconds to Base, Arbitrum, Ethereum and Polygon, and under 25 seconds to Avalanche.
 - Pay a wallet that has never been used. It cannot hold USDC yet, so the app says why and offers to send XLM of the same value. The other person does nothing.
 - Pay in three steps: who, how much, pay. Anyone who wants more control can split evenly, pick bonds or type each amount under See details.
 - Save the people you pay. One 0x address can be saved for several networks under one name.

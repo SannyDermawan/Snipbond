@@ -5,7 +5,7 @@ test.describe.configure({ mode: "serial" });
 let page: Page;
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage();
-  await openAccount(page, ["USDY"]);
+  await openAccount(page);
 });
 test.afterAll(() => leave(page));
 
@@ -14,7 +14,7 @@ for (const [bond, amount] of [
   ["USTRY", "0.10"],
   ["CETES", "0.01"],
   ["TESOURO", "1"],
-  ["GILTS", "1"],
+  ["GILTS", "0.30"],
   ["USDY", "1"],
 ])
   test(`pays from ${bond} alone`, async () => {

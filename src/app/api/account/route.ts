@@ -7,7 +7,7 @@ export const maxDuration = 60;
 export const POST = (r: Request) =>
   answer(async () => {
     const { address } = await readBody(r);
-    return serve("/api/account", { address }, visitorOf(r), async (m, maker, memo) => ({
-      xdr: await openAccount(m, maker, address, memo),
-    }));
+    return serve("/api/account", { address }, visitorOf(r), (m, maker, memo) =>
+      openAccount(m, maker, address, memo),
+    );
   });

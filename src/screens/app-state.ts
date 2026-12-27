@@ -104,7 +104,7 @@ export function useAppState() {
   }, [address, refresh]);
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToastState(null), toast.undo ? 6000 : 2400);
+    const t = setTimeout(() => setToastState(null), toast.undo ? 6000 : Math.max(2400, toast.text.length * 70));
     return () => clearTimeout(t);
   }, [toast]);
 

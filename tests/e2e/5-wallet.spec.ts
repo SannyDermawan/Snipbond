@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
-import { confirm, done, fill, giveBack, heading, log, newStellar, notNow, onStellar, openAccount, pay, PAYEE, payFrom, picture, review, test } from "./helpers";
+import { confirm, done, fill, giveBack, heading, log, newStellar, onStellar, openAccount, pay, PAYEE, payFrom, picture, review, STARTS_WITH, test } from "./helpers";
 
 /**
  * Stands in for the Varial browser extension: it answers the same window messages the real
@@ -10,7 +10,7 @@ import { confirm, done, fill, giveBack, heading, log, newStellar, notNow, onStel
 const TESTNET = "Test SDF Network ; September 2015";
 const MAINNET = "Public Global Stellar Network ; September 2015";
 async function fakeWallet(page: Page, key: Keypair) {
-  const wallet = { network: TESTNET, reject: false, asked: 0 };
+  const wallet = { network: TESTNET, reject: false, rejectSigning: false, asked: 0 };
   await page.exposeFunction("__wallet", (m: { type: string; transactionXdr?: string }) => {
     const refused = { apiError: { code: -4, message: "The user rejected this request." } };
     switch (m.type) {
@@ -26,7 +26,7 @@ async function fakeWallet(page: Page, key: Keypair) {
         return { isAllowed: true };
       case "SUBMIT_TRANSACTION": {
         wallet.asked++;
-        if (wallet.reject) return refused;
+        if (wallet.reject || wallet.rejectSigning) return refused;
         const tx = TransactionBuilder.fromXDR(m.transactionXdr!, TESTNET);
         tx.sign(key);
         return { signedTransaction: tx.toXDR(), signerAddress: key.publicKey() };
@@ -51,11 +51,16 @@ async function fakeWallet(page: Page, key: Keypair) {
 test("says so when Varial is not installed", async ({ page }) => {
   await page.goto("/app");
   await page.getByRole("button", { name: /Varial/ }).click();
-  await expect(page.getByText("We could not find Varial in this browser.")).toBeVisible();
+  await expect(page.getByText("This page cannot see Varial yet.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Get Varial" })).toBeVisible();
   await picture(page, "error-no-wallet");
+  // One press loads the page again and asks again by itself.
+  await page.getByRole("button", { name: "Reload and try again" }).click();
+  await expect(page.getByText("Waiting for Varial.")).toBeVisible();
+  await expect(page.getByText("This page cannot see Varial yet.")).toBeVisible();
 });
 
-test("a Varial-style wallet connects, gets test bonds and pays", async ({ page }) => {
+test("a Varial-style wallet connects, gets its bonds once and pays", async ({ page }) => {
   const wallet = await fakeWallet(page, Keypair.random());
   const connect = page.getByRole("button", { name: /Varial/ });
   await page.goto("/app");
@@ -71,17 +76,19 @@ test("a Varial-style wallet connects, gets test bonds and pays", async ({ page }
   wallet.network = TESTNET;
   await connect.click();
 
-  // A connected wallet shows what it really holds, and nothing is added without asking.
-  await expect(page.locator("[data-total]")).toHaveText("$0.00");
+  // The first time, one approval opens the wallet for the bonds and the starter set arrives.
+  await expect(page.locator("[data-total]")).toHaveText(STARTS_WITH, { timeout: 90_000 });
+  expect(wallet.asked).toBe(1);
   const dialog = page.getByRole("dialog");
   await expect(dialog).toHaveCount(0);
-  await picture(page, "app-wallet-empty");
-  await page.getByRole("button", { name: "Get free test bonds" }).first().click();
-  await expect(dialog).toContainText("Varial will ask you to approve");
-  await dialog.getByRole("button", { name: "Add test bonds" }).click();
-  await expect(heading(page)).toHaveText("Your test bonds are here", { timeout: 90_000 });
+  await picture(page, "app-wallet-new");
+
+  // Connecting again asks for nothing and adds nothing.
+  await page.getByRole("button", { name: "Your account" }).click();
+  await page.getByRole("button", { name: "Disconnect" }).click();
+  await connect.click();
+  await expect(page.locator("[data-total]")).toHaveText(STARTS_WITH);
   expect(wallet.asked).toBe(1);
-  await notNow(page);
 
   // No signature is asked for before the sender agrees to XLM.
   await fill(page, newStellar().publicKey(), "1");
@@ -99,6 +106,21 @@ test("a Varial-style wallet connects, gets test bonds and pays", async ({ page }
   wallet.reject = false;
   log("wallet", await confirm(page));
   await done(page);
+});
+
+test("a wallet that says no to the bonds is connected all the same", async ({ page }) => {
+  const wallet = await fakeWallet(page, Keypair.random());
+  wallet.rejectSigning = true;
+  await page.goto("/app");
+  await page.getByRole("button", { name: /Varial/ }).click();
+  await expect(page.getByText("Connected, without the free test bonds")).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator("[data-total]")).toHaveText("$0.00");
+  wallet.rejectSigning = false;
+  await page.getByRole("button", { name: "Get free test bonds" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Varial will ask you to approve");
+  await dialog.getByRole("button", { name: "Add test bonds" }).click();
+  await expect(heading(page)).toHaveText("Your test bonds are here", { timeout: 90_000 });
 });
 
 test("USDC kept for a new wallet is collected with one approval, or taken back", async ({ browser }) => {

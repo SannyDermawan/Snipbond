@@ -4,7 +4,7 @@ import { assetOf, type Code, CODES, keyOf, type Market, routeOf, USDC } from "..
 import { getHeld } from "../lib/held";
 import { activate, failureOf, getBalances, list } from "../lib/horizon";
 import { bondsFor, centsToUnits, fromUnits, rateFromUsd } from "../lib/money";
-import { evenMix, getQuotes, maxAdd, type Quotes } from "../lib/quotes";
+import { evenMix, getQuotes, hadStarter, maxAdd, type Quotes, starterSet } from "../lib/quotes";
 import { buildTx, submit, toAsset } from "../lib/tx";
 
 /** Transactions start from these small accounts, so many visitors can be served at once. */
@@ -13,7 +13,7 @@ const CHANNELS = 8;
 const START_XLM = "40";
 export class MarketError extends Error {
   constructor(
-    public code: "stock" | "limit" | "exists" | "trust" | "input",
+    public code: "stock" | "limit" | "exists" | "trust" | "input" | "had",
     message: string,
   ) {
     super(message);
@@ -44,19 +44,29 @@ function gifts(m: Market, q: Quotes, want: Partial<Record<Code, number>>) {
   });
 }
 
+/** One payment for each bond, from the market. */
+const giving = (maker: Keypair, to: string, give: ReturnType<typeof gifts>) =>
+  give.map((g) =>
+    Operation.payment({ source: maker.publicKey(), destination: to, asset: toAsset(g.token), amount: g.amount }),
+  );
+
 /**
- * Prepares one transaction that opens an empty account which can hold bonds and dollars. The browser
- * adds the new account's own signature, so its key never reaches a server.
+ * Prepares one transaction that opens an account, lets it hold bonds and dollars, and puts the starter set
+ * in it. A bond that is out of stock is left out and named. The browser adds the new account's own
+ * signature, so its key never reaches a server.
  */
 export async function openAccount(m: Market, maker: Keypair, address: string, memo: Memo) {
   if ((await getBalances(address)).exists) throw new MarketError("exists", "This account is already open.");
+  const q = await getQuotes(m);
+  const { give, short } = starterSet(q);
   const ops = [
     Operation.createAccount({ source: maker.publicKey(), destination: address, startingBalance: START_XLM }),
     ...[...CODES.map((c) => assetOf(m, c)), USDC].map((t) =>
       Operation.changeTrust({ source: address, asset: toAsset(t) }),
     ),
+    ...giving(maker, address, gifts(m, q, give)),
   ];
-  return (await fromChannel(maker, ops, memo)).toXDR();
+  return { xdr: (await fromChannel(maker, ops, memo)).toXDR(), short };
 }
 
 /** Sends free test bonds to an account that can already receive them. `want` is in cents. */
@@ -64,26 +74,22 @@ export async function addBonds(
   m: Market,
   maker: Keypair,
   address: string,
-  want: Code | "ALL",
+  want: Code | "ALL" | "STARTER",
   cents: number,
   memo: Memo,
 ) {
   const [q, b] = await Promise.all([getQuotes(m), getBalances(address)]);
-  const give = gifts(m, q, want === "ALL" ? evenMix(q) : { [want]: cents });
+  const starter = want === "STARTER" ? starterSet(q) : null;
+  if (starter && b.exists && (await hadStarter(m, address)))
+    throw new MarketError("had", "This wallet already got its free test bonds.");
+  const give = gifts(m, q, starter ? starter.give : want === "ALL" ? evenMix(q) : { [want]: cents });
   if (!give.length) throw new MarketError("stock", "The test market is out of bonds.");
   const blocked = give.find((g) => !(keyOf(g.token) in b.tokens));
   if (blocked) throw new MarketError("trust", `This account cannot receive ${blocked.token.code} yet.`);
-  const ops = give.map((g) =>
-    Operation.payment({
-      source: maker.publicKey(),
-      destination: address,
-      asset: toAsset(g.token),
-      amount: g.amount,
-    }),
-  );
+  const ops = giving(maker, address, give);
   for (let i = 0; ; i++) {
     try {
-      return await submit(await fromChannel(maker, ops, memo));
+      return { hash: await submit(await fromChannel(maker, ops, memo)), short: starter?.short ?? [] };
     } catch (e) {
       // Two visitors landed on the same channel. Take another one.
       if (failureOf(e).tx === "tx_bad_seq" && i < 4) continue;

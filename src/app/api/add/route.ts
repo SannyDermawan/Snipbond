@@ -8,9 +8,9 @@ export const maxDuration = 60;
 export const POST = (r: Request) =>
   answer(async () => {
     const { address, code, cents } = await readBody(r);
-    if (code !== "ALL" && !isCode(code)) throw new MarketError("input", "Choose a bond.");
-    const amount = code === "ALL" ? 0 : Number(cents);
-    return serve("/api/add", { address, code, cents: amount }, visitorOf(r), async (m, maker, memo) => ({
-      hash: await addBonds(m, maker, address, code, amount, memo),
-    }));
+    if (code !== "ALL" && code !== "STARTER" && !isCode(code)) throw new MarketError("input", "Choose a bond.");
+    const amount = isCode(code) ? Number(cents) : 0;
+    return serve("/api/add", { address, code, cents: amount }, visitorOf(r), (m, maker, memo) =>
+      addBonds(m, maker, address, code, amount, memo),
+    );
   });

@@ -233,7 +233,7 @@ export default function Landing() {
                 <span>in your wallet</span>
               </div>
               <div>
-                <b id="m2">About 5 seconds</b>
+                <b id="m2">Under 5 seconds</b>
                 <span>after you approve</span>
               </div>
               <div>
@@ -455,8 +455,8 @@ export default function Landing() {
               <details>
                 <summary>What does it cost, and how long does it take?</summary>
                 <p>
-                  On Stellar, less than one cent and about 5 seconds. To another network, about 6 to 15 cents and
-                  usually under 30 seconds. Snipbond itself is free while it runs on the test network.
+                  On Stellar, less than one cent and under 5 seconds. To another network, about 6 to 15 cents and
+                  usually under 25 seconds. Snipbond itself is free while it runs on the test network.
                 </p>
               </details>
               <details>

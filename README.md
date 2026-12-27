@@ -18,7 +18,7 @@ Today you have to choose. Bonds earn, but you cannot pay a friend with them. Dig
 
 1. **You type $5** and approve once.
 2. **Snipbond snips off just $5 of bonds** and turns it into dollars.
-3. **Your friend has exactly 5.00 USDC** about 3 seconds later.
+3. **Your friend has exactly 5.00 USDC** in under 5 seconds.
 4. **Your other $115 never moved.** It is still in your wallet, still earning.
 
 No loan. No selling everything first. No money sitting idle "just in case".
@@ -37,7 +37,7 @@ Digital dollars are already big in Brazil, where [over 90% of crypto flows invol
 
 The rest is there to make it effortless:
 
-- **Pay almost anywhere.** Stellar, Solana, Base, Arbitrum, Ethereum, Polygon and Avalanche. The other person does not need Snipbond.
+- **Pay almost anywhere.** Stellar, Solana, Base, Arbitrum, Ethereum, Polygon and Avalanche. The other person does not need Snipbond. It usually takes under 20 seconds to Base, Arbitrum, Ethereum and Polygon, and under 25 seconds to Avalanche.
 - **Who, how much, done.** The pay screen has no bond names, rates or settings on it.
 - **People, not addresses.** Save someone once, for every network they use.
 - **Receipts anyone can open.** One link, no wallet and no account needed.
@@ -56,7 +56,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000/app, press **Create a test account**, then **Get free test bonds**, then pay.
+Open http://localhost:3000/app, press **Create a test account**, then pay. The account starts with free test bonds in it.
 
 Measured from a fresh clone on GitHub's hosted machines, 24 December 2026, with no settings and no secrets:
 
@@ -73,12 +73,11 @@ If our public test market is down, over its limit or out of stock, your copy bui
 
 ## Try it in one minute
 
-1. Open [snipbond.vercel.app/app](https://snipbond.vercel.app/app) and press **Create a test account**. It takes about 5 seconds and starts at $0.00.
-2. Press **Get free test bonds**, then **Add test bonds**. You now hold five kinds.
-3. Press **Pay someone**. Nobody to pay? Press **Use our test wallet**, or paste any testnet address. Type `5`.
-4. The bar shows the piece your payment cuts off, and what you still have. Curious which bonds pay? Press **See details**. There you can also split evenly, leave a bond out, or type your own amounts.
-5. Press **Continue**, check it, then press **Pay $5.00**. It takes about 3 seconds.
-6. Press **View on Stellar** to see the payment on the public record.
+1. Open [snipbond.vercel.app/app](https://snipbond.vercel.app/app) and press **Create a test account**. It takes about 5 seconds and starts with five kinds of free test bonds, about $40 in all.
+2. Press **Pay someone**. Nobody to pay? Press **Use our test wallet**, or paste any testnet address. Type `5`.
+3. The bar shows the piece your payment cuts off, and what you still have. Curious which bonds pay? Press **See details**. There you can also split evenly, leave a bond out, or type your own amounts.
+4. Press **Continue**, check it, then press **Pay $5.00**. It takes under 5 seconds.
+5. Press **View on Stellar** to see the payment on the public record.
 
 [![Snipbond on a computer: total savings, five bonds as cards, the latest payments, and a form to pay someone](docs/images/app-home.webp)](https://snipbond.vercel.app/app)
 
@@ -91,7 +90,7 @@ If our public test market is down, over its limit or out of stock, your copy bui
 | Kinds of savings you can pay from | 5: four government bonds and one dollar token |
 | Networks a payment has arrived on | 7, each with a [record you can open](#proof-on-testnet) |
 | Approvals to pay on Stellar | 1, in one transaction |
-| Time for a $5 payment on Stellar | About 3 seconds |
+| Time for a $5 payment on Stellar | Under 5 seconds |
 | New accounts opened in a row, each paying $5 | 20 of 20 worked |
 | Fresh clones that run with no settings | 4 of 4, on Linux and Windows |
 | Tests | [154, all passing](#tests), 71 of them in a real browser on the live site |
@@ -145,7 +144,7 @@ These support [the main advantage](#spend-5-the-other-115-keeps-earning). Each o
 
 | Feature | Why it is there |
 |---|---|
-| One-click test account | Most people who try this have no wallet and no test tokens. It starts empty, so nothing on screen is made up. |
+| One-click test account | Most people who try this have no wallet and no test tokens. It starts with a few free test bonds, so they can pay at once. |
 | Connect Varial or xBull | Your money stays in your own wallet. Snipbond never holds it. |
 | Add free test bonds | You need bonds before you can try a payment. On testnet there is nothing to buy. |
 | Pay a Stellar address | The sale and the payment are one transaction, so it can never stop halfway. |
@@ -310,7 +309,7 @@ docs                 decisions, research and the submission text
 | USDC | Circle's own test USDC |
 | Prices | We set the offers ourselves, using real prices copied on the dates in [`prices.json`](src/config/prices.json). [Status](https://snipbond.vercel.app/status) shows them. |
 | Interest | Test tokens earn none. The rates under See details are what Etherfuse and Ondo state for the real bonds, copied by hand on 26 December 2026, each in its own currency. A higher rate can still lose to a falling currency. The chart shows real market prices from Stellar mainnet, once a day. A single trade far from that week's price is left out. GILTS has no market there, so it has no chart. |
-| Stock | Official test tokens are scarce. One request can take up to $10 of a bond, or $2 of GILTS, which we have least of. The free mix gives $2 of each. Bonds you pay with go back into stock. |
+| Stock | Official test tokens are scarce. A new test account starts with $10 of each bond and $0.50 of GILTS, which we have least of. A wallet gets the same once, the first time it connects, after one approval. If you want more, one request gives up to $10 of a bond, or $2 of GILTS. Bonds you pay with go back into stock. |
 
 ## Risks and limits
 

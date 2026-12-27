@@ -83,7 +83,7 @@ async function relay<T>(path: string, body: unknown): Promise<Granted<T> | null>
     if (r.ok) return { ...reply, market: PUBLIC_MARKET };
     // The visitor's own mistakes go back to them. Anything else is the market's problem.
     const code = reply?.error?.code;
-    if (code === "input" || code === "exists" || code === "trust") throw new MarketError(code, reply.error.message);
+    if (code === "input" || code === "exists" || code === "trust" || code === "had") throw new MarketError(code, reply.error.message);
   } catch (e) {
     if (e instanceof MarketError) throw e;
   }

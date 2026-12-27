@@ -19,7 +19,7 @@ export async function readBody(r: Request): Promise<Record<string, unknown> & { 
   return body as Record<string, unknown> & { address: string };
 }
 
-const STATUS: Record<MarketError["code"], number> = { input: 400, trust: 409, exists: 409, limit: 429, stock: 503 };
+const STATUS: Record<MarketError["code"], number> = { input: 400, trust: 409, exists: 409, had: 409, limit: 429, stock: 503 };
 /** Answers with JSON either way. Unexpected errors are logged without the request. */
 export async function answer(run: () => Promise<object>) {
   try {

@@ -26,25 +26,20 @@ const holdings = async () => holdingsOf(market, await getQuotes(market), await g
 const usdcOf = async (k: Keypair) => (await getBalances(k.publicKey())).tokens[keyOf(USDC)];
 
 beforeAll(async () => {
-  const opened = await serve("/api/account", { address: me }, "tests", async (m, maker, memo) => ({
-    xdr: await openAccount(m, maker, me, memo),
-  }));
+  const opened = await serve("/api/account", { address: me }, "tests", (m, maker, memo) => openAccount(m, maker, me, memo));
   market = opened.market;
   await run(TransactionBuilder.fromXDR(opened.xdr, PASSPHRASE) as Transaction, payer);
 });
 
-test("a new account starts with nothing, and Add fills it", async () => {
-  expect((await holdings()).every((h) => h.units === 0n)).toBe(true);
-  expect(await getHistory(me, market)).toEqual([]);
-  await serve("/api/add", { address: me, code: "ALL", cents: 0 }, "tests", async (m, maker, memo) => ({
-    hash: await addBonds(m, maker, me, "ALL", 0, memo),
-  }));
-  expect((await holdings()).filter((h) => h.code !== "USDC").map((h) => h.cents)).toEqual([200, 200, 200, 200, 200]);
-  // The payments below need more than the mix.
-  await serve("/api/add", { address: me, code: "USDY", cents: 1000 }, "tests", async (m, maker, memo) => ({
-    hash: await addBonds(m, maker, me, "USDY", 1000, memo),
-  }));
-  expect((await holdings()).filter((h) => h.cents).length).toBe(5);
+test("a new account starts with the starter set, once, and Add fills it further", async () => {
+  const cents = async () => (await holdings()).filter((h) => h.code !== "USDC").map((h) => h.cents);
+  expect(await cents()).toEqual([1000, 1000, 1000, 50, 1000]);
+  expect(await getHistory(me, market)).toMatchObject([{ kind: "add", sold: { length: 5 } }]);
+  const add = (code: "ALL" | "STARTER") =>
+    serve("/api/add", { address: me, code, cents: 0 }, "tests", (m, maker, memo) => addBonds(m, maker, me, code, 0, memo));
+  await expect(add("STARTER")).rejects.toThrow("already got its free test bonds");
+  await add("ALL");
+  expect(await cents()).toEqual([1200, 1200, 1200, 250, 1200]);
 });
 
 test("an address nobody opened gets XLM in one transaction, without doing anything", async () => {
@@ -155,7 +150,7 @@ test("USDC kept for a new address is collected with one approval and no XLM", as
 });
 
 test("the sender can take back what nobody collected", async () => {
-  const parts = planSale(await holdings(), 50, ["USDY"], 0.5) as Part[];
+  const parts = planSale(await holdings(), 50, ["TESOURO"], 0.5) as Part[];
   const { tx, id } = await buildHeld(market, me, parts, Keypair.random().publicKey());
   await run(tx, payer);
   await run(await buildTakeBack(me, id), payer);

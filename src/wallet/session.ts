@@ -1,6 +1,7 @@
 import type { Transaction } from "@stellar/stellar-sdk";
 import { assetOf, type Code, CODES, keyOf, type Market, sameMarket, USDC } from "../lib/assets";
 import { activate, getBalances, PASSPHRASE } from "../lib/horizon";
+import { hadStarter } from "../lib/quotes";
 
 /** The library that builds and signs transactions is large, so it loads when it is first needed. */
 export const signing = async () => {
@@ -25,10 +26,15 @@ export class FriendlyError extends Error {
     super(message);
   }
 }
+/** The browser adds an extension only to pages opened after it was installed. */
+export const NOT_FOUND = "Varial is not here";
+export const WRONG_NETWORK = "Switch to testnet";
 const wrongNetwork = (name: string) =>
   new FriendlyError(
-    "Switch to testnet",
-    `${name} is set to another network. Open ${name}, choose Testnet in its settings, then try again.`,
+    WRONG_NETWORK,
+    name === "Varial"
+      ? "Varial is set to another network. In Varial, press your account name, then the gear, then Network, and choose Test Net. Then try again."
+      : `${name} is set to another network. Open ${name}, choose Testnet in its settings, then try again.`,
   );
 
 async function kit(kind: WalletKind) {
@@ -54,11 +60,14 @@ async function checkNetwork(kind: WalletKind, k: Awaited<ReturnType<typeof kit>>
 
 export async function connect(kind: "varial" | "xbull"): Promise<Session> {
   const k = await kit(kind);
-  if (kind === "varial" && !(await k.selectedModule.isAvailable()))
+  // An extension that was asleep can miss the first question, so ask twice.
+  if (kind === "varial" && !(await k.selectedModule.isAvailable()) && !(await k.selectedModule.isAvailable()))
     throw new FriendlyError(
-      "Varial is not installed",
-      "We could not find Varial in this browser. Install it first, or start with a Snipbond test account instead.",
+      NOT_FOUND,
+      "This page cannot see Varial yet. If you just installed it, this page has to load again.",
     );
+  // Before asking for anything: Varial remembers a yes for each network separately.
+  await checkNetwork(kind, k);
   let address: string;
   try {
     ({ address } = await k.fetchAddress());
@@ -70,7 +79,6 @@ export async function connect(kind: "varial" | "xbull"): Promise<Session> {
       `${WALLET_NAME[kind]} did not answer. Open it, unlock it, then try again.`,
     );
   }
-  await checkNetwork(kind, k);
   return { kind, address };
 }
 
@@ -112,7 +120,9 @@ async function post<T>(path: string, body: object): Promise<T & { market: Market
           ? "That is all for today"
           : code === "trust"
             ? "trust"
-            : "That did not work";
+            : code === "had"
+              ? "had"
+              : "That did not work";
     throw new FriendlyError(title, message ?? "The test market did not answer. Please try again.");
   }
   return reply;
@@ -132,31 +142,31 @@ export async function loadMarket(published: Market): Promise<{ market: Market; p
   return { market: accept(market, published), progress };
 }
 
-/** Everything in the server's transaction that touches the new account must be harmless to it. */
+/** Everything in the server's transaction that touches the new account must be harmless to it. It may only be given bonds. */
 function checkOpening(tx: Transaction, me: string, m: Market) {
   const known = new Set([...CODES.map((c) => keyOf(assetOf(m, c))), keyOf(USDC)]);
   const fine = (o: Transaction["operations"][number]) => {
-    if ((o.source ?? tx.source) !== me) return o.type === "createAccount";
+    if ((o.source ?? tx.source) !== me) return o.type === "createAccount" || (o.type === "payment" && o.destination === me);
     return o.type === "changeTrust" && "code" in o.line && known.has(`${o.line.code}:${o.line.issuer}`);
   };
   if (tx.source === me || !tx.operations.every(fine))
     throw new FriendlyError("Unexpected request", "The server sent something we did not ask for, so we stopped.");
 }
 
-/** One click: a new key in this browser, then one transaction that opens an empty account. */
-export async function createTestAccount(published: Market): Promise<Session> {
+/** One click: a new key in this browser, then one transaction that opens the account with bonds in it. */
+export async function createTestAccount(published: Market): Promise<{ session: Session; short: Code[] }> {
   const { Keypair, TransactionBuilder, submit } = await signing();
   const key = Keypair.random();
   const address = key.publicKey();
   for (let i = 0; ; i++) {
-    const reply = await post<{ xdr: string }>("/api/account", { address });
+    const reply = await post<{ xdr: string; short?: Code[] }>("/api/account", { address });
     const market = accept(reply.market, published);
     const tx = TransactionBuilder.fromXDR(reply.xdr, PASSPHRASE) as Transaction;
     checkOpening(tx, address, market);
     tx.sign(key);
     try {
       await submit(tx);
-      return { kind: "test", address, secret: key.secret() };
+      return { session: { kind: "test", address, secret: key.secret() }, short: reply.short ?? [] };
     } catch (e) {
       // Another visitor used the same slot first. Ask for a new one.
       if (i >= 4) throw e;
@@ -196,7 +206,7 @@ export type AddStep = "activate" | "approve" | "send";
 export async function addTestBonds(
   s: Session,
   published: Market,
-  code: Code | "ALL",
+  code: Code | "ALL" | "STARTER",
   cents: number,
   on: (s: AddStep) => void,
 ) {
@@ -209,7 +219,7 @@ export async function addTestBonds(
       await activate(s.address);
       b = await getBalances(s.address);
     }
-    const wanted = [...(code === "ALL" ? CODES : [code]).map((c) => assetOf(market, c)), USDC];
+    const wanted = [...(code === "ALL" || code === "STARTER" ? CODES : [code]).map((c) => assetOf(market, c)), USDC];
     const missing = wanted.filter((a) => !(keyOf(a) in b.tokens));
     // USDC is only needed for payments to other networks, so it never causes an approval by itself.
     if (missing.some((a) => a !== USDC)) {
@@ -222,12 +232,25 @@ export async function addTestBonds(
     }
     on("send");
     try {
-      const { hash } = await post<{ hash: string }>("/api/add", { address: s.address, code, cents });
-      return { hash, market };
+      const { hash, short = [] } = await post<{ hash: string; short?: Code[] }>("/api/add", { address: s.address, code, cents });
+      return { hash, market, short };
     } catch (e) {
       // The server switched to a practice market, so the account needs that market's tokens.
       if (e instanceof FriendlyError && e.title === "trust" && i === 0) continue;
       throw e;
     }
+  }
+}
+
+/** The first time a wallet connects, it gets the starter set after one approval. Null means it had one before. */
+export async function addStarter(s: Session, published: Market, on: (s: AddStep) => void): Promise<Code[] | null> {
+  const { market } = await loadMarket(published);
+  const b = await getBalances(s.address);
+  if (b.exists && (await hadStarter(market, s.address))) return null;
+  try {
+    return (await addTestBonds(s, published, "STARTER", 0, on)).short;
+  } catch (e) {
+    if (e instanceof FriendlyError && e.title === "had") return null;
+    throw e;
   }
 }

@@ -43,17 +43,19 @@ export const newSolana = () => base58(ed25519.getPublicKey(randomBytes(32)));
 export const newStellar = () => Keypair.random();
 
 const total = (page: Page) => page.locator("[data-total]");
-/** Opens an empty test account. Returns the seconds it took. */
+/** What a new account starts with: $10 of four bonds and $0.50 of the UK ones. */
+export const STARTS_WITH = "$40.50";
+/** Opens a test account. Returns the seconds it took. */
 export async function createAccount(page: Page) {
   await page.goto("/app");
   await page.getByRole("button", { name: "Create a test account" }).click();
   const from = Date.now();
-  await expect(total(page)).toHaveText("$0.00", { timeout: 200_000 });
+  await expect(total(page)).toHaveText(STARTS_WITH, { timeout: 200_000 });
   return (Date.now() - from) / 1000;
 }
 /** Gets the free mix of test bonds the way a new visitor does. Returns the seconds it took. */
 export async function addMix(page: Page) {
-  await page.getByRole("button", { name: "Get free test bonds" }).first().click();
+  await page.getByRole("button", { name: "Add test bonds" }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Add test bonds" }).click();
   const from = Date.now();
@@ -65,24 +67,8 @@ export async function notNow(page: Page) {
   // Until the sheet has slid away, the page behind it takes no typing.
   await expect(page.getByRole("dialog")).toHaveCount(0);
 }
-/** Adds the most one request can take of a bond. The mix alone is $10, too little for a file full of payments. */
-async function addMore(page: Page, code: string) {
-  await page.goto("/app#savings");
-  await page.getByRole("main").getByRole("button", { name: "Add test bonds" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Which ones?").selectOption(code);
-  await expect(dialog.getByLabel("Worth how much?")).toHaveValue("10.00");
-  await dialog.getByRole("button", { name: "Add test bonds" }).click();
-  await expect(heading(page)).toHaveText("Your test bonds are here", { timeout: 200_000 });
-  await notNow(page);
-  await page.goto("/app#home");
-}
-export async function openAccount(page: Page, more: string[] = []) {
+export async function openAccount(page: Page) {
   await createAccount(page);
-  await addMix(page);
-  await notNow(page);
-  for (const code of more) await addMore(page, code);
-  await expect(total(page)).not.toHaveText("$0.00");
 }
 export const me = (page: Page) =>
   page.evaluate(() => (JSON.parse(localStorage.getItem("snipbond.session")!) as { address: string }).address);

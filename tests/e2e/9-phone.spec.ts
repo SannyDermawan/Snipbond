@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { addMix, closeDetails, createAccount, details, done, fill, giveBack, goesTo, heading, leave, newStellar, next, notNow, pay, PAYEE, picks, picture, review, test } from "./helpers";
+import { closeDetails, createAccount, details, done, fill, giveBack, goesTo, heading, leave, newStellar, next, pay, PAYEE, picks, picture, review, test } from "./helpers";
 
 /** The app the way a phone shows it: touch, a phone's width, and our own large keys. */
 test.describe.configure({ mode: "serial" });
@@ -61,9 +61,6 @@ test("the first visit is one group in the middle, on short and tall phones", asy
 
 test("the large keys type the amount", async () => {
   await createAccount(page);
-  await both("empty");
-  await addMix(page);
-  await notNow(page);
   await expect(page.locator("a.moved")).toBeVisible({ timeout: 20_000 });
   await both("home");
   await page.getByRole("main").getByRole("link", { name: "Pay someone" }).tap();
@@ -156,10 +153,10 @@ test("someone can type what each bond pays", async () => {
   const [field, pad] = [await brazil.boundingBox(), await keys().boundingBox()];
   expect(field!.y).toBeGreaterThanOrEqual(0);
   expect(field!.y + field!.height).toBeLessThan(pad!.y);
-  await press("1");
+  await press("3");
   await both("own-keys");
   await press("Done");
-  await expect(brazil).toHaveValue("1.00");
+  await expect(brazil).toHaveValue("3.00");
   await expect(page.getByText(/too much\./)).toBeVisible();
   // Closing the sheet does not hide the problem.
   await closeDetails(page);
