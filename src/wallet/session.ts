@@ -1,6 +1,6 @@
 import type { Transaction } from "@stellar/stellar-sdk";
 import { assetOf, type Code, CODES, keyOf, type Market, sameMarket, USDC } from "../lib/assets";
-import { activate, getBalances, PASSPHRASE } from "../lib/horizon";
+import { getBalances, PASSPHRASE } from "../lib/horizon";
 import { hadStarter } from "../lib/quotes";
 
 /** The library that builds and signs transactions is large, so it loads when it is first needed. */
@@ -153,25 +153,34 @@ function checkOpening(tx: Transaction, me: string, m: Market) {
     throw new FriendlyError("Unexpected request", "The server sent something we did not ask for, so we stopped.");
 }
 
-/** One click: a new key in this browser, then one transaction that opens the account with bonds in it. */
-export async function createTestAccount(published: Market): Promise<{ session: Session; short: Code[] }> {
-  const { Keypair, TransactionBuilder, submit } = await signing();
-  const key = Keypair.random();
-  const address = key.publicKey();
+/** One transaction from the market that opens this account with bonds in it. Only the account's own yes is added here. */
+async function open(s: Session, published: Market, on: (s: AddStep) => void): Promise<{ hash: string; market: Market; short: Code[] }> {
+  const { TransactionBuilder, submit } = await signing();
   for (let i = 0; ; i++) {
-    const reply = await post<{ xdr: string; short?: Code[] }>("/api/account", { address });
+    const body = { address: s.address, wallet: s.kind !== "test" };
+    const reply = await post<{ xdr: string; short?: Code[] }>("/api/account", body);
     const market = accept(reply.market, published);
     const tx = TransactionBuilder.fromXDR(reply.xdr, PASSPHRASE) as Transaction;
-    checkOpening(tx, address, market);
-    tx.sign(key);
+    checkOpening(tx, s.address, market);
+    on("approve");
+    const signed = await sign(s, tx);
+    on("send");
     try {
-      await submit(tx);
-      return { session: { kind: "test", address, secret: key.secret() }, short: reply.short ?? [] };
+      return { hash: await submit(signed), market, short: reply.short ?? [] };
     } catch (e) {
-      // Another visitor used the same slot first. Ask for a new one.
-      if (i >= 4) throw e;
+      // Another visitor used the same slot first. Ask for a new one, but bother a person only once more.
+      if (i >= (s.kind === "test" ? 4 : 1)) throw e;
     }
   }
+}
+
+/** One click: a new key in this browser, then one transaction that opens the account with bonds in it. */
+export async function createTestAccount(published: Market): Promise<{ session: Session; short: Code[] }> {
+  const { Keypair } = await signing();
+  const key = Keypair.random();
+  const session: Session = { kind: "test", address: key.publicKey(), secret: key.secret() };
+  const { short } = await open(session, published, () => {});
+  return { session, short };
 }
 
 /** Collects USDC that was kept in this wallet's name. One approval, and no XLM needed. */
@@ -201,7 +210,7 @@ export async function collect(s: Session, id: string, on: (step: "approve" | "se
   }
 }
 
-export type AddStep = "activate" | "approve" | "send";
+export type AddStep = "approve" | "send";
 /** Puts free test bonds in the connected account, adding whatever the account still lacks. */
 export async function addTestBonds(
   s: Session,
@@ -213,12 +222,9 @@ export async function addTestBonds(
   const { buildTx, Operation, submit, toAsset } = await signing();
   for (let i = 0; ; i++) {
     const { market } = await loadMarket(published);
-    let b = await getBalances(s.address);
-    if (!b.exists) {
-      on("activate");
-      await activate(s.address);
-      b = await getBalances(s.address);
-    }
+    const b = await getBalances(s.address);
+    // Nobody used this wallet on testnet yet, so it opens with the starter set in it.
+    if (!b.exists) return open(s, published, on);
     const wanted = [...(code === "ALL" || code === "STARTER" ? CODES : [code]).map((c) => assetOf(market, c)), USDC];
     const missing = wanted.filter((a) => !(keyOf(a) in b.tokens));
     // USDC is only needed for payments to other networks, so it never causes an approval by itself.
@@ -247,8 +253,10 @@ export async function addStarter(s: Session, published: Market, on: (s: AddStep)
   const { market } = await loadMarket(published);
   const b = await getBalances(s.address);
   if (b.exists && (await hadStarter(market, s.address))) return null;
+  // A wallet that can hold everything already has nothing left to approve.
+  const ready = CODES.every((c) => keyOf(assetOf(market, c)) in b.tokens);
   try {
-    return (await addTestBonds(s, published, "STARTER", 0, on)).short;
+    return (await (ready ? addTestBonds(s, published, "STARTER", 0, on) : open(s, published, on))).short;
   } catch (e) {
     if (e instanceof FriendlyError && e.title === "had") return null;
     throw e;

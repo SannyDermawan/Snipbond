@@ -123,9 +123,7 @@ export function Gate() {
             {busy === "test"
               ? progress || "This takes about five seconds."
               : busy
-                ? step === "activate"
-                  ? "Opening your wallet on testnet…"
-                  : step === "approve"
+                ? step === "approve"
                     ? `One more approval in ${WALLET_NAME[busy]}, so it can hold your free test bonds.`
                     : step === "send"
                       ? "Adding your free test bonds…"

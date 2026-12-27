@@ -24,9 +24,9 @@ export const channel = (maker: Keypair, i: number) =>
   Keypair.fromRawEd25519Seed(createHash("sha256").update(maker.rawSecretKey()).update(`channel ${i}`).digest());
 export const channels = (maker: Keypair) => Array.from({ length: CHANNELS }, (_, i) => channel(maker, i));
 
-async function fromChannel(maker: Keypair, ops: xdr.Operation[], memo: Memo) {
+async function fromChannel(maker: Keypair, ops: xdr.Operation[], memo: Memo, seconds = 120) {
   const c = channel(maker, Math.floor(Math.random() * CHANNELS));
-  const tx = await buildTx(c.publicKey(), ops, 120, memo);
+  const tx = await buildTx(c.publicKey(), ops, seconds, memo);
   tx.sign(c, maker);
   return tx;
 }
@@ -52,21 +52,26 @@ const giving = (maker: Keypair, to: string, give: ReturnType<typeof gifts>) =>
 
 /**
  * Prepares one transaction that opens an account, lets it hold bonds and dollars, and puts the starter set
- * in it. A bond that is out of stock is left out and named. The browser adds the new account's own
- * signature, so its key never reaches a server.
+ * in it. A bond that is out of stock is left out and named. The browser or the wallet adds the account's own
+ * signature, so its key never reaches a server. We pay the fee, so the wallet needs no XLM first.
+ * A wallet may be open already. Then only what it lacks is added, and only the first time.
  */
-export async function openAccount(m: Market, maker: Keypair, address: string, memo: Memo) {
-  if ((await getBalances(address)).exists) throw new MarketError("exists", "This account is already open.");
-  const q = await getQuotes(m);
+export async function openAccount(m: Market, maker: Keypair, address: string, memo: Memo, wallet = false) {
+  const [q, b] = await Promise.all([getQuotes(m), getBalances(address)]);
+  if (b.exists && !wallet) throw new MarketError("exists", "This account is already open.");
+  if (b.exists && (await hadStarter(m, address)))
+    throw new MarketError("had", "This wallet already got its free test bonds.");
   const { give, short } = starterSet(q);
+  const missing = [...CODES.map((c) => assetOf(m, c)), USDC].filter((t) => !(keyOf(t) in b.tokens));
   const ops = [
-    Operation.createAccount({ source: maker.publicKey(), destination: address, startingBalance: START_XLM }),
-    ...[...CODES.map((c) => assetOf(m, c)), USDC].map((t) =>
-      Operation.changeTrust({ source: address, asset: toAsset(t) }),
-    ),
+    ...(b.exists
+      ? []
+      : [Operation.createAccount({ source: maker.publicKey(), destination: address, startingBalance: START_XLM })]),
+    ...missing.map((t) => Operation.changeTrust({ source: address, asset: toAsset(t) })),
     ...giving(maker, address, gifts(m, q, give)),
   ];
-  return { xdr: (await fromChannel(maker, ops, memo)).toXDR(), short };
+  // A person needs longer to approve than a browser does.
+  return { xdr: (await fromChannel(maker, ops, memo, wallet ? 300 : 120)).toXDR(), short };
 }
 
 /** Sends free test bonds to an account that can already receive them. `want` is in cents. */

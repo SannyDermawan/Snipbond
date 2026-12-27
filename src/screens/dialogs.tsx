@@ -143,9 +143,7 @@ export function AddDialog({ first }: { first: Code | "ALL" }) {
         <button className="btn a" disabled={!!step || empty}>
           {!step
             ? "Add test bonds"
-            : step === "activate"
-              ? "Opening your account…"
-              : step === "approve" && own
+            : step === "approve" && own
                 ? `Waiting for ${wallet}…`
                 : "Adding…"}
         </button>

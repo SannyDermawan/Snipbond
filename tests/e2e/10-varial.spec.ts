@@ -29,6 +29,7 @@ async function extension() {
 }
 
 let context: BrowserContext;
+let shots = 0;
 let home: string;
 test.beforeAll(async ({ baseURL }) => {
   const dir = await extension();
@@ -50,8 +51,15 @@ async function approve(route: string, button: string, ask?: () => Promise<unknow
   await expect
     .poll(() => (win = context.pages().find((p) => p.url().includes(route))) !== undefined, { timeout: 60_000 })
     .toBe(true);
-  await win!.screenshot({ path: `out/pictures/varial-${button}.png` }).catch(() => {});
-  await win!.getByTestId(button).click();
+  const yes = win!.getByTestId(button);
+  const warning = win!.getByRole("button", { name: "Got it" });
+  await expect(yes.or(warning).first()).toBeVisible();
+  await win!.screenshot({ path: `out/pictures/varial-${++shots}-${button}.png` });
+  if (await warning.isVisible()) {
+    log("varial warned", { text: await win!.locator("body").innerText() });
+    await warning.click();
+  }
+  await yes.click();
 }
 
 test("the real Varial connects, gets its bonds after one approval, and pays", async () => {

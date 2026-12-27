@@ -12,7 +12,7 @@ test("a new visitor gets an account with bonds in it, pays $5 and adds more", as
   await picture(page, "app-0-connect");
   const opened = await createAccount(page);
   expect(opened).toBeLessThan(process.env.PRACTICE ? 200 : 25);
-  await expect(page.getByText("Free test bonds added")).toBeVisible();
+  await expect(page.getByText("Test bonds added").first()).toBeVisible();
   await picture(page, "app-home-new");
   const added = await addMix(page);
   await picture(page, "app-added");
