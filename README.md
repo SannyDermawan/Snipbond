@@ -41,6 +41,16 @@ The rest is there to make it effortless:
 
 [See every feature and why it exists](#what-makes-it-easy-to-use), or [try it in one minute](#try-it-in-one-minute).
 
+## The '26 Mixtape tracks Snipbond plays
+
+Three things that landed on Stellar in 2026, and what Snipbond builds with them. All of it runs on testnet.
+
+| 2026 track | What Snipbond does with it | Evidence |
+|---|---|---|
+| **Real assets, at scale** | People spend tokenized government bonds: official Etherfuse test tokens for US (USTRY), Mexican (CETES), Brazilian (TESOURO) and UK (GILTS) bonds. **USDY is a test copy we made, not Ondo's official token.** | [Brazilian bonds paid 1.00 USDC](https://stellar.expert/explorer/testnet/tx/54c35d5cf5b0e1a22424b54d9566e77c596fc25ff6dea16976210479bd68044e), [all five paid 5.00 USDC](https://stellar.expert/explorer/testnet/tx/b9f8ad83d9c9466039cd379d4693abb8cd95c00c11852b0af799882fe009caf7) |
+| **Stellar got connected** | Payments arrive on six other networks through Circle CCTP. USTRY, CETES and TESOURO need one approval. Payments that include GILTS or USDY need two, and so does any payment for which Soroswap's price is past the limit. | One approval: [US bonds to Solana](https://stellar.expert/explorer/testnet/tx/cb79460025d312a9b3cdc058f319decca24ddaebcbcffed08832b254b4074a27), [Brazilian bonds to Arbitrum](https://stellar.expert/explorer/testnet/tx/53d5d38d16b67385cee3075f21557114fad9df1245c8a149e615e4ce9405fa59). Two: [USDY to Polygon](https://stellar.expert/explorer/testnet/tx/ae35fb3e58b5623a1ad92f820c0d802171eee19ee4d4e2e3a5073d009bb2ae59). [Contract](contracts/snipbond/src/lib.rs), [test](tests/testnet/pay.test.ts) |
+| **Wider reach: Freighter became Varial** | People can pay directly from their Varial wallet. An automated test does it with the real Varial extension. | [A payment signed in Varial](https://stellar.expert/explorer/testnet/tx/10ec53ed3eb67b75c41add10548e373bd63ba39270b3a4f1b1bdac050d3ee57e), [the test](tests/e2e/10-varial.spec.ts) |
+
 ## Who it is for
 
 **Made for people who own bonds and still pay for things every day.** People already [use digital dollars as everyday money](https://www.theblock.co/news/markets/2026-02-17-cryptos-300-billion-stablecoin-supply-is-increasingly-used-as-everyday-money-global-study-finds-390057), and some also own tokenized bonds. Today they have to keep a pile of dollars aside for spending, and that pile earns nothing. With Snipbond the pile can go into bonds too. They hold bonds, and pay as usual.
@@ -219,6 +229,7 @@ These payments were made with the deployed app between 24 and 27 December 2026. 
 |---|---|---|---|---|
 | Solana | US Treasury bond (USTRY) | 1.00 USDC | [`cb794600`](https://stellar.expert/explorer/testnet/tx/cb79460025d312a9b3cdc058f319decca24ddaebcbcffed08832b254b4074a27) | [`4J2CPk5b`](https://explorer.solana.com/tx/4J2CPk5bS5HeW3CCW6TeCkRZiFjtbrdgG6qjL1JxtJ9RRetKjSdodzrzvNay3j78EZ3jV8cyeqbJSZeh28wFsgkU?cluster=devnet) |
 | Base | US Treasury bond (USTRY) | 1.00 USDC | [`a419cb9f`](https://stellar.expert/explorer/testnet/tx/a419cb9f53b08da1a274f77ff312f6ff8664ad1f24d8b9bd53fa1cad5c5978e9) | [`0xda5b61`](https://sepolia.basescan.org/tx/0xda5b6164256d009d45059170c5905001bc9bbf5e3a07da46b78b057f40ffd5de) |
+| Arbitrum | Brazilian government bond (TESOURO) | 1.00 USDC | [`53d5d38d`](https://stellar.expert/explorer/testnet/tx/53d5d38d16b67385cee3075f21557114fad9df1245c8a149e615e4ce9405fa59) | [`0x619b6c`](https://sepolia.arbiscan.io/tx/0x619b6cdd72b81864a8b1968bd7f0055fad0fd5b0ab34f9957fb246f27a569a86) |
 
 **On other networks with two approvals: the sale, the transfer, and the arrival**
 

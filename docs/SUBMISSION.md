@@ -25,6 +25,12 @@ No loan. No selling everything first. No money sitting idle "just in case".
 
 **The price cannot run away from you.** You sell to live offers on Stellar's own exchange. If a price moves more than 0.5% before the sale, everything is cancelled and you keep your bonds. You can set that limit from 0.1% to 5%.
 
+**The '26 Mixtape tracks Snipbond plays, on testnet**
+
+- **Real assets, at scale.** People spend tokenized government bonds: official Etherfuse test tokens for US (USTRY), Mexican (CETES), Brazilian (TESOURO) and UK (GILTS) bonds. USDY is a test copy we made, not Ondo's official token. [Brazilian bonds paid 1.00 USDC](https://stellar.expert/explorer/testnet/tx/54c35d5cf5b0e1a22424b54d9566e77c596fc25ff6dea16976210479bd68044e), [all five paid 5.00 USDC](https://stellar.expert/explorer/testnet/tx/b9f8ad83d9c9466039cd379d4693abb8cd95c00c11852b0af799882fe009caf7).
+- **Stellar got connected.** Payments arrive on six other networks through Circle CCTP. USTRY, CETES and TESOURO need one approval. Payments that include GILTS or USDY need two, and so does any payment for which Soroswap's price is past the limit. One approval: [US bonds to Solana](https://stellar.expert/explorer/testnet/tx/cb79460025d312a9b3cdc058f319decca24ddaebcbcffed08832b254b4074a27), [Brazilian bonds to Arbitrum](https://stellar.expert/explorer/testnet/tx/53d5d38d16b67385cee3075f21557114fad9df1245c8a149e615e4ce9405fa59). Two: [USDY to Polygon](https://stellar.expert/explorer/testnet/tx/ae35fb3e58b5623a1ad92f820c0d802171eee19ee4d4e2e3a5073d009bb2ae59). [Contract](https://github.com/SannyDermawan/Snipbond/blob/main/contracts/snipbond/src/lib.rs), [test](https://github.com/SannyDermawan/Snipbond/blob/main/tests/testnet/pay.test.ts).
+- **Wider reach: Freighter became Varial.** People can pay directly from their Varial wallet. An automated test does it with the real Varial extension. [A payment signed in Varial](https://stellar.expert/explorer/testnet/tx/10ec53ed3eb67b75c41add10548e373bd63ba39270b3a4f1b1bdac050d3ee57e), [the test](https://github.com/SannyDermawan/Snipbond/blob/main/tests/e2e/10-varial.spec.ts).
+
 **Who it is for**
 
 **Made for people who own bonds and still pay for things every day.** People already use digital dollars as everyday money, and some also own tokenized bonds. Today they have to keep a pile of dollars aside for spending, and that pile earns nothing. With Snipbond the pile can go into bonds too. They hold bonds, and pay as usual.
@@ -96,6 +102,7 @@ https://stellar.expert/explorer/testnet/contract/CBIOAGIEUTKM5I6UTRNF4G7FQPCMB3G
 | To a wallet nobody had opened | 8.6816104 XLM | https://stellar.expert/explorer/testnet/tx/800cf4635776f44235f26fed3225cd7f0efe7edbb8ce340631fdb768c322e604 |
 | US Treasury bond to Solana, one approval | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/cb79460025d312a9b3cdc058f319decca24ddaebcbcffed08832b254b4074a27 |
 | US Treasury bond to Base, one approval | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/a419cb9f53b08da1a274f77ff312f6ff8664ad1f24d8b9bd53fa1cad5c5978e9 |
+| Brazilian government bond to Arbitrum, one approval | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/53d5d38d16b67385cee3075f21557114fad9df1245c8a149e615e4ce9405fa59 |
 | Five bonds to Solana | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/7c5d904eeee9618bd326702be611098bbae168aaaa757903d47ba54171b4e25b |
 | Three bonds to Base | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/97614c6d93ebeae43b5ca91820741d34440e205a2a14d420cc5d2ca560e409df |
 | Three bonds to Arbitrum | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/c801126b6c7cedc0997125bbd1b569cc8ba62c5ff55a9d5df622cee84627766f |
