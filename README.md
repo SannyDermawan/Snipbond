@@ -77,7 +77,7 @@ If our public test market is down, over its limit or out of stock, your copy bui
 
 ## Try it in one minute
 
-1. Open [snipbond.vercel.app/app](https://snipbond.vercel.app/app) and press **Create a test account**. It takes about 5 seconds and starts with five kinds of free test bonds, about $40 in all.
+1. Open [snipbond.vercel.app/app](https://snipbond.vercel.app/app) and press **Create a test account**. It takes about 5 seconds and starts with five kinds of free test bonds, about $35 in all.
 2. Press **Pay someone**. Nobody to pay? Press **Use our test wallet**, or paste any testnet address. Type `5`.
 3. The bar shows the piece your payment cuts off, and what you still have. Curious which bonds pay? Press **See details**. There you can also split evenly, leave a bond out, or type your own amounts.
 4. Press **Continue**, check it, then press **Pay $5.00**. It takes under 5 seconds on Stellar.
@@ -356,7 +356,7 @@ docs                 decisions, research and the submission text
 | Soroswap's pools | Soroswap's own testnet pools, with official USTRY and CETES. Little is traded there, so their prices drift from the real ones. We traded in them to bring them closer, and a pool that asks for more bonds than the exchange is not used. |
 | Prices | We set the offers ourselves, using real prices copied on the dates in [`prices.json`](src/config/prices.json). [Status](https://snipbond.vercel.app/status) shows them. |
 | Interest | Test tokens earn none. The rates under See details are what Etherfuse and Ondo state for the real bonds, copied by hand on 26 December 2026, each in its own currency. A higher rate can still lose to a falling currency. The chart shows real market prices from Stellar mainnet, once a day. A single trade far from that week's price is left out. GILTS has no market there, so it has no chart. |
-| Stock | Official test tokens are scarce. A new test account starts with $10 of each bond and $0.50 of GILTS, which we have least of. A wallet gets the same once, the first time it connects, after one approval. If you want more, one request gives up to $10 of a bond, or $2 of GILTS. Bonds you pay with go back into stock. |
+| Stock | Official test tokens are scarce. A new test account starts with $35.50: $10 each of CETES, TESOURO and USDY, $5 of USTRY and $0.50 of GILTS, the two we have least of. A wallet gets the same once, the first time it connects, after one approval. If you want more, one request gives up to $10 of a bond, or $2 of GILTS. Bonds you pay with go back into stock. |
 
 ### What it would cost on the real market
 

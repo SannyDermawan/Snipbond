@@ -43,8 +43,8 @@ export const newSolana = () => base58(ed25519.getPublicKey(randomBytes(32)));
 export const newStellar = () => Keypair.random();
 
 const total = (page: Page) => page.locator("[data-total]");
-/** What a new account starts with: $10 of four bonds and $0.50 of the UK ones. */
-export const STARTS_WITH = "$40.50";
+/** What a new account starts with: $5 of US bonds, $10 of three others and $0.50 of the UK ones. */
+export const STARTS_WITH = "$35.50";
 /** Opens a test account. Returns the seconds it took. */
 export async function createAccount(page: Page) {
   await page.goto("/app");

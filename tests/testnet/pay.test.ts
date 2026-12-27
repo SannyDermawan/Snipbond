@@ -35,13 +35,13 @@ beforeAll(async () => {
 
 test("a new account starts with the starter set, once, and Add fills it further", async () => {
   const cents = async () => (await holdings()).filter((h) => h.code !== "USDC").map((h) => h.cents);
-  expect(await cents()).toEqual([1000, 1000, 1000, 50, 1000]);
+  expect(await cents()).toEqual([500, 1000, 1000, 50, 1000]);
   expect(await getHistory(me, market)).toMatchObject([{ kind: "add", sold: { length: 5 } }]);
   const add = (code: "ALL" | "STARTER") =>
     serve("/api/add", { address: me, code, cents: 0 }, "tests", (m, maker, memo) => addBonds(m, maker, me, code, 0, memo));
   await expect(add("STARTER")).rejects.toThrow("already got its free test bonds");
   await add("ALL");
-  expect(await cents()).toEqual([1200, 1200, 1200, 250, 1200]);
+  expect(await cents()).toEqual([700, 1200, 1200, 250, 1200]);
 });
 
 test("an address nobody opened gets XLM in one transaction, without doing anything", async () => {

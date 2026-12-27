@@ -67,10 +67,10 @@ export const maxAdd = (q: Quotes) =>
     }),
   ) as Record<Code, number>;
 /**
- * What a new test account starts with, and a wallet that connects for the first time. UK bonds are a
- * small $0.50 until our stock of them is filled again.
+ * What a new test account starts with, and a wallet that connects for the first time: $35.50
+ * in all. US bonds are $5 because our stock is small, and UK bonds $0.50 until our stock of them is filled again.
  */
-const STARTER: Record<Code, number> = { USTRY: 1000, CETES: 1000, TESOURO: 1000, GILTS: 50, USDY: 1000 };
+const STARTER: Record<Code, number> = { USTRY: 500, CETES: 1000, TESOURO: 1000, GILTS: 50, USDY: 1000 };
 /** The starter set, cut down to the stock, and the bonds that came up short. */
 export function starterSet(q: Quotes): { give: Partial<Record<Code, number>>; short: Code[] } {
   const max = maxAdd(q);

@@ -12,7 +12,7 @@ Small choices, and why we made them.
 
 - **The browser makes the key.** The server returns one prepared transaction that opens and fills the account. The browser checks every line in it, signs, and sends. The key never leaves the browser.
 - **The ledger is the counter.** Limits need a memory that all servers share. Each grant already is a Stellar transaction, so it carries a coded daily memo and the server counts those. No database, no stored addresses. A clone counts in memory.
-- **Small amounts of test bonds.** Few official test tokens exist and faucets are limited, so one request can take up to $10 of a bond, or $2 of GILTS. A new test account starts with $10 of each and $0.50 of GILTS, and a wallet gets the same once.
+- **Small amounts of test bonds.** Few official test tokens exist and faucets are limited, so one request can take up to $10 of a bond, or $2 of GILTS. A new test account starts with $10 each of CETES, TESOURO and USDY, $5 of USTRY and $0.50 of GILTS, and a wallet gets the same once.
 - **A new account starts with test bonds in it.** At first it started empty, and people had to add bonds before they could try a payment. Now they can pay at once. The first line in Activity shows where the bonds came from.
 - **The free mix is one transaction**, so a connected wallet asks once and not five times.
 
