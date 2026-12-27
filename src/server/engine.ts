@@ -4,7 +4,7 @@ import { assetOf, type Code, CODES, keyOf, type Market, routeOf, USDC } from "..
 import { getHeld } from "../lib/held";
 import { activate, failureOf, getBalances, list } from "../lib/horizon";
 import { bondsFor, centsToUnits, fromUnits, rateFromUsd } from "../lib/money";
-import { getQuotes, maxAdd, type Quotes, starterSet } from "../lib/quotes";
+import { evenMix, getQuotes, maxAdd, type Quotes } from "../lib/quotes";
 import { buildTx, submit, toAsset } from "../lib/tx";
 
 /** Transactions start from these small accounts, so many visitors can be served at once. */
@@ -69,7 +69,7 @@ export async function addBonds(
   memo: Memo,
 ) {
   const [q, b] = await Promise.all([getQuotes(m), getBalances(address)]);
-  const give = gifts(m, q, want === "ALL" ? starterSet(m, q) : { [want]: cents });
+  const give = gifts(m, q, want === "ALL" ? evenMix(q) : { [want]: cents });
   if (!give.length) throw new MarketError("stock", "The test market is out of bonds.");
   const blocked = give.find((g) => !(keyOf(g.token) in b.tokens));
   if (blocked) throw new MarketError("trust", `This account cannot receive ${blocked.token.code} yet.`);

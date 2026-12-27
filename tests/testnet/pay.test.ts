@@ -39,6 +39,11 @@ test("a new account starts with nothing, and Add fills it", async () => {
   await serve("/api/add", { address: me, code: "ALL", cents: 0 }, "tests", async (m, maker, memo) => ({
     hash: await addBonds(m, maker, me, "ALL", 0, memo),
   }));
+  expect((await holdings()).filter((h) => h.code !== "USDC").map((h) => h.cents)).toEqual([200, 200, 200, 200, 200]);
+  // The payments below need more than the mix.
+  await serve("/api/add", { address: me, code: "USDY", cents: 1000 }, "tests", async (m, maker, memo) => ({
+    hash: await addBonds(m, maker, me, "USDY", 1000, memo),
+  }));
   expect((await holdings()).filter((h) => h.cents).length).toBe(5);
 });
 
@@ -150,7 +155,7 @@ test("USDC kept for a new address is collected with one approval and no XLM", as
 });
 
 test("the sender can take back what nobody collected", async () => {
-  const parts = planSale(await holdings(), 50, ["TESOURO"], 0.5) as Part[];
+  const parts = planSale(await holdings(), 50, ["USDY"], 0.5) as Part[];
   const { tx, id } = await buildHeld(market, me, parts, Keypair.random().publicKey());
   await run(tx, payer);
   await run(await buildTakeBack(me, id), payer);

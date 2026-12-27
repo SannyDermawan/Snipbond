@@ -65,10 +65,23 @@ export async function notNow(page: Page) {
   // Until the sheet has slid away, the page behind it takes no typing.
   await expect(page.getByRole("dialog")).toHaveCount(0);
 }
-export async function openAccount(page: Page) {
+/** Adds the most one request can take of a bond. The mix alone is $10, too little for a file full of payments. */
+async function addMore(page: Page, code: string) {
+  await page.goto("/app#savings");
+  await page.getByRole("main").getByRole("button", { name: "Add test bonds" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Which ones?").selectOption(code);
+  await expect(dialog.getByLabel("Worth how much?")).toHaveValue("10.00");
+  await dialog.getByRole("button", { name: "Add test bonds" }).click();
+  await expect(heading(page)).toHaveText("Your test bonds are here", { timeout: 200_000 });
+  await notNow(page);
+  await page.goto("/app#home");
+}
+export async function openAccount(page: Page, more: string[] = []) {
   await createAccount(page);
   await addMix(page);
   await notNow(page);
+  for (const code of more) await addMore(page, code);
   await expect(total(page)).not.toHaveText("$0.00");
 }
 export const me = (page: Page) =>

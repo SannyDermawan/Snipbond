@@ -5,7 +5,7 @@ import type { Entry } from "@/lib/history";
 import { explorerTx, isNotFound } from "@/lib/horizon";
 import { parseCents } from "@/lib/money";
 import { REMOTE, type Remote } from "@/lib/networks";
-import { maxAdd, starterSet } from "@/lib/quotes";
+import { evenMix, maxAdd } from "@/lib/quotes";
 import { type AddStep, addTestBonds, sign, signing, WALLET_NAME } from "@/wallet/session";
 import { delivered, isIn, nameOf, recipientOf, useArrival, valueOf } from "./activity";
 import { useApp, useData } from "./app-state";
@@ -21,15 +21,14 @@ export function AddDialog({ first }: { first: Code | "ALL" }) {
   const [code, setCode] = useState(first);
   const all = code === "ALL";
   const limits = maxAdd(quotes);
-  const set = starterSet(market, quotes);
-  const worth = Object.values(set).reduce((t, c) => t + c, 0);
+  const mix = Object.values(evenMix(quotes));
   const max = all ? 0 : limits[code];
-  const suggest = (c: Code | "ALL") => (c === "ALL" ? "" : (Math.min(limits[c], 2000) / 100).toFixed(2));
+  const suggest = (c: Code | "ALL") => (c === "ALL" ? "" : (limits[c] / 100).toFixed(2));
   const [text, setText] = useState(() => suggest(first));
   const [step, setStep] = useState<AddStep | null>(null);
   const [error, setError] = useState<ReactNode>("");
   const [proof, setProof] = useState("");
-  const empty = all ? !worth : max < 1;
+  const empty = all ? !mix.length : max < 1;
 
   const pick = (c: Code | "ALL") => {
     setCode(c);
@@ -103,7 +102,7 @@ export function AddDialog({ first }: { first: Code | "ALL" }) {
             disabled={!!step}
             onChange={(e) => pick(e.target.value as Code | "ALL")}
           >
-            <option value="ALL">A mix of all five, about {cents(worth)}</option>
+            <option value="ALL">{mix.length === CODES.length ? "A mix of all five" : `A mix of ${mix.length}`}, {cents(mix[0] ?? 0)} of each</option>
             {CODES.map((c) => (
               <option key={c} value={c}>
                 {nameOfBond(c)}

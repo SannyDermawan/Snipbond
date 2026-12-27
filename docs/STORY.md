@@ -12,7 +12,7 @@ Small choices, and why we made them.
 
 - **The browser makes the key.** The server returns one prepared transaction that opens and fills the account. The browser checks every line in it, signs, and sends. The key never leaves the browser.
 - **The ledger is the counter.** Limits need a memory that all servers share. Each grant already is a Stellar transaction, so it carries a coded daily memo and the server counts those. No database, no stored addresses. A clone counts in memory.
-- **Small amounts of USTRY and CETES.** Few test tokens exist and faucets are limited, so a new account gets $0.30 and $0.04 of them and more of the rest. One request can take at most a twentieth of the stock.
+- **Small amounts of test bonds.** Few official test tokens exist and faucets are limited, so one request can take up to $10 of a bond, or $2 of GILTS. The free mix gives $2 of each.
 - **A new account starts empty.** Bonds that appear by themselves look like a mock-up. Pressing one button for them makes it clear where they come from.
 - **The free mix is one transaction**, so a connected wallet asks once and not five times.
 

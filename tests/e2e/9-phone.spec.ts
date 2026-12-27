@@ -156,10 +156,10 @@ test("someone can type what each bond pays", async () => {
   const [field, pad] = [await brazil.boundingBox(), await keys().boundingBox()];
   expect(field!.y).toBeGreaterThanOrEqual(0);
   expect(field!.y + field!.height).toBeLessThan(pad!.y);
-  await press("3");
+  await press("1");
   await both("own-keys");
   await press("Done");
-  await expect(brazil).toHaveValue("3.00");
+  await expect(brazil).toHaveValue("1.00");
   await expect(page.getByText(/too much\./)).toBeVisible();
   // Closing the sheet does not hide the problem.
   await closeDetails(page);

@@ -6,7 +6,7 @@ test.describe.configure({ mode: "serial" });
 let page: Page;
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage();
-  await openAccount(page);
+  await openAccount(page, ["USDY"]);
 });
 test.afterAll(() => leave(page));
 
@@ -164,11 +164,11 @@ test("savings you want to keep block a payment before anything is signed", async
   await keep.fill("lots");
   await keep.blur();
   await expect(page.getByText("Type an amount from 0 to 1,000,000.")).toBeVisible();
-  await keep.fill("70");
+  await keep.fill("9");
   await keep.blur();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
-  await fill(page, PAYEE, "15");
-  await expect(page.getByText("You asked us to always keep $70.00.")).toBeVisible();
+  await fill(page, PAYEE, "9");
+  await expect(page.getByText("You asked us to always keep $9.00.")).toBeVisible();
   await expect(next(page)).toBeDisabled();
   await picture(page, "error-minimum");
   await page.getByRole("button", { name: "Change that" }).click();
@@ -192,7 +192,7 @@ test("finds things in Activity and exports it", async () => {
   ]);
   const csv = readFileSync(await file.path(), "utf8").split("\n");
   expect(csv[0]).toBe("Name,Date,Type,USD,Delivered,Asset,Sold,Network,Address,Transaction");
-  expect(csv).toHaveLength(6);
+  expect(csv).toHaveLength(7);
   expect(csv.find((l) => l.startsWith('"Sam"'))).toMatch(/"1.00","1.00 USDC","USDY"/);
 });
 

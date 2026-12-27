@@ -11,7 +11,7 @@ import { findContact, networksText, putContact, readContacts, startOn } from "..
 import type { Entry } from "../../src/lib/history";
 import { explain, openingCents, type Part, partsOf, planBest, planSale, settle, xlmFor } from "../../src/lib/pay";
 import { rateFromUsd, toUnits } from "../../src/lib/money";
-import { type Holding, maxAdd, readQuotes, starterSet } from "../../src/lib/quotes";
+import { type Holding, evenMix, maxAdd, readQuotes } from "../../src/lib/quotes";
 import { HorizonError, PASSPHRASE } from "../../src/lib/horizon";
 import { readValue } from "../../src/lib/scval";
 import { accountInside, contractId, isAccountId } from "../../src/lib/strkey";
@@ -84,8 +84,14 @@ describe("test market", () => {
     const q = readQuotes(m, [dollars, sale(m.issuers.TESOURO)], stock);
     expect(q.bonds.TESOURO?.rate).toEqual({ n: 4n, d: 1n });
     expect(q.bonds.USTRY).toBeUndefined();
-    expect(maxAdd(q).TESOURO).toBe(5000);
-    expect(starterSet(m, q)).toEqual({ TESOURO: 2500 });
+    expect(maxAdd(q).TESOURO).toBe(1000);
+    expect(evenMix(q)).toEqual({ TESOURO: 200 });
+  });
+  test("never offers more than the stock, and keeps the mix even", () => {
+    const left = (n: string) => readQuotes(m, [dollars, sale(m.issuers.TESOURO)], { ...stock, tokens: { ["TESOURO:" + m.issuers.TESOURO]: n } });
+    expect(maxAdd(left("12")).TESOURO).toBe(300);
+    expect(evenMix(left("12"))).toEqual({ TESOURO: 200 });
+    expect(evenMix(left("4"))).toEqual({});
   });
   test("ignores a token with the right name from the wrong issuer", () => {
     expect(readQuotes(m, [dollars, sale(G)], stock).bonds).toEqual({});

@@ -5,7 +5,7 @@ test.describe.configure({ mode: "serial" });
 let page: Page;
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage();
-  await openAccount(page);
+  await openAccount(page, ["USDY"]);
 });
 test.afterAll(() => leave(page));
 test.afterEach(() => page.unrouteAll({ behavior: "ignoreErrors" }));
@@ -36,7 +36,7 @@ test("every wrong amount comes with a button that fixes it", async () => {
   await blocked();
   await press(/^Pay \$/);
   await ready();
-  await fill(page, PAYEE, "1", ["CETES"]);
+  await fill(page, PAYEE, "3", ["CETES"]);
   await expect(page.getByText(/which is not enough/)).toBeVisible();
   await picture(page, "error-not-enough");
   await press("Use all my bonds");
@@ -82,7 +82,7 @@ test("a price past the limit cancels everything", async () => {
   });
   await page.reload();
   // More than the UK bonds hold, so the Brazilian ones pay the rest.
-  await fill(page, PAYEE, "9", ["TESOURO", "GILTS"]);
+  await fill(page, PAYEE, "3", ["TESOURO", "GILTS"]);
   await review(page);
   await page.getByRole("button", { name: /^Pay \$/ }).click();
   await expect(heading(page)).toHaveText("The price moved");
@@ -92,7 +92,7 @@ test("a price past the limit cancels everything", async () => {
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.goto("/app#activity");
   await page.reload();
-  await expect(page.locator("[data-days] > li")).toHaveCount(1); // only the added bonds: nothing was sold
+  await expect(page.locator("[data-days] > li")).toHaveCount(2); // only the added bonds: nothing was sold
 });
 
 test("says so when the connection drops", async () => {

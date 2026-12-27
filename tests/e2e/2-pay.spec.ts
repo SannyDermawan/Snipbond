@@ -5,7 +5,7 @@ test.describe.configure({ mode: "serial" });
 let page: Page;
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage();
-  await openAccount(page);
+  await openAccount(page, ["USDY"]);
 });
 test.afterAll(() => leave(page));
 
