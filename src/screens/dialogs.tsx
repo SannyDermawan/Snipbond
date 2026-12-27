@@ -1,11 +1,11 @@
 "use client";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { type Code, CODES, PUBLIC_MARKET, PUBLIC_SITE } from "@/lib/assets";
 import type { Entry } from "@/lib/history";
 import { explorerTx, isNotFound } from "@/lib/horizon";
 import { parseCents } from "@/lib/money";
 import { REMOTE, type Remote } from "@/lib/networks";
-import { evenMix, maxAdd } from "@/lib/quotes";
+import { addedToday, freeMix, maxAdd } from "@/lib/quotes";
 import { type AddStep, addTestBonds, sign, signing, WALLET_NAME } from "@/wallet/session";
 import { delivered, isIn, nameOf, recipientOf, useArrival, valueOf } from "./activity";
 import { useApp, useData } from "./app-state";
@@ -21,7 +21,7 @@ export function AddDialog({ first }: { first: Code | "ALL" }) {
   const [code, setCode] = useState(first);
   const all = code === "ALL";
   const limits = maxAdd(quotes);
-  const mix = Object.values(evenMix(quotes));
+  const mix = Object.values(freeMix(quotes));
   const max = all ? 0 : limits[code];
   const suggest = (c: Code | "ALL") => (c === "ALL" ? "" : (limits[c] / 100).toFixed(2));
   const [text, setText] = useState(() => suggest(first));
@@ -29,6 +29,18 @@ export function AddDialog({ first }: { first: Code | "ALL" }) {
   const [error, setError] = useState<ReactNode>("");
   const [proof, setProof] = useState("");
   const empty = all ? !mix.length : max < 1;
+  /** Free bonds can be added once a day. Better to know that before choosing. */
+  const [used, setUsed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    addedToday(market, session!.address).then(
+      (u) => live && setUsed(u),
+      () => {}, // the server checks it too
+    );
+    return () => {
+      live = false;
+    };
+  }, [market, session]);
 
   const pick = (c: Code | "ALL") => {
     setCode(c);
@@ -102,7 +114,10 @@ export function AddDialog({ first }: { first: Code | "ALL" }) {
             disabled={!!step}
             onChange={(e) => pick(e.target.value as Code | "ALL")}
           >
-            <option value="ALL">{mix.length === CODES.length ? "A mix of all five" : `A mix of ${mix.length}`}, {cents(mix[0] ?? 0)} of each</option>
+            <option value="ALL">
+              {mix.length === CODES.length ? "A mix of all five" : `A mix of ${mix.length}`},{" "}
+              {cents(mix.reduce((a, b) => a + b, 0))} in all
+            </option>
             {CODES.map((c) => (
               <option key={c} value={c}>
                 {nameOfBond(c)}
@@ -129,23 +144,26 @@ export function AddDialog({ first }: { first: Code | "ALL" }) {
             </div>
           </div>
         )}
-        <div className={error || empty ? "say bad" : "say"} role="status">
-          {empty ? (
+        <div className={error || empty || used ? "say bad" : "say"} role="status">
+          {used ? (
+            "You already added free test bonds today. You can add more tomorrow."
+          ) : empty ? (
             <Help
-              text={all ? "Our test market is out of bonds." : `${nameOfBond(code)} are out of stock. They come back as people pay with them.`}
+              text={
+                all
+                  ? "Our test market is out of bonds."
+                  : `${nameOfBond(code)} are out of stock. They come back as people pay with them.`
+              }
               action={all ? undefined : "Get the mix instead"}
               act={() => pick("ALL")}
             />
           ) : (
-            error || (own ? `${wallet} will ask you to approve, so it can hold ${all ? "these bonds" : "this bond"}.` : "")
+            error ||
+            (own ? `${wallet} will ask you to approve, so it can hold ${all ? "these bonds" : "this bond"}.` : "")
           )}
         </div>
-        <button className="btn a" disabled={!!step || empty}>
-          {!step
-            ? "Add test bonds"
-            : step === "approve" && own
-                ? `Waiting for ${wallet}…`
-                : "Adding…"}
+        <button className="btn a" disabled={!!step || empty || used}>
+          {!step ? "Add test bonds" : step === "approve" && own ? `Waiting for ${wallet}…` : "Adding…"}
         </button>
       </form>
     </Dialog>
@@ -190,14 +208,24 @@ export function EntryDialog({ entry }: { entry: Entry }) {
   const rows: RowList = [
     ["Status", arrival.text],
     ...(delivered(entry) && kind !== "unsent"
-      ? ([[kind === "pay" ? "They got" : "You got", delivered(entry) + (entry.xlm ? `, about ${value} today` : "")]] as RowList)
+      ? ([
+          [kind === "pay" ? "They got" : "You got", delivered(entry) + (entry.xlm ? `, about ${value} today` : "")],
+        ] as RowList)
       : []),
     ["Network", remote ? REMOTE[remote].label : "Stellar testnet"],
   ];
   if (arrival.waiting) rows[1][0] = "Waiting for them";
   return (
     <Dialog
-      title={kind === "add" ? "Test bonds added" : kind === "receive" ? "You received" : kind === "back" ? "Taken back" : "Payment"}
+      title={
+        kind === "add"
+          ? "Test bonds added"
+          : kind === "receive"
+            ? "You received"
+            : kind === "back"
+              ? "Taken back"
+              : "Payment"
+      }
       onClose={() => setModal(null)}
     >
       <div className="big">{(isIn(entry) ? "+" : "-") + value}</div>

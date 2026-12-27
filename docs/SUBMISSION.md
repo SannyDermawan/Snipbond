@@ -79,9 +79,9 @@ Snipbond puts those real-world assets to work as money you can spend, by joining
 
 ## Contract
 
-`CASOHQUKAWH3MKKDOO6VCQZ2HFAVJGUNPRKDXPX3FHE6RNFEDCHTT7VJ` on Stellar testnet
+`CBIOAGIEUTKM5I6UTRNF4G7FQPCMB3GX6IOHZUFKERCG3QPAIFEL3FAC` on Stellar testnet
 
-https://stellar.expert/explorer/testnet/contract/CASOHQUKAWH3MKKDOO6VCQZ2HFAVJGUNPRKDXPX3FHE6RNFEDCHTT7VJ
+https://stellar.expert/explorer/testnet/contract/CBIOAGIEUTKM5I6UTRNF4G7FQPCMB3GX6IOHZUFKERCG3QPAIFEL3FAC
 
 ## Transactions made with the finished app
 

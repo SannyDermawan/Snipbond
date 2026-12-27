@@ -3,7 +3,7 @@ import { type Keypair, Memo } from "@stellar/stellar-sdk";
 import { list } from "../lib/horizon";
 import { MarketError } from "./engine";
 
-/** Free grants per day. An "account" and an "add" count the same. */
+/** Free grants per day, for one visitor and for everyone. One account can also add only once a day: see addBonds. */
 const PER_VISITOR = 40;
 const PER_DAY = 800;
 const today = () => new Date().toISOString().slice(0, 10);

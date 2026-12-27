@@ -70,7 +70,7 @@ export function Status() {
                     </td>
                     <td>
                       {q ? Math.floor(Number(q.stock) / 1e7).toLocaleString("en-US") : "–"}
-                      <small>{max[c] ? "Up to " + cents(max[c]) + " each time" : "Out of stock"}</small>
+                      <small>{max[c] ? "Up to " + cents(max[c]) + " a day" : "Out of stock"}</small>
                     </td>
                   </tr>
                 );

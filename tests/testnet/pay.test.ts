@@ -41,7 +41,8 @@ test("a new account starts with the starter set, once, and Add fills it further"
     serve("/api/add", { address: me, code, cents: 0 }, "tests", (m, maker, memo) => addBonds(m, maker, me, code, 0, memo));
   await expect(add("STARTER")).rejects.toThrow("already got its free test bonds");
   await add("ALL");
-  expect(await cents()).toEqual([700, 1200, 1200, 250, 1200]);
+  expect(await cents()).toEqual([1000, 2000, 2000, 100, 1450]);
+  await expect(add("ALL")).rejects.toThrow("already added free test bonds today");
 });
 
 test("an address nobody opened gets XLM in one transaction, without doing anything", async () => {
@@ -167,7 +168,7 @@ test("one approval sells US and Mexican bonds and sends the dollars to Base", as
   const before = await getBalances(me);
   const of = (b: typeof before, code: "USTRY" | "CETES" | "TESOURO") => Number(b.tokens[keyOf({ code, issuer: market.issuers[code] })]);
   const plan = planSale(await holdings(), 100 + fee, ["USTRY", "CETES"], 0.5) as Part[];
-  const route = (await inOneGo(market, plan, 0.5))!;
+  const route = (await inOneGo(market, me, plan, 0.5))!;
   expect(route.parts.map((p) => p.code)).toEqual(["USTRY", "CETES"]);
   const tx = await buildSend(me, to, "Base", 100, fee, route.sales);
   expect(tx.operations).toHaveLength(1);
@@ -185,7 +186,9 @@ test("one approval sells US and Mexican bonds and sends the dollars to Base", as
 test("one approval does nothing at all when a price moved past its limit", async (t) => {
   needsOfficial(t);
   const plan = planSale(await holdings(), 100, ["USTRY", "CETES"], 0.5) as Part[];
-  const route = (await inOneGo(market, plan, 0.5))!;
+  const route = (await inOneGo(market, me, plan, 0.5))!;
+  // The contract takes the most it may sell, and gives back what the pool did not need.
+  expect(BigInt(route.sales[0].max)).toBeGreaterThan(route.parts[0].sell);
   const before = (await getBalances(me)).tokens;
   const sales = [route.sales[0], { ...route.sales[1], max: "1" }];
   const failure = await buildSend(me, "0x" + "22".repeat(20), "Base", 80, 20, sales).then(
@@ -195,7 +198,7 @@ test("one approval does nothing at all when a price moved past its limit", async
   expect(failure).toMatchObject({ title: "The payment was cancelled" });
   expect((await getBalances(me)).tokens).toEqual(before);
   // Bonds without a pool keep the way with two approvals.
-  expect(await inOneGo(market, planSale(await holdings(), 100, ["USTRY", "TESOURO"], 0.5) as Part[], 0.5)).toBeNull();
+  expect(await inOneGo(market, me, planSale(await holdings(), 100, ["USTRY", "TESOURO"], 0.5) as Part[], 0.5)).toBeNull();
 });
 
 test("scarce test bonds go back into the market", async () => {

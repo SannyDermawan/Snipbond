@@ -4,7 +4,7 @@ import { Address, Keypair, MuxedAccount, nativeToScVal, StrKey, xdr } from "@ste
 import { describe, expect, test } from "vitest";
 import { base58Decode, base58Encode, kind, networkOf } from "../../src/lib/address";
 import { bridgeRecipient, solanaTokenAccount } from "../../src/lib/bridge";
-import { CONTRACT_ID, PUBLIC_MARKET, USDC } from "../../src/lib/assets";
+import { CODES, CONTRACT_ID, PUBLIC_MARKET, USDC } from "../../src/lib/assets";
 import { movesOf, steady } from "../../src/lib/candles";
 import { readHistory } from "../../src/lib/history";
 import { findContact, networksText, putContact, readContacts, startOn } from "../../src/lib/contacts";
@@ -12,7 +12,7 @@ import type { Entry } from "../../src/lib/history";
 import { explain, openingCents, type Part, partsOf, planBest, planSale, settle, xlmFor } from "../../src/lib/pay";
 import { rateFromUsd, toUnits } from "../../src/lib/money";
 import { cheapest, fairPrice, TOO_MUCH, trialOf } from "../../src/lib/realmarket";
-import { type Holding, evenMix, maxAdd, readQuotes, starterSet } from "../../src/lib/quotes";
+import { addsOn, type Holding, freeMix, maxAdd, readQuotes, starterSet } from "../../src/lib/quotes";
 import { HorizonError, PASSPHRASE } from "../../src/lib/horizon";
 import { readValue } from "../../src/lib/scval";
 import { accountInside, contractId, isAccountId } from "../../src/lib/strkey";
@@ -86,16 +86,29 @@ describe("test market", () => {
     expect(q.bonds.TESOURO?.rate).toEqual({ n: 4n, d: 1n });
     expect(q.bonds.USTRY).toBeUndefined();
     expect(maxAdd(q).TESOURO).toBe(1000);
-    expect(evenMix(q)).toEqual({ TESOURO: 200 });
+    expect(freeMix(q)).toEqual({ TESOURO: 1000 });
   });
-  test("never offers more than the stock, and keeps the mix even", () => {
+  test("never offers more than the stock", () => {
     const left = (n: string) => readQuotes(m, [dollars, sale(m.issuers.TESOURO)], { ...stock, tokens: { ["TESOURO:" + m.issuers.TESOURO]: n } });
     expect(maxAdd(left("12")).TESOURO).toBe(300);
-    expect(evenMix(left("12"))).toEqual({ TESOURO: 200 });
-    expect(evenMix(left("4"))).toEqual({});
+    expect(freeMix(left("12"))).toEqual({ TESOURO: 300 });
+    expect(freeMix(left("0"))).toEqual({});
     // What is short is named, and the rest still arrives.
     expect(starterSet(left("12"))).toEqual({ give: { TESOURO: 300 }, short: ["USTRY", "CETES", "TESOURO", "GILTS", "USDY"] });
     expect(starterSet(left("4000")).short).not.toContain("TESOURO");
+  });
+  test("the starter set is $35.50 and the mix is $30", () => {
+    const all = Object.fromEntries(CODES.map((c) => [c, { rate: { n: 1n, d: 1n }, stock: 10n ** 12n }]));
+    const sum = (x: object) => Object.values(x).reduce((a, b) => a + b, 0);
+    const q = { bonds: all } as unknown as Parameters<typeof freeMix>[0];
+    expect(sum(starterSet(q).give)).toBe(3550);
+    expect(sum(freeMix(q))).toBe(3000);
+  });
+  test("counts what an account added today, without the set it started with", () => {
+    const at = (d: string) => ({ created_at: d + "T10:00:00Z" });
+    expect(addsOn("2026-12-27", [at("2026-12-27")])).toBe(0);
+    expect(addsOn("2026-12-27", [at("2026-12-27"), at("2026-12-27")])).toBe(1);
+    expect(addsOn("2026-12-28", [at("2026-12-27"), at("2026-12-27")])).toBe(0);
   });
   test("ignores a token with the right name from the wrong issuer", () => {
     expect(readQuotes(m, [dollars, sale(G)], stock).bonds).toEqual({});
@@ -136,11 +149,11 @@ describe("history", () => {
     const row = {
       ...one,
       parameters: [one.parameters[0], b64(nativeToScVal("sell_and_send", { type: "symbol" })), one.parameters[2], b64(xdr.ScVal.scvVec([])), ...one.parameters.slice(3)],
-      asset_balance_changes: [change("USTRY", me, other, "0.7"), change("USDC", other, me, "1.0000000"), change("USDC", me, other, "1.0600000")],
+      asset_balance_changes: [change("USTRY", me, other, "0.8"), change("USTRY", other, me, "0.1"), change("USDC", me, other, "0.0600000")],
     };
     // A sale from before that was never sent is not part of it.
     const [e, left] = readHistory(me, m, [row, pathPayment("a", me, "2026-12-24T00:00:00Z")]);
-    expect(e).toMatchObject({ kind: "pay", network: "Base", usd: "1.0000000", sold: [{ code: "USTRY", amount: "0.7" }, { code: "USDC", amount: "0.0600000" }] });
+    expect(e).toMatchObject({ kind: "pay", network: "Base", usd: "1.0000000", sold: [{ code: "USTRY", amount: "0.7000000" }, { code: "USDC", amount: "0.0600000" }] });
     expect(e.saleHash).toBeUndefined();
     expect(left.kind).toBe("unsent");
   });

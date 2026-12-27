@@ -155,6 +155,12 @@ test("adds more of one bond, and shows its real price history", async () => {
   await expect(dialog.getByRole("heading")).toHaveText("Your test bonds are here");
   log("add", { link: await dialog.getByRole("link", { name: "View on Stellar" }).getAttribute("href") });
   await notNow(page);
+  // Once a day for each account. The window says so before anything is chosen.
+  await page.getByRole("button", { name: "Add more" }).click();
+  await expect(dialog).toContainText("You can add more tomorrow.");
+  await expect(dialog.getByRole("button", { name: "Add test bonds" })).toBeDisabled();
+  await picture(page, "app-add-used");
+  await page.keyboard.press("Escape");
 });
 
 test("savings you want to keep block a payment before anything is signed", async () => {

@@ -63,7 +63,8 @@ impl FakeMessenger {
     }
 }
 
-/// Stands in for Soroswap: every token is worth two dollars. `short` pays out that much too little.
+/// Stands in for Soroswap, router and pool in one. A token is worth two dollars, until `price`
+/// says how many tokens a hundred dollars cost. `short` pays out that much too little.
 #[contract]
 pub struct FakeRouter;
 
@@ -71,6 +72,16 @@ pub struct FakeRouter;
 impl FakeRouter {
     pub fn short(env: Env, by: i128) {
         env.storage().instance().set(&0u32, &by);
+    }
+    pub fn price(env: Env, per_hundred: i128) {
+        env.storage().instance().set(&1u32, &per_hundred);
+    }
+    pub fn router_get_amounts_in(env: Env, amount_out: i128, _path: Vec<Address>) -> Vec<i128> {
+        let price: i128 = env.storage().instance().get(&1u32).unwrap_or(50);
+        vec![&env, amount_out * price / 100, amount_out]
+    }
+    pub fn router_pair_for(env: Env, _token_a: Address, _token_b: Address) -> Address {
+        env.current_contract_address()
     }
     pub fn swap_tokens_for_exact_tokens(
         env: Env,
@@ -81,15 +92,15 @@ impl FakeRouter {
         deadline: u64,
     ) -> Vec<i128> {
         to.require_auth();
-        // Like the real one, and fixed, or the payer's signature would not cover it.
         assert_eq!(deadline, u64::MAX);
-        let cost = amount_out / 2;
+        let amounts = Self::router_get_amounts_in(env.clone(), amount_out, path.clone());
+        let cost = amounts.get(0).unwrap();
         assert!(cost <= amount_in_max);
         let me = env.current_contract_address();
         let by: i128 = env.storage().instance().get(&0u32).unwrap_or(0);
         TokenClient::new(&env, &path.get(0).unwrap()).transfer(&to, &me, &cost);
         TokenClient::new(&env, &path.get(1).unwrap()).transfer(&me, &to, &(amount_out - by));
-        vec![&env, cost, amount_out]
+        amounts
     }
 }
 
@@ -418,7 +429,8 @@ fn bad_sales_are_refused() {
 fn a_price_above_the_limit_cancels_everything() {
     let w = World::new();
     let first = w.sale(2 * USD, USD);
-    assert!(w.sell(&[first, w.sale(2 * USD, USD - 1)], 4 * USD).is_err());
+    let r = w.sell(&[first, w.sale(2 * USD, USD - 1)], 4 * USD);
+    assert_eq!(r, Err(Some(Error::PriceMoved)));
     w.untouched();
 }
 
@@ -434,13 +446,69 @@ fn a_failed_transfer_gives_the_bonds_back() {
 #[test]
 fn a_router_that_pays_too_little_cannot_take_more() {
     let w = World::new();
-    // The payer has no other dollars, so the transfer cannot be filled and nothing happens.
-    TokenClient::new(&w.env, &w.usdc)
-        .mock_all_auths()
-        .transfer(&w.from, &w.router, &(100 * USD));
+    // The contract has no dollars of its own to fill the gap, so nothing happens.
     FakeRouterClient::new(&w.env, &w.router).short(&1);
     assert!(w.sell(&[w.sale(2 * USD, USD)], 2 * USD).is_err());
-    assert_eq!(w.bonds(&w.from), 10 * USD);
+    w.untouched();
+    // And if it did hold some, they would not be used either.
+    StellarAssetClient::new(&w.env, &w.usdc)
+        .mock_all_auths()
+        .mint(&w.id, &USD);
+    let r = w.sell(&[w.sale(2 * USD, USD)], 2 * USD);
+    assert_eq!(r, Err(Some(Error::BalanceChanged)));
+    w.untouched();
+}
+
+/// Someone else trades between the signature and the payment. The signature still holds, the pool
+/// gets what it asks for now, and the payer gets the rest back.
+#[test]
+fn a_small_price_move_after_signing_does_not_break_the_payment() {
+    let w = World::new();
+    let sales = vec![&w.env, w.sale(4 * USD, 2 * USD + USD / 10)];
+    let owner: Option<BytesN<32>> = None;
+    let args = (
+        w.from.clone(),
+        sales.clone(),
+        5 * USD,
+        0i128,
+        6u32,
+        w.b32(7),
+        owner.clone(),
+    );
+    let signed = [
+        MockAuthInvoke {
+            contract: &w.bond,
+            fn_name: "transfer",
+            args: (w.from.clone(), w.id.clone(), 2 * USD + USD / 10).into_val(&w.env),
+            sub_invokes: &[],
+        },
+        MockAuthInvoke {
+            contract: &w.usdc,
+            fn_name: "transfer",
+            args: (w.from.clone(), w.id.clone(), USD).into_val(&w.env),
+            sub_invokes: &[],
+        },
+    ];
+    for (price, sold) in [(50, 2 * USD), (52, 2 * USD + USD / 100 * 8)] {
+        FakeRouterClient::new(&w.env, &w.router).price(&price);
+        let before = w.bonds(&w.from);
+        let r = w
+            .client()
+            .mock_auths(&[MockAuth {
+                address: &w.from,
+                invoke: &MockAuthInvoke {
+                    contract: &w.id,
+                    fn_name: "sell_and_send",
+                    args: args.clone().into_val(&w.env),
+                    sub_invokes: &signed,
+                },
+            }])
+            .sell_and_send(&w.from, &sales, &(5 * USD), &0, &6, &w.b32(7), &owner);
+        assert_eq!(r, vec![&w.env, sold]);
+        assert_eq!(before - w.bonds(&w.from), sold);
+        assert_eq!((w.balance(&w.id), w.bonds(&w.id)), (0, 0));
+    }
+    assert_eq!(w.balance(&w.from), 98 * USD);
 }
 
 #[test]

@@ -114,12 +114,16 @@ function readOne(me: string, m: Market, hash: string, ops: Row[]): Entry | null 
   if (send && send.from === me) {
     // Empty for a plain `send`: its bonds were sold in the transaction before it.
     const changes = call.asset_balance_changes ?? [];
-    const together = changes.flatMap((c): Sold[] => {
-      const code = c.from === me && codeOf(m, c.asset_code, c.asset_issuer);
-      return code ? [{ code, amount: c.amount }] : [];
-    });
-    const fromBonds = sum(changes.filter((c) => c.to === me && c.asset_code === USDC.code).map((c) => c.amount));
-    const cash = send.total - toUnits(fromBonds);
+    /** What left the wallet, less what came back. The contract returns what the pool did not need. */
+    const left = (is: (c: (typeof changes)[number]) => boolean) =>
+      changes
+        .filter(is)
+        .reduce((t, c) => t + (c.from === me ? toUnits(c.amount) : c.to === me ? -toUnits(c.amount) : 0n), 0n);
+    const together = CODES.map((code): Sold & { units: bigint } => {
+      const units = left((c) => codeOf(m, c.asset_code, c.asset_issuer) === code);
+      return { code, units, amount: fromUnits(units) };
+    }).flatMap(({ units, ...x }): Sold[] => (units > 0n ? [x] : []));
+    const cash = left((c) => c.asset_code === USDC.code && c.asset_issuer === USDC.issuer);
     if (together.length && cash > 0n) together.push({ code: "USDC", amount: fromUnits(cash) });
     return { ...base, kind: "pay", network: send.network, usd: send.usd, remote: send.remote, sold: together };
   }

@@ -4,7 +4,7 @@
 
 Snipbond is a payment app on Stellar for people who keep their savings in tokenized government bonds. When you pay someone, it sells just enough of your bonds to cover that payment and sends exactly that amount in USDC, on Stellar or to six other networks through Circle. Unlike a wallet with a swap button, it takes one approval on Stellar instead of a swap and a send, sells the bonds that earn the least first so your best ones keep working, and refuses any price worse than the limit you set. On Stellar the money arrives in under 5 seconds, with no loan and no selling everything first. The rest of your bonds stay in your wallet and keep earning, so you never need to keep idle dollars on the side.
 
-**Live app:** [snipbond.vercel.app](https://snipbond.vercel.app/app) · **Contract:** [on testnet](https://stellar.expert/explorer/testnet/contract/CASOHQUKAWH3MKKDOO6VCQZ2HFAVJGUNPRKDXPX3FHE6RNFEDCHTT7VJ) · **Proof:** [test payments](#proof-on-testnet) · **For judges:** [try it in one minute](#try-it-in-one-minute) and [where to look](#where-to-look-for-each-judging-criterion)
+**Live app:** [snipbond.vercel.app](https://snipbond.vercel.app/app) · **Contract:** [on testnet](https://stellar.expert/explorer/testnet/contract/CBIOAGIEUTKM5I6UTRNF4G7FQPCMB3GX6IOHZUFKERCG3QPAIFEL3FAC) · **Proof:** [test payments](#proof-on-testnet) · **For judges:** [try it in one minute](#try-it-in-one-minute) and [where to look](#where-to-look-for-each-judging-criterion)
 
 [![CI](https://github.com/SannyDermawan/Snipbond/actions/workflows/ci.yml/badge.svg)](https://github.com/SannyDermawan/Snipbond/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-1a45b8)
 
@@ -99,7 +99,7 @@ Paying someone on another network? Base, Arbitrum, Ethereum and Polygon usually 
 | Time for a $5 payment on Stellar | Under 5 seconds |
 | New accounts opened in a row, each paying $5 | 20 of 20 worked |
 | Fresh clones that run with no settings | 4 of 4, on Linux and Windows |
-| Tests | [172, all passing](#tests), 74 of them in a real browser on the live site |
+| Tests | [175, all passing](#tests), 74 of them in a real browser on the live site |
 
 All of this is on testnet.
 
@@ -189,7 +189,7 @@ These support [the main advantage](#spend-5-the-other-115-keeps-earning). Each o
 
 ## Proof on testnet
 
-Contract: [`CASOHQUKAWH3MKKDOO6VCQZ2HFAVJGUNPRKDXPX3FHE6RNFEDCHTT7VJ`](https://stellar.expert/explorer/testnet/contract/CASOHQUKAWH3MKKDOO6VCQZ2HFAVJGUNPRKDXPX3FHE6RNFEDCHTT7VJ)
+Contract: [`CBIOAGIEUTKM5I6UTRNF4G7FQPCMB3GX6IOHZUFKERCG3QPAIFEL3FAC`](https://stellar.expert/explorer/testnet/contract/CBIOAGIEUTKM5I6UTRNF4G7FQPCMB3GX6IOHZUFKERCG3QPAIFEL3FAC)
 
 These payments were made with the deployed app between 24 and 27 December 2026. Each amount is what arrived.
 
@@ -319,7 +319,7 @@ Either way the other person does nothing and gets the same value. If it has to b
 
 ### The contract
 
-[`contracts/snipbond/src/lib.rs`](contracts/snipbond/src/lib.rs) has two functions that move money. `send` takes an exact amount of USDC from the payer, has Circle's TokenMessengerMinter burn it with a forwarding request, and fails if its own balance changed. It refuses unknown networks, zero amounts, and amounts Circle cannot represent. `sell_and_send` first sells bonds on Soroswap, for an exact amount of USDC and never more than the limit you signed, and then does the same. The bonds go from your wallet straight to the pool. There is no owner, no upgrade and no way to withdraw, because the contract never holds anything.
+[`contracts/snipbond/src/lib.rs`](contracts/snipbond/src/lib.rs) has two functions that move money. `send` takes an exact amount of USDC from the payer, has Circle's TokenMessengerMinter burn it with a forwarding request, and fails if its own balance changed. It refuses unknown networks, zero amounts, and amounts Circle cannot represent. `sell_and_send` first sells bonds on Soroswap, for an exact amount of USDC and never more than the limit you signed, and then does the same. It takes the most you agreed to sell, sells what the pool really asks, and gives the rest back in the same step, so a trade by somebody else a second earlier does not break your payment. There is no owner, no upgrade and no way to withdraw, because nothing stays in the contract after a payment.
 
 ### The rest
 
@@ -356,7 +356,7 @@ docs                 decisions, research and the submission text
 | Soroswap's pools | Soroswap's own testnet pools, with official USTRY and CETES. Little is traded there, so their prices drift from the real ones. We traded in them to bring them closer, and a pool that asks for more bonds than the exchange is not used. |
 | Prices | We set the offers ourselves, using real prices copied on the dates in [`prices.json`](src/config/prices.json). [Status](https://snipbond.vercel.app/status) shows them. |
 | Interest | Test tokens earn none. The rates under See details are what Etherfuse and Ondo state for the real bonds, copied by hand on 26 December 2026, each in its own currency. A higher rate can still lose to a falling currency. The chart shows real market prices from Stellar mainnet, once a day. A single trade far from that week's price is left out. GILTS has no market there, so it has no chart. |
-| Stock | Official test tokens are scarce. A new test account starts with $35.50: $10 each of CETES, TESOURO and USDY, $5 of USTRY and $0.50 of GILTS, the two we have least of. A wallet gets the same once, the first time it connects, after one approval. If you want more, one request gives up to $10 of a bond, or $2 of GILTS. Bonds you pay with go back into stock. |
+| Stock | Official test tokens are scarce. A new test account starts with $35.50: $10 each of CETES, TESOURO and USDY, $5 of USTRY and $0.50 of GILTS, the two we have least of. A wallet gets the same once, the first time it connects, after one approval. Once a day each account can add more: a mix of $30, or one bond up to the amount above. Bonds you pay with go back into stock. |
 
 ### What it would cost on the real market
 
@@ -397,7 +397,7 @@ Our test prices are ours, so here is the same question put to real buyers. On 27
 |---|---|
 | Spend from your wallet through our contract | Every call needs your signature, and it covers the bonds, the amounts, the network and the receiver |
 | Move a price while you pay | The most that can be sold is in what you sign. Past it, everything is cancelled |
-| Take money out of the contract | It holds none, checks its own balance on every payment, and has no owner, upgrade or withdraw function |
+| Take money out of the contract | Nothing stays in it. It checks its own balance on every payment, and has no owner, upgrade or withdraw function |
 | Swap in another exchange, dollar or bridge | The USDC, Circle and Soroswap addresses were fixed when the contract was made |
 | Make you pay twice after a lost connection | The app asks the network what happened before it sends anything again |
 | Use our website to trick you | Your own wallet shows and approves every transaction. A changed website could still ask you to sign something else, so read what your wallet shows |
@@ -420,8 +420,8 @@ On testnet anyone can try Snipbond, because the tokens have no value. Before mai
 
 | Command | What it proves | Result, 27 December 2026 |
 |---|---|---|
-| `npm test` | Price direction, rounding, price limit, splits that always add up, which bonds pay first, your own amount for each bond, the chart, the keys | 67 of 67 pass |
-| `cargo test` | No approval, unknown network, zero amount and wrong fee are refused. The contract's balance never changes. A price past its limit, or a refused transfer, gives the bonds back. | 18 of 18 pass |
+| `npm test` | Price direction, rounding, price limit, splits that always add up, which bonds pay first, your own amount for each bond, the chart, the keys | 69 of 69 pass |
+| `cargo test` | No approval, unknown network, zero amount and wrong fee are refused. The contract's balance never changes. A price past its limit, or a refused transfer, gives the bonds back. | 19 of 19 pass |
 | `npm run test:testnet` | Real transactions: exact $5 from five bonds, one bad part cancels all, XLM to a new wallet, USDC kept and collected, bonds sold and sent with one approval | 13 of 13 pass |
 | `npm run test:e2e` | Every screen and error message in a real browser on phone, tablet and computer sizes, both looks, 5 bonds, 6 networks, a payment cut off halfway, and one payment with the real Varial extension | 74 of 74 pass, on the live site |
 

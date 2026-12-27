@@ -399,7 +399,7 @@ export function Pay({ band }: { band?: boolean }) {
       setRouting(true);
       // Without an answer soon, the payment simply takes the usual way.
       const late = new Promise<null>((r) => setTimeout(() => r(null), 5000));
-      const ask = signing().then((s) => s.inOneGo(market, parts, settings.slip));
+      const ask = signing().then((s) => s.inOneGo(market, session!.address, parts, settings.slip));
       once = await Promise.race([ask.catch(() => null), late]);
       setRouting(false);
     }

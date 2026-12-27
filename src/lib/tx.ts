@@ -17,7 +17,7 @@ import {
 import { assetOf, CONTRACT_ID, keyOf, type Market, POOLED, ROUTER_ID, routeOf, type Token, USDC } from "./assets";
 import { bridgeRecipient } from "./bridge";
 import { getBalances, loadAccount, PASSPHRASE, submitXdr } from "./horizon";
-import { centsToUnits, fromUnits, type Rate, withLimit } from "./money";
+import { centsToUnits, fromUnits, type Rate, toUnits, withLimit } from "./money";
 import { REMOTE, type Remote } from "./networks";
 import { type Part, xlmFor } from "./pay";
 
@@ -124,12 +124,14 @@ export type PoolSale = { token: string; usdc: string; max: string };
  */
 export async function inOneGo(
   m: Market,
+  from: string,
   parts: Part[],
   limit: number,
 ): Promise<{ parts: Part[]; sales: PoolSale[] } | null> {
   const bonds = parts.filter((p) => p.code !== "USDC");
   if (m.mode !== "public" || !bonds.length || !bonds.every((p) => POOLED.includes(p.code))) return null;
   const soroban = new rpc.Server(RPC_URL);
+  const { tokens } = await getBalances(from);
   const out = await Promise.all(
     parts.map(async (p) => {
       if (p.code === "USDC") return { part: p };
@@ -145,7 +147,10 @@ export async function inOneGo(
       const [sell] = scValToNative(answer.result!.retval) as bigint[];
       if (sell <= 0n || sell > p.max) return null;
       const roomy = withLimit(sell, limit);
-      const max = roomy < p.max ? roomy : p.max;
+      // The contract takes the most it may sell and gives the rest back, so the wallet has to hold that much.
+      const has = toUnits(tokens[keyOf(assetOf(m, p.code))] ?? "0");
+      const max = [roomy, p.max, has].reduce((a, b) => (a < b ? a : b));
+      if (sell > max) return null;
       return { part: { ...p, sell, max }, sale: { token, usdc: String(usdc), max: String(max) } };
     }),
   );

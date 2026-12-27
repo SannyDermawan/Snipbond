@@ -3,7 +3,11 @@ import { type Balances, getBalances, list } from "./horizon";
 import { type Rate, toUnits, worthCents } from "./money";
 
 export type Quote = { rate: Rate; /** Test bonds the maker can still hand out. */ stock: bigint };
-export type Quotes = { bonds: Partial<Record<Code, Quote>>; /** USDC the market can still pay out. */ usdc: bigint; /** XLM for one dollar, and how much is left. */ xlm?: { rate: Rate; left: bigint } };
+export type Quotes = {
+  bonds: Partial<Record<Code, Quote>>;
+  /** USDC the market can still pay out. */ usdc: bigint;
+  /** XLM for one dollar, and how much is left. */ xlm?: { rate: Rate; left: bigint };
+};
 
 type OfferRow = { selling: Row; buying: Row; amount: string; price_r: { n: number | string; d: number | string } };
 type Row = { asset_type?: string; asset_code?: string; asset_issuer?: string };
@@ -57,7 +61,7 @@ export const holdingsOf = (m: Market, q: Quotes, b: Balances): Holding[] =>
   });
 
 /** Most a single request can take of each bond, in cents. Official test tokens are scarce, UK ones most of all. */
-const CAP: Record<Code, number> = { USTRY: 1000, CETES: 1000, TESOURO: 1000, GILTS: 200, USDY: 1000 };
+const CAP: Record<Code, number> = { USTRY: 500, CETES: 1000, TESOURO: 1000, GILTS: 50, USDY: 1000 };
 /** The same, cut down to the stock that is left right now. */
 export const maxAdd = (q: Quotes) =>
   Object.fromEntries(
@@ -67,31 +71,46 @@ export const maxAdd = (q: Quotes) =>
     }),
   ) as Record<Code, number>;
 /**
- * What a new test account starts with, and a wallet that connects for the first time: $35.50
- * in all. US bonds are $5 because our stock is small, and UK bonds $0.50 until our stock of them is filled again.
+ * What a new test account starts with, and a wallet that connects for the first time: $35.50 in all. US bonds are
+ * $5 because our stock is small, and UK bonds $0.50 until our stock of them is filled again.
  */
-const STARTER: Record<Code, number> = { USTRY: 500, CETES: 1000, TESOURO: 1000, GILTS: 50, USDY: 1000 };
+const STARTER: Record<Code, number> = CAP;
+/** What the mix adds later: $30 in all. When UK bonds go up, Ondo dollars go down by as much. */
+const MIX: Record<Code, number> = { ...CAP, USDY: 450 };
+const cutTo = (set: Record<Code, number>, q: Quotes): Partial<Record<Code, number>> => {
+  const max = maxAdd(q);
+  return Object.fromEntries(CODES.map((c) => [c, Math.min(set[c], max[c])]).filter(([, v]) => v));
+};
 /** The starter set, cut down to the stock, and the bonds that came up short. */
 export function starterSet(q: Quotes): { give: Partial<Record<Code, number>>; short: Code[] } {
-  const max = maxAdd(q);
-  return {
-    give: Object.fromEntries(CODES.map((c) => [c, Math.min(STARTER[c], max[c])]).filter(([, v]) => v)),
-    short: CODES.filter((c) => max[c] < STARTER[c]),
-  };
+  const give = cutTo(STARTER, q);
+  return { give, short: CODES.filter((c) => (give[c] ?? 0) < STARTER[c]) };
 }
+/** The free mix, in cents, cut down to the stock. */
+export const freeMix = (q: Quotes) => cutTo(MIX, q);
+
 /** Wallets that got bonds from us before this day had no starter set yet. */
 const STARTER_SINCE = "2026-12-27T09:00:00Z";
-/** Whether the market already gave this account bonds. The public ledger remembers, so nobody has to. */
-export async function hadStarter(m: Market, address: string): Promise<boolean> {
-  type Paid = { from?: string; asset_code?: string; asset_issuer?: string; created_at: string };
+/** What the market gave this account, newest first, one line per transaction. The public ledger remembers, so nobody has to. */
+async function giftsTo(m: Market, address: string): Promise<{ created_at: string }[]> {
+  type Paid = {
+    from?: string;
+    asset_code?: string;
+    asset_issuer?: string;
+    created_at: string;
+    transaction_hash: string;
+  };
   const paid = await list<Paid>(`/accounts/${address}/payments?order=desc&limit=200`);
-  return paid.some(
+  const ours = paid.filter(
     (p) => p.from === m.maker && p.created_at >= STARTER_SINCE && CODES.some((c) => is(p, assetOf(m, c))),
   );
+  return [...new Map(ours.map((p) => [p.transaction_hash, p])).values()];
 }
-/** The free mix, in cents: the same amount of every bond, so the smallest limit sets it. A bond without that much left sits out. */
-export function evenMix(q: Quotes): Partial<Record<Code, number>> {
-  const each = Math.min(...Object.values(CAP));
-  const max = maxAdd(q);
-  return Object.fromEntries(CODES.filter((c) => max[c] >= each).map((c) => [c, each]));
-}
+/** Whether this account already got the set that everyone starts with. */
+export const hadStarter = async (m: Market, address: string) => (await giftsTo(m, address)).length > 0;
+/** Whether it added free bonds today, on top of the set it started with. Once a day, so the stock lasts for everyone. */
+export const addedToday = async (m: Market, address: string) =>
+  addsOn(new Date().toISOString().slice(0, 10), await giftsTo(m, address)) > 0;
+/** The first gift is the starter set, so it does not count. */
+export const addsOn = (day: string, gifts: { created_at: string }[]) =>
+  gifts.slice(0, -1).filter((g) => g.created_at.startsWith(day)).length;

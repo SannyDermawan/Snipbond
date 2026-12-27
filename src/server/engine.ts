@@ -4,7 +4,7 @@ import { assetOf, type Code, CODES, keyOf, type Market, routeOf, USDC } from "..
 import { getHeld } from "../lib/held";
 import { activate, failureOf, getBalances, list } from "../lib/horizon";
 import { bondsFor, centsToUnits, fromUnits, rateFromUsd } from "../lib/money";
-import { evenMix, getQuotes, hadStarter, maxAdd, type Quotes, starterSet } from "../lib/quotes";
+import { addedToday, freeMix, getQuotes, hadStarter, maxAdd, type Quotes, starterSet } from "../lib/quotes";
 import { buildTx, submit, toAsset } from "../lib/tx";
 
 /** Transactions start from these small accounts, so many visitors can be served at once. */
@@ -87,7 +87,9 @@ export async function addBonds(
   const starter = want === "STARTER" ? starterSet(q) : null;
   if (starter && b.exists && (await hadStarter(m, address)))
     throw new MarketError("had", "This wallet already got its free test bonds.");
-  const give = gifts(m, q, starter ? starter.give : want === "ALL" ? evenMix(q) : { [want]: cents });
+  if (!starter && (await addedToday(m, address)))
+    throw new MarketError("limit", "This account already added free test bonds today. You can add more tomorrow.");
+  const give = gifts(m, q, starter ? starter.give : want === "ALL" ? freeMix(q) : { [want]: cents });
   if (!give.length) throw new MarketError("stock", "The test market is out of bonds.");
   const blocked = give.find((g) => !(keyOf(g.token) in b.tokens));
   if (blocked) throw new MarketError("trust", `This account cannot receive ${blocked.token.code} yet.`);
