@@ -25,7 +25,7 @@ No loan. No selling everything first. No money sitting idle "just in case".
 
 **Made for people who own bonds and still pay for things every day.** People already [use digital dollars as everyday money](https://www.theblock.co/news/markets/2026-02-17-cryptos-300-billion-stablecoin-supply-is-increasingly-used-as-everyday-money-global-study-finds-390057), and some also own tokenized bonds. Today they have to keep a pile of dollars aside for spending, and that pile earns nothing. With Snipbond the pile can go into bonds too. They hold bonds, and pay as usual.
 
-> **An example, not a real user.** Bia lives in São Paulo and keeps $2,000 in tokenized bonds. Every week she pays people who take digital dollars: her share of the rent to a flatmate, dinner with friends, money to her mother. She used to keep $300 aside for that, earning nothing. With Snipbond the $300 is in bonds too, and she still pays every week.
+> **An example, not a real user.** Bia lives in São Paulo. Each month she puts $200 into tokenized bonds and keeps $600 in digital dollars for the month's spending: rent to her flatmate, dinners with friends, money to her mother. The $200 earns, the $600 waits and earns nothing. With Snipbond the $600 can sit in bonds too, so all $800 earns while it waits, and she still pays every week.
 
 Digital dollars are already big in Brazil: officials there say [over 90% of the country's crypto flows now involve stablecoins](https://www.chainalysis.com/blog/latin-america-crypto-adoption-2025/). How many of those people also own tokenized bonds, we do not know. That enough of them want this is our assumption. We have not proven it yet.
 
