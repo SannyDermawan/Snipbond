@@ -2,6 +2,8 @@
 
 **Putting real-world assets to work: spend your bond savings like cash, while the rest keeps earning.**
 
+Snipbond is a payment app on Stellar for people who keep their savings in tokenized government bonds. When you pay someone, it sells just enough of your bonds to cover that payment and sends exactly that amount in USDC, on Stellar or to six other networks through Circle. Unlike a wallet with a swap button, it takes one approval on Stellar instead of a swap and a send, sells the bonds that earn the least first so your best ones keep working, and refuses any price worse than the limit you set. On Stellar the money arrives in under 5 seconds, with no loan and no selling everything first. The rest of your bonds stay in your wallet and keep earning, so you never need to keep idle dollars on the side.
+
 **Live app:** [snipbond.vercel.app](https://snipbond.vercel.app/app) · **Contract:** [on testnet](https://stellar.expert/explorer/testnet/contract/CDVUJU335HMT2UHFTUMOBSUTTOOUW7SQA6VKDSO6AYEP3CI4MEVVIRVI) · **Proof:** [test payments](#proof-on-testnet) · **For judges:** [try it in one minute](#try-it-in-one-minute) and [where to look](#where-to-look-for-each-judging-criterion)
 
 [![CI](https://github.com/SannyDermawan/Snipbond/actions/workflows/ci.yml/badge.svg)](https://github.com/SannyDermawan/Snipbond/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-1a45b8)
@@ -9,8 +11,6 @@
 [![Scissors cut a $5 strip from a US savings bond, next to a phone waiting for the payment](docs/images/hero.webp)](https://snipbond.vercel.app)
 
 Built for Stellar Hacks: Full Orbit. It runs on Stellar testnet with test tokens that have no value and earn no interest.
-
-Snipbond is a payment app on Stellar for people who keep their savings in tokenized government bonds. When you pay someone, it sells just enough of your bonds to cover that payment and sends exactly that amount in USDC, on Stellar or to six other networks through Circle. Unlike a wallet with a swap button, it takes one approval on Stellar instead of a swap and a send, sells the bonds that earn the least first so your best ones keep working, and refuses any price worse than the limit you set. On Stellar the money arrives in under 5 seconds, with no loan and no selling everything first. The rest of your bonds stay in your wallet and keep earning, so you never need to keep idle dollars on the side.
 
 ## Spend $5. The other $115 keeps earning.
 
