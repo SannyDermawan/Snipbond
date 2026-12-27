@@ -12,6 +12,18 @@ Snipbond is a payment app on Stellar for people who keep their savings in tokeni
 
 Built for Stellar Hacks: Full Orbit. It runs on Stellar testnet with test tokens that have no value and earn no interest.
 
+## At a glance
+
+| | |
+|---|---|
+| **What it is** | An app that pays people straight from your bonds. [See how $5 works](#spend-5-the-other-115-keeps-earning) |
+| **Who it is for** | People who own tokenized bonds and also pay with digital dollars day to day. [Who they are](#who-it-is-for) |
+| **What is new** | One payment split across several bonds, the ones that earn least sold first, and one approval from bonds to a person on another network. [Compared with a plain path payment](#what-snipbond-adds-to-a-path-payment) |
+| **See it work** | [Open the app](https://snipbond.vercel.app/app), press **Create a test account** and pay. [One minute, no wallet](#try-it-in-one-minute) |
+| **Proof** | Payments on Stellar and six other networks, each with [a public record](#proof-on-testnet), and [175 tests](#tests) |
+| **Run it yourself** | `npm install`, `npm run dev`. [No key, no `.env`](#run-it) |
+| **Not done yet** | It runs on testnet only, the contract is not audited, and we have no users yet. [Every limit](#not-done-yet-risks-and-limits) |
+
 ## Spend $5. The other $115 keeps earning.
 
 Today you have to choose. Bonds earn, but you cannot spend them. Digital dollars pay anyone, but by default they earn nothing.
@@ -41,14 +53,6 @@ The rest is there to make it effortless:
 
 [See every feature and why it exists](#what-makes-it-easy-to-use), or [try it in one minute](#try-it-in-one-minute).
 
-## From the '26 Mixtape
-
-| What 2026 shipped | How Snipbond uses it | Proof |
-|---|---|---|
-| Tokenized bonds and funds | Pay with tokenized government bonds from Etherfuse: USTRY (US), CETES (Mexico), TESOURO (Brazil) and GILTS (UK). USDY in the demo is a test copy, not Ondo's official token. | Payment transactions: [US](https://stellar.expert/explorer/testnet/tx/86e9719183c118a32383cd04c747158d47e223cbfc82f1194a6d56261362f7d4), [Mexico](https://stellar.expert/explorer/testnet/tx/d6bd2ad28855a56757281dd2070410989e8d8a6f449f4e23ee9741e41b996755), [Brazil](https://stellar.expert/explorer/testnet/tx/54c35d5cf5b0e1a22424b54d9566e77c596fc25ff6dea16976210479bd68044e), [UK](https://stellar.expert/explorer/testnet/tx/d402751ebf8e5521a86d2309eabf7ffeed2e5a14b458a701a7b2f32e00d1b258), [all five at once](https://stellar.expert/explorer/testnet/tx/b9f8ad83d9c9466039cd379d4693abb8cd95c00c11852b0af799882fe009caf7) |
-| Circle CCTP | Sends USDC to 6 other networks. Paying from US, Mexico or Brazil bonds takes one approval. Other bonds, or a price past your limit, take two. | Cross-network transactions: [US bonds to Solana](https://stellar.expert/explorer/testnet/tx/cb79460025d312a9b3cdc058f319decca24ddaebcbcffed08832b254b4074a27), [Brazil bonds to Arbitrum](https://stellar.expert/explorer/testnet/tx/53d5d38d16b67385cee3075f21557114fad9df1245c8a149e615e4ce9405fa59), [all six networks](#proof-on-testnet). [Contract tests](contracts/snipbond/src/test.rs) |
-| Varial wallet | You make the payment in Snipbond, using the Varial wallet you already have. Snipbond prepares the payment, then Varial pops up so you can confirm it. No new wallet needed. | [Varial test](tests/e2e/10-varial.spec.ts), [its payment](https://stellar.expert/explorer/testnet/tx/10ec53ed3eb67b75c41add10548e373bd63ba39270b3a4f1b1bdac050d3ee57e) |
-
 ## Who it is for
 
 **Made for people who own bonds and still pay for things every day.** People already [use digital dollars as everyday money](https://www.theblock.co/news/markets/2026-02-17-cryptos-300-billion-stablecoin-supply-is-increasingly-used-as-everyday-money-global-study-finds-390057), and some also own tokenized bonds. Today they have to keep a pile of dollars aside for spending, and that pile earns nothing. With Snipbond the pile can go into bonds too. They hold bonds, and pay as usual.
@@ -57,31 +61,27 @@ The rest is there to make it effortless:
 
 Digital dollars are already big in Brazil, where [over 90% of crypto flows involve stablecoins](https://www.chainalysis.com/blog/latin-america-crypto-adoption-2025/). And people like Bia are already on Stellar. On 27 December 2026, its public ledger showed 766 accounts holding at least $1 of the bonds Snipbond supports, and 237 of them still keep digital dollars beside those bonds, earning nothing. The group is still small. We think one reason is that, until now, a bond could not pay for anything. With Snipbond, their bonds can pay. So they no longer need to keep those dollars idle, and can put them into bonds too. All their money earns, and they still spend as usual.
 
-## Run it
+## What Snipbond adds to a path payment
 
-You need [Node.js 22.12 or newer](https://nodejs.org) and an internet connection. Nothing else: no API key, no `.env` file, no wallet, no faucet, no Rust, no Docker.
+Stellar can already sell one asset and deliver another in a single operation, the path payment. Snipbond uses it, and adds what is missing between that operation and a person with savings:
 
-```bash
-git clone https://github.com/SannyDermawan/Snipbond.git
-cd Snipbond
-npm install
-npm run dev
-```
-
-Open http://localhost:3000/app, press **Create a test account**, then pay. The account starts with free test bonds in it.
-
-Measured from a fresh clone on GitHub's hosted machines, 24 December 2026, with no settings and no secrets:
-
-| | Linux | Windows |
+| | A path payment alone | What Snipbond adds |
 |---|---|---|
-| `npm install` | 15 to 27 seconds | 53 to 54 seconds |
-| First page after `npm run dev` | 4 to 6 seconds | 6 to 7 seconds |
-| Test account ready | 7 seconds | 9 seconds |
-| Test account ready when your copy builds its own market | 22 seconds | 20 seconds |
-| Free test bonds added | 4 to 5 seconds | 5 seconds |
-| $5 payment | 3 seconds | 3 seconds |
+| **Which bond is sold** | You name one asset yourself | It picks for you: [the bonds that earn least go first](src/lib/pay.ts), so the best ones keep earning |
+| **More than one bond** | One operation sells one asset | One payment is split across up to five bonds, in one transaction and one approval. All of it happens or none of it |
+| **How much is sold** | You work out a limit for each asset | Every bond gets its own limit, 0.5% above the price you saw |
+| **Someone on another network** | It cannot leave Stellar | [One contract call](contracts/snipbond/src/lib.rs) sells US, Mexican and Brazilian bonds and sends the dollars to Solana, Base, Arbitrum, Ethereum, Polygon or Avalanche, with one approval |
+| **A wallet that cannot take USDC** | The payment fails | The app sees it first, says why, and offers a way that works |
 
-If our public test market is down, over its limit or out of stock, your copy builds its own market on testnet and carries on. The screen shows each step, and every bond is then labelled **Practice copy**.
+That contract call, `sell_and_send`, does the sale and the transfer together. It sells each bond for an exact amount of USDC on Soroswap, a Stellar exchange that contracts can use, and has Circle carry that USDC to the other network. If a price passes its limit or Circle refuses, the bonds never leave the wallet.
+
+## From the '26 Mixtape
+
+| What 2026 shipped | How Snipbond uses it | Proof |
+|---|---|---|
+| Tokenized bonds and funds | Pay with tokenized government bonds from Etherfuse: USTRY (US), CETES (Mexico), TESOURO (Brazil) and GILTS (UK). USDY in the demo is a test copy, not Ondo's official token. | Payment transactions: [US](https://stellar.expert/explorer/testnet/tx/86e9719183c118a32383cd04c747158d47e223cbfc82f1194a6d56261362f7d4), [Mexico](https://stellar.expert/explorer/testnet/tx/d6bd2ad28855a56757281dd2070410989e8d8a6f449f4e23ee9741e41b996755), [Brazil](https://stellar.expert/explorer/testnet/tx/54c35d5cf5b0e1a22424b54d9566e77c596fc25ff6dea16976210479bd68044e), [UK](https://stellar.expert/explorer/testnet/tx/d402751ebf8e5521a86d2309eabf7ffeed2e5a14b458a701a7b2f32e00d1b258), [all five at once](https://stellar.expert/explorer/testnet/tx/b9f8ad83d9c9466039cd379d4693abb8cd95c00c11852b0af799882fe009caf7) |
+| Circle CCTP | Sends USDC to 6 other networks. Paying from US, Mexico or Brazil bonds takes one approval. Other bonds, or a price past your limit, take two. | Cross-network transactions: [US bonds to Solana](https://stellar.expert/explorer/testnet/tx/cb79460025d312a9b3cdc058f319decca24ddaebcbcffed08832b254b4074a27), [Brazil bonds to Arbitrum](https://stellar.expert/explorer/testnet/tx/53d5d38d16b67385cee3075f21557114fad9df1245c8a149e615e4ce9405fa59), [all six networks](#proof-on-testnet). [Contract tests](contracts/snipbond/src/test.rs) |
+| Varial wallet | You make the payment in Snipbond, using the Varial wallet you already have. Snipbond prepares the payment, then Varial pops up so you can confirm it. No new wallet needed. | [Varial test](tests/e2e/10-varial.spec.ts), [its payment](https://stellar.expert/explorer/testnet/tx/10ec53ed3eb67b75c41add10548e373bd63ba39270b3a4f1b1bdac050d3ee57e) |
 
 ## Try it in one minute
 
@@ -97,6 +97,37 @@ Paying someone on another network? Base, Arbitrum, Ethereum and Polygon usually 
 
 ![Snipbond on a phone: the savings, a payment, where the money comes from, the price chart, and the dark look](docs/images/app-phone.webp)
 
+## Run it
+
+You need [Node.js 22.12 or newer](https://nodejs.org) and an internet connection. Nothing else: no API key, no `.env` file, no wallet, no faucet, no Rust, no Docker.
+
+```bash
+git clone https://github.com/SannyDermawan/Snipbond.git
+cd Snipbond
+npm install
+npm run dev
+```
+
+Open http://localhost:3000/app, press **Create a test account**, then pay. The account starts with free test bonds in it.
+
+It takes about a minute, on Linux and Windows. If our public test market is down, over its limit or out of stock, your copy builds its own market on testnet and carries on. The screen shows each step, and every bond is then labelled **Practice copy**.
+
+<details>
+<summary><b>Measured times, from clone to payment</b></summary>
+
+Measured from a fresh clone on GitHub's hosted machines, 24 December 2026, with no settings and no secrets:
+
+| | Linux | Windows |
+|---|---|---|
+| `npm install` | 15 to 27 seconds | 53 to 54 seconds |
+| First page after `npm run dev` | 4 to 6 seconds | 6 to 7 seconds |
+| Test account ready | 7 seconds | 9 seconds |
+| Test account ready when your copy builds its own market | 22 seconds | 20 seconds |
+| Free test bonds added | 4 to 5 seconds | 5 seconds |
+| $5 payment | 3 seconds | 3 seconds |
+
+</details>
+
 ## What it has done so far
 
 | | |
@@ -111,6 +142,69 @@ Paying someone on another network? Base, Arbitrum, Ethereum and Polygon usually 
 
 All of this is on testnet.
 
+## Proof on testnet
+
+Contract: [`CBIOAGIEUTKM5I6UTRNF4G7FQPCMB3GX6IOHZUFKERCG3QPAIFEL3FAC`](https://stellar.expert/explorer/testnet/contract/CBIOAGIEUTKM5I6UTRNF4G7FQPCMB3GX6IOHZUFKERCG3QPAIFEL3FAC)
+
+These payments were made with the deployed app between 24 and 27 December 2026. Each amount is what arrived.
+
+**On Stellar, one transaction each**
+
+| Paid from | Received | Stellar record |
+|---|---|---|
+| US Treasury bond (USTRY) | 0.10 USDC | [`86e97191`](https://stellar.expert/explorer/testnet/tx/86e9719183c118a32383cd04c747158d47e223cbfc82f1194a6d56261362f7d4) |
+| Mexican government bond (CETES) | 0.02 USDC | [`d6bd2ad2`](https://stellar.expert/explorer/testnet/tx/d6bd2ad28855a56757281dd2070410989e8d8a6f449f4e23ee9741e41b996755) |
+| Brazilian government bond (TESOURO) | 1.00 USDC | [`54c35d5c`](https://stellar.expert/explorer/testnet/tx/54c35d5cf5b0e1a22424b54d9566e77c596fc25ff6dea16976210479bd68044e) |
+| UK government bond (GILTS) | 1.00 USDC | [`d402751e`](https://stellar.expert/explorer/testnet/tx/d402751ebf8e5521a86d2309eabf7ffeed2e5a14b458a701a7b2f32e00d1b258) |
+| Ondo dollar token (USDY, practice copy) | 1.00 USDC | [`67db127f`](https://stellar.expert/explorer/testnet/tx/67db127f04dd6fac93b3245f41b2d636105be50328a11a3852fa71d56fe4a438) |
+| Two bonds, to an address that starts with M | 1.00 USDC | [`2bfadd61`](https://stellar.expert/explorer/testnet/tx/2bfadd61494eef532d99273ec09f5e6721205c83472130c06bf802b9915b71e0) |
+| All five, split evenly | 5.00 USDC | [`b9f8ad83`](https://stellar.expert/explorer/testnet/tx/b9f8ad83d9c9466039cd379d4693abb8cd95c00c11852b0af799882fe009caf7) |
+
+**On other networks, sold and sent with one approval**
+
+| Arrived on | Paid from | Received | Sale and transfer | Arrival |
+|---|---|---|---|---|
+| Solana | US Treasury bond (USTRY) | 1.00 USDC | [`cb794600`](https://stellar.expert/explorer/testnet/tx/cb79460025d312a9b3cdc058f319decca24ddaebcbcffed08832b254b4074a27) | [`4J2CPk5b`](https://explorer.solana.com/tx/4J2CPk5bS5HeW3CCW6TeCkRZiFjtbrdgG6qjL1JxtJ9RRetKjSdodzrzvNay3j78EZ3jV8cyeqbJSZeh28wFsgkU?cluster=devnet) |
+| Base | US Treasury bond (USTRY) | 1.00 USDC | [`a419cb9f`](https://stellar.expert/explorer/testnet/tx/a419cb9f53b08da1a274f77ff312f6ff8664ad1f24d8b9bd53fa1cad5c5978e9) | [`0xda5b61`](https://sepolia.basescan.org/tx/0xda5b6164256d009d45059170c5905001bc9bbf5e3a07da46b78b057f40ffd5de) |
+| Arbitrum | Brazilian government bond (TESOURO) | 1.00 USDC | [`53d5d38d`](https://stellar.expert/explorer/testnet/tx/53d5d38d16b67385cee3075f21557114fad9df1245c8a149e615e4ce9405fa59) | [`0x619b6c`](https://sepolia.arbiscan.io/tx/0x619b6cdd72b81864a8b1968bd7f0055fad0fd5b0ab34f9957fb246f27a569a86) |
+
+<details>
+<summary><b>All six other networks with two approvals: the sale, the transfer and the arrival</b></summary>
+
+These went through [the earlier version of the contract](https://stellar.expert/explorer/testnet/contract/CDVUJU335HMT2UHFTUMOBSUTTOOUW7SQA6VKDSO6AYEP3CI4MEVVIRVI), which had `send` only.
+
+| Arrived on | Paid from | Received | Sale | Transfer | Arrival |
+|---|---|---|---|---|---|
+| Solana | Five bonds, split evenly | 1.00 USDC | [`f8450d77`](https://stellar.expert/explorer/testnet/tx/f8450d774c5f51e6f95697e8ac0dbc9c76ec7134ed168c2e95503b542fef1c74) | [`7c5d904e`](https://stellar.expert/explorer/testnet/tx/7c5d904eeee9618bd326702be611098bbae168aaaa757903d47ba54171b4e25b) | [`44Bn9Lvv`](https://explorer.solana.com/tx/44Bn9LvvLsp98zqWkDyYvtrg3iVJH1A39DSwnpfseexrCxw8B9TLpg4aWAm6bqwpqySWGuBMjBMXmS1H5L6mfkQv?cluster=devnet) |
+| Base | Three bonds, split evenly | 1.00 USDC | [`24fe9993`](https://stellar.expert/explorer/testnet/tx/24fe9993274deba637c1c00a22b4510568f8665d34d5808ebb15fbe250dc1b1e) | [`97614c6d`](https://stellar.expert/explorer/testnet/tx/97614c6d93ebeae43b5ca91820741d34440e205a2a14d420cc5d2ca560e409df) | [`0xb13fab`](https://sepolia.basescan.org/tx/0xb13fab19a6717ed0906161536fe8318227759776327e33f35b54cb77cd3f487b) |
+| Arbitrum | Three bonds, split evenly | 1.00 USDC | [`b5c41875`](https://stellar.expert/explorer/testnet/tx/b5c41875f37bdc75f9064efa457c2b77afc2c5a02a2b27652eee71cb10d822aa) | [`c801126b`](https://stellar.expert/explorer/testnet/tx/c801126b6c7cedc0997125bbd1b569cc8ba62c5ff55a9d5df622cee84627766f) | [`0xcf8c2e`](https://sepolia.arbiscan.io/tx/0xcf8c2e283f969f5ec263b7e4dac978b15074bc90c860c66bf542ddba79985214) |
+| Ethereum | Three bonds, split evenly | 1.00 USDC | [`632c07b4`](https://stellar.expert/explorer/testnet/tx/632c07b4f68418016eb53e1ece07a0f5a0d95b60555696d2c2e68ef55b4ff8f3) | [`e10b95ae`](https://stellar.expert/explorer/testnet/tx/e10b95ae6cff5ff97ddff7988e8e0daa12d2887bc931de2b8fdad782fcacabbc) | [`0x3679c0`](https://sepolia.etherscan.io/tx/0x3679c0898289f55f590f2b807e0c78afdb44f1e47ed93c3d943ea9e36efcad21) |
+| Polygon | Three bonds, split evenly | 1.00 USDC | [`56281ac1`](https://stellar.expert/explorer/testnet/tx/56281ac10d589c02d8790b208878257ce1f0faecdce3c017b419394e7e18007b) | [`a4c154ab`](https://stellar.expert/explorer/testnet/tx/a4c154ab4b1c9126230ee79bb93fe312bb889a98a33114d04ba8024cebb08126) | [`0x2ea994`](https://amoy.polygonscan.com/tx/0x2ea994e74006cc8024a49a5f5e7a65e754ffc1c39da7c9f6663514e4a4af54eb) |
+| Avalanche | Three bonds, split evenly | 1.00 USDC | [`15d184d9`](https://stellar.expert/explorer/testnet/tx/15d184d95b80bdbdcfde2c7b9f70572dc074da9cb1796c0fcca145366f06d698) | [`474ac3ea`](https://stellar.expert/explorer/testnet/tx/474ac3ea8bd3e97b7b589afb09359c2668d905c37bfeb371e6ffef3329690dd2) | [`0x251e04`](https://testnet.snowtrace.io/tx/0x251e0455f9573850d6561178feb6b64283c9e8d088b2222a2359ead05de41ad2) |
+
+</details>
+
+<details>
+<summary><b>To wallets that could not receive USDC</b></summary>
+
+| The wallet | What arrived | Stellar record |
+|---|---|---|
+| Never opened before | 8.6816104 XLM, about $1.00. The payment also opened the wallet. | [`800cf463`](https://stellar.expert/explorer/testnet/tx/800cf4635776f44235f26fed3225cd7f0efe7edbb8ce340631fdb768c322e604) |
+| Open, but USDC not turned on | 8.6816106 XLM, about $1.00 | [`51a17656`](https://stellar.expert/explorer/testnet/tx/51a1765627997d7173c3f766a54635c0c3f1674e98074ef9d122ec2505c39cd2) |
+| Never opened, and the sender insisted on USDC | 1.00 USDC, after its owner approved once | [kept](https://stellar.expert/explorer/testnet/tx/5e52174771a83d11eb2d78df17e8a1c6ddf5f7cd8168c4608aa75df443be5f7e), [collected](https://stellar.expert/explorer/testnet/tx/477c2f7567eff055899df97c37dd09e9ec42f71581675ee611e2836e278b9786) |
+
+</details>
+
+## Where to look for each judging criterion
+
+| Criterion | Where |
+|---|---|
+| Working product | The [live app](https://snipbond.vercel.app/app), the payments above, and [test market stock](https://snipbond.vercel.app/status) |
+| Innovation | [What Snipbond adds to a path payment](#what-snipbond-adds-to-a-path-payment): the bonds that earn least go first, one payment split across several bonds, and one contract call that sells bonds and pays someone on another network |
+| Would it work with real money? | Press **Check mainnet price** on the last screen before you pay, or read [what we measured](#what-it-would-cost-on-the-real-market) |
+| Market fit | [Who it is for](#who-it-is-for), [the problem](#the-problem), and what we [do not know yet](#not-done-yet-risks-and-limits) |
+| Code quality | [`contracts/snipbond`](contracts/snipbond/src/lib.rs), [tests](#tests), CI, and [`AGENTS.md`](AGENTS.md) |
+
 ## The problem
 
 People already [use digital dollars as savings and as pay](https://www.theblock.co/news/markets/2026-02-17-cryptos-300-billion-stablecoin-supply-is-increasingly-used-as-everyday-money-global-study-finds-390057). But dollars sitting in your own wallet earn nothing by default. The Block estimates that holders give up [about $12 billion a year](https://www.theblock.co/newsletters/tokenization-briefing/2026-09-24-stablecoin-holders-are-foregoing-12-billion-a-year-in-yield-heres-why-416286), and a US law passed in 2025 [bars issuers from paying interest](https://www.everycrsreport.com/reports/IF13174.html) to people for holding them.
@@ -121,17 +215,7 @@ So people keep extra dollars aside "just in case", and that money earns nothing.
 
 **Who feels this:** people who own tokenized bonds and also pay with digital dollars day to day, for shopping, friends or anything else. Snipbond is for them, the ones who pay. Whoever they pay does not need it.
 
-## How Snipbond solves it
-
-Snipbond joins the sale and the payment. Type $5, approve, and it sells $5 of your bonds and delivers USDC. The rest stays invested. There is no loan.
-
-| You hold $120 in bonds and owe $5 | Without Snipbond | With Snipbond |
-|---|---|---|
-| Steps | Sell bonds, wait for USDC, then send | Type $5, check, approve |
-| Approvals to pay on Stellar | At least 2 | 1 |
-| They receive | USDC | Exactly 5.00 USDC |
-| Money that stops earning | What you sold, often rounded up | The payment and the cost of the sale |
-| The price jumps halfway | You may end up short | It is cancelled and you keep your bonds |
+**What Snipbond changes:** it joins the sale and the payment. Type $5, approve, and it sells $5 of your bonds and delivers USDC. The rest stays invested. There is no loan.
 
 ## More than a wallet with a swap button
 
@@ -152,23 +236,12 @@ A swap changes what you hold. Snipbond gets someone paid.
 
 **Where do the bonds come from?** From the issuer or the Stellar market, as they do today. Snipbond has no buy button. On testnet it hands out free test bonds, and a one-click test account that keeps its key in your browser, only so that anyone can try a payment.
 
-## What Snipbond adds to a path payment
-
-Stellar can already sell one asset and deliver another in a single operation, the path payment. Snipbond uses it, and adds what is missing between that operation and a person with savings:
-
-| | A path payment alone | What Snipbond adds |
-|---|---|---|
-| **Which bond is sold** | You name one asset yourself | It picks for you: [the bonds that earn least go first](src/lib/pay.ts), so the best ones keep earning |
-| **More than one bond** | One operation sells one asset | One payment is split across up to five bonds, in one transaction and one approval. All of it happens or none of it |
-| **How much is sold** | You work out a limit for each asset | Every bond gets its own limit, 0.5% above the price you saw |
-| **Someone on another network** | It cannot leave Stellar | [One contract call](contracts/snipbond/src/lib.rs) sells US, Mexican and Brazilian bonds and sends the dollars to Solana, Base, Arbitrum, Ethereum, Polygon or Avalanche, with one approval |
-| **A wallet that cannot take USDC** | The payment fails | The app sees it first, says why, and offers a way that works |
-
-That contract call, `sell_and_send`, does the sale and the transfer together. It sells each bond for an exact amount of USDC on Soroswap, a Stellar exchange that contracts can use, and has Circle carry that USDC to the other network. If a price passes its limit or Circle refuses, the bonds never leave the wallet.
-
 ## What makes it easy to use
 
-These support [the main advantage](#spend-5-the-other-115-keeps-earning). Each one is there for a reason.
+You pick who and how much, and that is all. Contacts, receipts, a price chart, exports, light and dark are there when you want them. On a phone it works like an app.
+
+<details>
+<summary><b>Every feature, and why it is there</b></summary>
 
 | Feature | Why it is there |
 |---|---|
@@ -195,89 +268,7 @@ These support [the main advantage](#spend-5-the-other-115-keeps-earning). Each o
 | Check mainnet price | Test prices are ours. This button on the last screen before you pay asks the real market what the same payment would sell there. No money is sent. |
 | Continue sending | From UK bonds and Ondo dollars, a payment to another network has two steps. If it stops between them, you see where your money is and finish it. |
 
-## Proof on testnet
-
-Contract: [`CBIOAGIEUTKM5I6UTRNF4G7FQPCMB3GX6IOHZUFKERCG3QPAIFEL3FAC`](https://stellar.expert/explorer/testnet/contract/CBIOAGIEUTKM5I6UTRNF4G7FQPCMB3GX6IOHZUFKERCG3QPAIFEL3FAC)
-
-These payments were made with the deployed app between 24 and 27 December 2026. Each amount is what arrived.
-
-**On Stellar, one transaction each**
-
-| Paid from | Received | Stellar record |
-|---|---|---|
-| US Treasury bond (USTRY) | 0.10 USDC | [`86e97191`](https://stellar.expert/explorer/testnet/tx/86e9719183c118a32383cd04c747158d47e223cbfc82f1194a6d56261362f7d4) |
-| Mexican government bond (CETES) | 0.02 USDC | [`d6bd2ad2`](https://stellar.expert/explorer/testnet/tx/d6bd2ad28855a56757281dd2070410989e8d8a6f449f4e23ee9741e41b996755) |
-| Brazilian government bond (TESOURO) | 1.00 USDC | [`54c35d5c`](https://stellar.expert/explorer/testnet/tx/54c35d5cf5b0e1a22424b54d9566e77c596fc25ff6dea16976210479bd68044e) |
-| UK government bond (GILTS) | 1.00 USDC | [`d402751e`](https://stellar.expert/explorer/testnet/tx/d402751ebf8e5521a86d2309eabf7ffeed2e5a14b458a701a7b2f32e00d1b258) |
-| Ondo dollar token (USDY, practice copy) | 1.00 USDC | [`67db127f`](https://stellar.expert/explorer/testnet/tx/67db127f04dd6fac93b3245f41b2d636105be50328a11a3852fa71d56fe4a438) |
-| Two bonds, to an address that starts with M | 1.00 USDC | [`2bfadd61`](https://stellar.expert/explorer/testnet/tx/2bfadd61494eef532d99273ec09f5e6721205c83472130c06bf802b9915b71e0) |
-| All five, split evenly | 5.00 USDC | [`b9f8ad83`](https://stellar.expert/explorer/testnet/tx/b9f8ad83d9c9466039cd379d4693abb8cd95c00c11852b0af799882fe009caf7) |
-
-**To wallets that could not receive USDC**
-
-| The wallet | What arrived | Stellar record |
-|---|---|---|
-| Never opened before | 8.6816104 XLM, about $1.00. The payment also opened the wallet. | [`800cf463`](https://stellar.expert/explorer/testnet/tx/800cf4635776f44235f26fed3225cd7f0efe7edbb8ce340631fdb768c322e604) |
-| Open, but USDC not turned on | 8.6816106 XLM, about $1.00 | [`51a17656`](https://stellar.expert/explorer/testnet/tx/51a1765627997d7173c3f766a54635c0c3f1674e98074ef9d122ec2505c39cd2) |
-| Never opened, and the sender insisted on USDC | 1.00 USDC, after its owner approved once | [kept](https://stellar.expert/explorer/testnet/tx/5e52174771a83d11eb2d78df17e8a1c6ddf5f7cd8168c4608aa75df443be5f7e), [collected](https://stellar.expert/explorer/testnet/tx/477c2f7567eff055899df97c37dd09e9ec42f71581675ee611e2836e278b9786) |
-
-**On other networks, sold and sent with one approval**
-
-| Arrived on | Paid from | Received | Sale and transfer | Arrival |
-|---|---|---|---|---|
-| Solana | US Treasury bond (USTRY) | 1.00 USDC | [`cb794600`](https://stellar.expert/explorer/testnet/tx/cb79460025d312a9b3cdc058f319decca24ddaebcbcffed08832b254b4074a27) | [`4J2CPk5b`](https://explorer.solana.com/tx/4J2CPk5bS5HeW3CCW6TeCkRZiFjtbrdgG6qjL1JxtJ9RRetKjSdodzrzvNay3j78EZ3jV8cyeqbJSZeh28wFsgkU?cluster=devnet) |
-| Base | US Treasury bond (USTRY) | 1.00 USDC | [`a419cb9f`](https://stellar.expert/explorer/testnet/tx/a419cb9f53b08da1a274f77ff312f6ff8664ad1f24d8b9bd53fa1cad5c5978e9) | [`0xda5b61`](https://sepolia.basescan.org/tx/0xda5b6164256d009d45059170c5905001bc9bbf5e3a07da46b78b057f40ffd5de) |
-| Arbitrum | Brazilian government bond (TESOURO) | 1.00 USDC | [`53d5d38d`](https://stellar.expert/explorer/testnet/tx/53d5d38d16b67385cee3075f21557114fad9df1245c8a149e615e4ce9405fa59) | [`0x619b6c`](https://sepolia.arbiscan.io/tx/0x619b6cdd72b81864a8b1968bd7f0055fad0fd5b0ab34f9957fb246f27a569a86) |
-
-**On other networks with two approvals: the sale, the transfer, and the arrival**
-
-These went through [the earlier version of the contract](https://stellar.expert/explorer/testnet/contract/CDVUJU335HMT2UHFTUMOBSUTTOOUW7SQA6VKDSO6AYEP3CI4MEVVIRVI), which had `send` only.
-
-| Arrived on | Paid from | Received | Sale | Transfer | Arrival |
-|---|---|---|---|---|---|
-| Solana | Five bonds, split evenly | 1.00 USDC | [`f8450d77`](https://stellar.expert/explorer/testnet/tx/f8450d774c5f51e6f95697e8ac0dbc9c76ec7134ed168c2e95503b542fef1c74) | [`7c5d904e`](https://stellar.expert/explorer/testnet/tx/7c5d904eeee9618bd326702be611098bbae168aaaa757903d47ba54171b4e25b) | [`44Bn9Lvv`](https://explorer.solana.com/tx/44Bn9LvvLsp98zqWkDyYvtrg3iVJH1A39DSwnpfseexrCxw8B9TLpg4aWAm6bqwpqySWGuBMjBMXmS1H5L6mfkQv?cluster=devnet) |
-| Base | Three bonds, split evenly | 1.00 USDC | [`24fe9993`](https://stellar.expert/explorer/testnet/tx/24fe9993274deba637c1c00a22b4510568f8665d34d5808ebb15fbe250dc1b1e) | [`97614c6d`](https://stellar.expert/explorer/testnet/tx/97614c6d93ebeae43b5ca91820741d34440e205a2a14d420cc5d2ca560e409df) | [`0xb13fab`](https://sepolia.basescan.org/tx/0xb13fab19a6717ed0906161536fe8318227759776327e33f35b54cb77cd3f487b) |
-| Arbitrum | Three bonds, split evenly | 1.00 USDC | [`b5c41875`](https://stellar.expert/explorer/testnet/tx/b5c41875f37bdc75f9064efa457c2b77afc2c5a02a2b27652eee71cb10d822aa) | [`c801126b`](https://stellar.expert/explorer/testnet/tx/c801126b6c7cedc0997125bbd1b569cc8ba62c5ff55a9d5df622cee84627766f) | [`0xcf8c2e`](https://sepolia.arbiscan.io/tx/0xcf8c2e283f969f5ec263b7e4dac978b15074bc90c860c66bf542ddba79985214) |
-| Ethereum | Three bonds, split evenly | 1.00 USDC | [`632c07b4`](https://stellar.expert/explorer/testnet/tx/632c07b4f68418016eb53e1ece07a0f5a0d95b60555696d2c2e68ef55b4ff8f3) | [`e10b95ae`](https://stellar.expert/explorer/testnet/tx/e10b95ae6cff5ff97ddff7988e8e0daa12d2887bc931de2b8fdad782fcacabbc) | [`0x3679c0`](https://sepolia.etherscan.io/tx/0x3679c0898289f55f590f2b807e0c78afdb44f1e47ed93c3d943ea9e36efcad21) |
-| Polygon | Three bonds, split evenly | 1.00 USDC | [`56281ac1`](https://stellar.expert/explorer/testnet/tx/56281ac10d589c02d8790b208878257ce1f0faecdce3c017b419394e7e18007b) | [`a4c154ab`](https://stellar.expert/explorer/testnet/tx/a4c154ab4b1c9126230ee79bb93fe312bb889a98a33114d04ba8024cebb08126) | [`0x2ea994`](https://amoy.polygonscan.com/tx/0x2ea994e74006cc8024a49a5f5e7a65e754ffc1c39da7c9f6663514e4a4af54eb) |
-| Avalanche | Three bonds, split evenly | 1.00 USDC | [`15d184d9`](https://stellar.expert/explorer/testnet/tx/15d184d95b80bdbdcfde2c7b9f70572dc074da9cb1796c0fcca145366f06d698) | [`474ac3ea`](https://stellar.expert/explorer/testnet/tx/474ac3ea8bd3e97b7b589afb09359c2668d905c37bfeb371e6ffef3329690dd2) | [`0x251e04`](https://testnet.snowtrace.io/tx/0x251e0455f9573850d6561178feb6b64283c9e8d088b2222a2359ead05de41ad2) |
-
-## Where to look for each judging criterion
-
-| Criterion | Where |
-|---|---|
-| Working product | The [live app](https://snipbond.vercel.app/app), the payments above, and [test market stock](https://snipbond.vercel.app/status) |
-| Innovation | [What Snipbond adds to a path payment](#what-snipbond-adds-to-a-path-payment): the bonds that earn least go first, one payment split across several bonds, and one contract call that sells bonds and pays someone on another network |
-| Would it work with real money? | Press **Check mainnet price** on the last screen before you pay, or read [what we measured](#what-it-would-cost-on-the-real-market) |
-| Market fit | [Who it is for](#who-it-is-for), [the problem](#the-problem), and what we [do not know yet](#risks-and-limits) |
-| Code quality | [`contracts/snipbond`](contracts/snipbond/src/lib.rs), [tests](#tests), CI, and [`AGENTS.md`](AGENTS.md) |
-
-## How Stellar is used
-
-Every payment starts on Stellar, and most of Snipbond is Stellar's own features put together.
-
-| Part of Stellar | What Snipbond does with it | Code |
-|---|---|---|
-| Path Payment Strict Receive | Sells just enough of each bond so that the exact amount arrives | [`src/lib/tx.ts`](src/lib/tx.ts) |
-| Several operations in one transaction | Five bonds and one payment either all go through or none do | [`src/lib/tx.ts`](src/lib/tx.ts) |
-| The built-in exchange | Its live offers are the prices you see and the ones you get | [`src/lib/quotes.ts`](src/lib/quotes.ts) |
-| Soroban smart contract | Sells US, Mexican and Brazilian bonds and hands the USDC to Circle for six other networks, in one call | [`contracts/snipbond`](contracts/snipbond/src/lib.rs) |
-| Create Account | Opens a wallet nobody has used yet, in the same transaction that pays it | [`src/lib/tx.ts`](src/lib/tx.ts) |
-| Muxed accounts (M addresses) | Deliver to one customer of an exchange without a memo | [`src/lib/strkey.ts`](src/lib/strkey.ts), [`src/lib/pay.ts`](src/lib/pay.ts) |
-| Claimable balances | Keep USDC in someone's name until they accept it, and let the sender take it back | [`src/lib/held.ts`](src/lib/held.ts) |
-| Trustlines and account data | Tell the sender what the other wallet can receive, and if it needs a memo | [`src/lib/pay.ts`](src/lib/pay.ts) |
-| Soroswap's pools | Where the contract sells, because a contract cannot reach Stellar's built-in exchange | [`contracts/snipbond`](contracts/snipbond/src/lib.rs), [`src/lib/tx.ts`](src/lib/tx.ts) |
-| The public ledger | History, receipts and the limit on free test bonds, without a database | [`src/lib/history.ts`](src/lib/history.ts), [`src/server/limits.ts`](src/server/limits.ts) |
-
-## How Circle and the bond issuers are used
-
-| From | What it powers | Code |
-|---|---|---|
-| Circle USDC | What the other person receives | [`src/lib/assets.ts`](src/lib/assets.ts) |
-| Circle CCTP, with forwarding | Burns USDC on Stellar and delivers it on the other network, so the receiver needs no gas token | [`src/lib/bridge.ts`](src/lib/bridge.ts) |
-| Circle's fee and message API | The fee before you approve, and the arrival afterwards | [`src/lib/circle.ts`](src/lib/circle.ts) |
-| Etherfuse test tokens | USTRY, CETES and TESOURO, the bonds you pay from | [`src/lib/assets.ts`](src/lib/assets.ts) |
-| Real trades and live offers on Stellar mainnet, read only | The price chart, and [what a payment would cost there](#what-it-would-cost-on-the-real-market) | [`src/lib/candles.ts`](src/lib/candles.ts), [`src/lib/realmarket.ts`](src/lib/realmarket.ts) |
+</details>
 
 ## How it works
 
@@ -305,7 +296,8 @@ These three bonds have official pools on Soroswap's testnet, so the contract can
 
 Just before the last screen, the app asks the pools for a price. If they would take more of a bond than Stellar's own exchange, or do not answer, the payment goes the way below. The app says which one before you approve.
 
-### To another network from the other bonds: two approvals, two transactions
+<details>
+<summary><b>To another network from the other bonds: two approvals, two transactions</b></summary>
 
 ```mermaid
 flowchart LR
@@ -317,7 +309,10 @@ flowchart LR
 
 Here the bond sale is a classic Stellar operation and the transfer is a contract call, and Stellar does not allow both in one transaction. That is why there are two approvals. Between them the dollars are in your wallet, never in ours.
 
-### To a wallet that cannot receive USDC yet
+</details>
+
+<details>
+<summary><b>To a wallet that cannot receive USDC yet</b></summary>
 
 On Stellar, a wallet holds only the tokens its owner said yes to. The one exception is XLM, the network's own currency. So before anything is signed, the app looks at the address and tells the sender what it found:
 
@@ -325,6 +320,8 @@ On Stellar, a wallet holds only the tokens its owner said yes to. The one except
 - **The wallet is open but has not turned on USDC.** The sale and the XLM payment go in one transaction.
 
 Either way the other person does nothing and gets the same value. If it has to be USDC, the app can leave it on Stellar in their name (a [claimable balance](https://developers.stellar.org/docs/learn/fundamentals/transactions/claimable-balances)) with a link where they collect it with one approval. The sender can take it back until then.
+
+</details>
 
 ### The contract
 
@@ -337,22 +334,32 @@ Either way the other person does nothing and gets the same value. If it has to b
 - **No database.** Contacts, settings and a test account's key stay in your browser. History and receipts are read from Stellar and Circle.
 - **Test bonds** come from a small server endpoint. It counts requests through a coded memo on its own Stellar transactions, so the limit holds across servers without storing anyone's address.
 
-## Tech stack and layout
+## How Stellar is used
 
-Next.js 16, React 19 and TypeScript, hosted on Vercel. Rust with the Soroban SDK for the contract. Stellar SDK and Stellar Wallets Kit. Vitest and Playwright for tests.
+Every payment starts on Stellar, and most of Snipbond is Stellar's own features put together.
 
-```
-contracts/snipbond   the Soroban contract and its tests
-src/lib              amounts, prices, transactions, Circle, history: no screens in here
-src/wallet           test accounts, Varial and xBull, signing, continuing a payment
-src/screens          the app: home, pay, savings, activity, contacts
-src/server           the test market that gives out free test bonds
-src/app              pages, styles and the four market endpoints
-tests                unit, testnet, end to end, pictures and speed
-docs                 decisions, research and the submission text
-```
+| Part of Stellar | What Snipbond does with it | Code |
+|---|---|---|
+| Path Payment Strict Receive | Sells just enough of each bond so that the exact amount arrives | [`src/lib/tx.ts`](src/lib/tx.ts) |
+| Several operations in one transaction | Five bonds and one payment either all go through or none do | [`src/lib/tx.ts`](src/lib/tx.ts) |
+| The built-in exchange | Its live offers are the prices you see and the ones you get | [`src/lib/quotes.ts`](src/lib/quotes.ts) |
+| Soroban smart contract | Sells US, Mexican and Brazilian bonds and hands the USDC to Circle for six other networks, in one call | [`contracts/snipbond`](contracts/snipbond/src/lib.rs) |
+| Create Account | Opens a wallet nobody has used yet, in the same transaction that pays it | [`src/lib/tx.ts`](src/lib/tx.ts) |
+| Muxed accounts (M addresses) | Deliver to one customer of an exchange without a memo | [`src/lib/strkey.ts`](src/lib/strkey.ts), [`src/lib/pay.ts`](src/lib/pay.ts) |
+| Claimable balances | Keep USDC in someone's name until they accept it, and let the sender take it back | [`src/lib/held.ts`](src/lib/held.ts) |
+| Trustlines and account data | Tell the sender what the other wallet can receive, and if it needs a memo | [`src/lib/pay.ts`](src/lib/pay.ts) |
+| Soroswap's pools | Where the contract sells, because a contract cannot reach Stellar's built-in exchange | [`contracts/snipbond`](contracts/snipbond/src/lib.rs), [`src/lib/tx.ts`](src/lib/tx.ts) |
+| The public ledger | History, receipts and the limit on free test bonds, without a database | [`src/lib/history.ts`](src/lib/history.ts), [`src/server/limits.ts`](src/server/limits.ts) |
 
-**Where to start reading:** [`src/lib/pay.ts`](src/lib/pay.ts), then [`src/lib/tx.ts`](src/lib/tx.ts), then [`contracts/snipbond/src/lib.rs`](contracts/snipbond/src/lib.rs). [`docs/STORY.md`](docs/STORY.md) explains the choices we made along the way, and [`docs/RESEARCH.md`](docs/RESEARCH.md) what we checked before we built.
+## How Circle and the bond issuers are used
+
+| From | What it powers | Code |
+|---|---|---|
+| Circle USDC | What the other person receives | [`src/lib/assets.ts`](src/lib/assets.ts) |
+| Circle CCTP, with forwarding | Burns USDC on Stellar and delivers it on the other network, so the receiver needs no gas token | [`src/lib/bridge.ts`](src/lib/bridge.ts) |
+| Circle's fee and message API | The fee before you approve, and the arrival afterwards | [`src/lib/circle.ts`](src/lib/circle.ts) |
+| Etherfuse test tokens | USTRY, CETES and TESOURO, the bonds you pay from | [`src/lib/assets.ts`](src/lib/assets.ts) |
+| Real trades and live offers on Stellar mainnet, read only | The price chart, and [what a payment would cost there](#what-it-would-cost-on-the-real-market) | [`src/lib/candles.ts`](src/lib/candles.ts), [`src/lib/realmarket.ts`](src/lib/realmarket.ts) |
 
 ## What is real and what is a test copy
 
@@ -383,7 +390,17 @@ Our test prices are ours, so here is the same question put to real buyers. On 27
 
 "Lost" is the gap to the middle between the best buyer and the best seller. **UK bonds are the exception.** The real GILTS token already exists on mainnet, but almost nobody trades it: on that day, $2 would have cost about 330 GILTS, worth some $470. That is not a real price, so **Check mainnet price** says that there is no market yet and shows no number. You can still pay with GILTS on testnet. [The status page](https://snipbond.vercel.app/status) asks again for all five bonds every time it opens.
 
-## Risks and limits
+## Not done yet, risks and limits
+
+**Not done yet**
+
+- **No payments on mainnet.** The code cannot make one. It only reads prices there.
+- **No audit** of the contract.
+- **No users yet.** That enough people want this is our assumption. We have not proven it yet.
+- **Not yet tried with the real xBull.** The real Varial extension (5.53.1) connects, gets its bonds and pays in our browser tests. Refusing was tested with a stand-in that answers the way Varial does. Right after a wallet is opened, Varial can warn that there is not enough XLM for the fee, because it has not seen the new balance yet. The payment still goes through.
+- **UK bonds and Ondo dollars** still need two approvals to reach another network, and USDY here is our own test copy.
+
+**Risks and limits**
 
 - **Not every wallet can receive USDC.** This is a rule of Stellar and not of Snipbond: ["A trustline must be established for an account to receive any asset except lumens (XLM)."](https://developers.stellar.org/docs/learn/fundamentals/stellar-data-structures/accounts) We cannot switch USDC on for somebody else. What we do instead:
   - A **new** wallet is not active until it holds at least 1 XLM. The app offers to send XLM, which also makes it active. A payment too small for that is stopped, with a button that raises it.
@@ -394,13 +411,11 @@ Our test prices are ours, so here is the same question put to real buyers. On 27
 - **Bonds can lose value.** Mexican, Brazilian and UK bonds also follow their currency. In 119 days we measured, CETES fell 13.4% and TESOURO 5.2% against the dollar.
 - **A thin market means a worse price.** The limit stops a bad sale, but then you cannot pay from that bond until buyers return.
 - **A pool can run out of room.** Large payments move the price of a small pool. Past the limit nothing is sold, and before that the app goes back to two approvals.
-- **The contract has not been audited.** The code cannot pay on mainnet. It only reads prices there.
 - **Other networks depend on Circle.** If Circle is late, the app says so and keeps tracking the transfer.
-- **Not yet tried with the real xBull.** The real Varial extension (5.53.1) connects, gets its bonds and pays in our browser tests. Refusing was tested with a stand-in that answers the way Varial does. Right after a wallet is opened, Varial can warn that there is not enough XLM for the fee, because it has not seen the new balance yet. The payment still goes through.
-- **We have no users yet.** That enough people want this is our assumption. We have not proven it yet.
 - **An account is not always one person.** The 766 accounts we counted on the ledger can include exchanges, companies, reward programs and people with several accounts. Most hold little. [How we counted](docs/RESEARCH.md#who-holds-these-assets-on-stellar).
 
-### What could go wrong, and what stops it
+<details>
+<summary><b>What could go wrong, and what stops it</b></summary>
 
 | Someone tries to | What stops it |
 |---|---|
@@ -414,7 +429,10 @@ Our test prices are ours, so here is the same question put to real buyers. On 27
 
 The contract still trusts Circle and Soroswap to work as published.
 
-### Who may hold the real bonds
+</details>
+
+<details>
+<summary><b>Who may hold the real bonds</b></summary>
 
 The issuers decide, not Snipbond. This is what they state, read on 27 December 2026. It is not legal advice, and the lists change.
 
@@ -424,6 +442,8 @@ The issuers decide, not Snipbond. This is what they state, read on 27 December 2
 | USDY | Ondo | [The United States and US persons](https://docs.ondo.finance/general-access-products/usdy/faq/transfers), and people in [other listed places](https://docs.ondo.finance/ondo-global-markets/eligibility). Some countries, Brazil among them, allow only qualified investors. |
 
 On testnet anyone can try Snipbond, because the tokens have no value. Before mainnet, Snipbond has to check these rules for the person who pays.
+
+</details>
 
 ## Tests
 
@@ -449,6 +469,23 @@ The sender pays 0.25% of a payment, at most $2, shown before they approve. On te
 3. **Partners:** a ready-made component for wallets and payroll apps.
 
 These are plans, not results.
+
+## Tech stack and layout
+
+Next.js 16, React 19 and TypeScript, hosted on Vercel. Rust with the Soroban SDK for the contract. Stellar SDK and Stellar Wallets Kit. Vitest and Playwright for tests.
+
+```
+contracts/snipbond   the Soroban contract and its tests
+src/lib              amounts, prices, transactions, Circle, history: no screens in here
+src/wallet           test accounts, Varial and xBull, signing, continuing a payment
+src/screens          the app: home, pay, savings, activity, contacts
+src/server           the test market that gives out free test bonds
+src/app              pages, styles and the four market endpoints
+tests                unit, testnet, end to end, pictures and speed
+docs                 decisions, research and the submission text
+```
+
+**Where to start reading:** [`src/lib/pay.ts`](src/lib/pay.ts), then [`src/lib/tx.ts`](src/lib/tx.ts), then [`contracts/snipbond/src/lib.rs`](contracts/snipbond/src/lib.rs). [`docs/STORY.md`](docs/STORY.md) explains the choices we made along the way, and [`docs/RESEARCH.md`](docs/RESEARCH.md) what we checked before we built.
 
 ## Credits and license
 
