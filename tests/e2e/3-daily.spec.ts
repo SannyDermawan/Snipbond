@@ -161,6 +161,7 @@ test("adds more of one bond, and shows its real price history", async () => {
   await expect(dialog.getByRole("button", { name: "Add test bonds" })).toBeDisabled();
   await picture(page, "app-add-used");
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("savings you want to keep block a payment before anything is signed", async () => {

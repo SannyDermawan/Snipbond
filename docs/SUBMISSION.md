@@ -94,8 +94,8 @@ https://stellar.expert/explorer/testnet/contract/CBIOAGIEUTKM5I6UTRNF4G7FQPCMB3G
 | Ondo dollar token (USDY, practice copy), to Stellar | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/67db127f04dd6fac93b3245f41b2d636105be50328a11a3852fa71d56fe4a438 |
 | All five, split evenly, to Stellar | 5.00 USDC | https://stellar.expert/explorer/testnet/tx/b9f8ad83d9c9466039cd379d4693abb8cd95c00c11852b0af799882fe009caf7 |
 | To a wallet nobody had opened | 8.6816104 XLM | https://stellar.expert/explorer/testnet/tx/800cf4635776f44235f26fed3225cd7f0efe7edbb8ce340631fdb768c322e604 |
-| US Treasury bond to Solana, one approval | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/a5b13424b1cf10451d59d168a7fc46ee88d8de0b42e33587387c296b0610686e |
-| US Treasury bond to Base, one approval | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/55dfbd3cf933f23a228f48d0229d43e9a5b5b6b0f5bd49f4a8df5f7bc578bfeb |
+| US Treasury bond to Solana, one approval | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/cb79460025d312a9b3cdc058f319decca24ddaebcbcffed08832b254b4074a27 |
+| US Treasury bond to Base, one approval | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/a419cb9f53b08da1a274f77ff312f6ff8664ad1f24d8b9bd53fa1cad5c5978e9 |
 | Five bonds to Solana | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/7c5d904eeee9618bd326702be611098bbae168aaaa757903d47ba54171b4e25b |
 | Three bonds to Base | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/97614c6d93ebeae43b5ca91820741d34440e205a2a14d420cc5d2ca560e409df |
 | Three bonds to Arbitrum | 1.00 USDC | https://stellar.expert/explorer/testnet/tx/c801126b6c7cedc0997125bbd1b569cc8ba62c5ff55a9d5df622cee84627766f |

@@ -217,8 +217,8 @@ These payments were made with the deployed app between 24 and 27 December 2026. 
 
 | Arrived on | Paid from | Received | Sale and transfer | Arrival |
 |---|---|---|---|---|
-| Solana | US Treasury bond (USTRY) | 1.00 USDC | [`a5b13424`](https://stellar.expert/explorer/testnet/tx/a5b13424b1cf10451d59d168a7fc46ee88d8de0b42e33587387c296b0610686e) | [`3M8UkUB9`](https://explorer.solana.com/tx/3M8UkUB9eK4NJJtBQE2gXw3PjH1UF46zrdaBMqsHuA8dQbnFfkFsDiuw7SNwokDq6unTryjojoRrLBrcDxiRNQf2?cluster=devnet) |
-| Base | US Treasury bond (USTRY) | 1.00 USDC | [`55dfbd3c`](https://stellar.expert/explorer/testnet/tx/55dfbd3cf933f23a228f48d0229d43e9a5b5b6b0f5bd49f4a8df5f7bc578bfeb) | [`0x00b3db`](https://sepolia.basescan.org/tx/0x00b3dbf900eacc7d39fc15de921f4000d57113f9d3ee7bc6eed1b77e9e5920be) |
+| Solana | US Treasury bond (USTRY) | 1.00 USDC | [`cb794600`](https://stellar.expert/explorer/testnet/tx/cb79460025d312a9b3cdc058f319decca24ddaebcbcffed08832b254b4074a27) | [`4J2CPk5b`](https://explorer.solana.com/tx/4J2CPk5bS5HeW3CCW6TeCkRZiFjtbrdgG6qjL1JxtJ9RRetKjSdodzrzvNay3j78EZ3jV8cyeqbJSZeh28wFsgkU?cluster=devnet) |
+| Base | US Treasury bond (USTRY) | 1.00 USDC | [`a419cb9f`](https://stellar.expert/explorer/testnet/tx/a419cb9f53b08da1a274f77ff312f6ff8664ad1f24d8b9bd53fa1cad5c5978e9) | [`0xda5b61`](https://sepolia.basescan.org/tx/0xda5b6164256d009d45059170c5905001bc9bbf5e3a07da46b78b057f40ffd5de) |
 
 **On other networks with two approvals: the sale, the transfer, and the arrival**
 
