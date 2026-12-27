@@ -325,7 +325,7 @@ docs                 decisions, research and the submission text
 - **The contract has not been audited.** Mainnet is not in the code at all.
 - **Other networks depend on Circle.** If Circle is late, the app says so and keeps tracking the transfer.
 - **Not yet tried with the real Varial and xBull extensions.** Connecting, approving, refusing and being on the wrong network were tested with a stand-in that answers the way Varial does.
-- **We have no users yet.** That enough people want this is our assumption. We have not proven it, and the first step below tests it.
+- **We have no users yet.** That enough people want this is our assumption. We have not proven it yet.
 - **An account is not always one person.** The 766 accounts we counted on the ledger can include exchanges, companies, reward programs and people with several accounts. Most hold little. [How we counted](docs/RESEARCH.md#who-holds-these-assets-on-stellar).
 
 ## Tests
@@ -347,10 +347,9 @@ We also opened 20 new accounts in a row and paid $5 from each. All 20 worked and
 
 The sender pays 0.25% of a payment, at most $2, shown before they approve. On testnet it is zero. That only adds up with volume: $100,000 of payments a month would bring in at most $250. So the second stage matters more: wallets and payroll apps adding a "Pay from savings" button and sharing the fee.
 
-1. **Test with 10 people** from the Stellar community. Go on if at least 7 finish a payment without help.
-2. **Before mainnet:** a contract audit, legal review, and checks for the countries each issuer excludes.
-3. **First real users:** people who already hold these bonds on Stellar.
-4. **Partners:** a ready-made component for wallets and payroll apps.
+1. **Before mainnet:** a contract audit, legal review, and checks for the countries each issuer excludes.
+2. **First real users:** people who already hold these bonds on Stellar.
+3. **Partners:** a ready-made component for wallets and payroll apps.
 
 These are plans, not results.
 
