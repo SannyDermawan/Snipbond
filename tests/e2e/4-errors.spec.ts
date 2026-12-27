@@ -105,6 +105,11 @@ test("a price past the limit cancels everything", async () => {
   await expect(heading(page)).toHaveText("The price moved");
   await expect(page.getByRole("dialog")).toContainText("Brazilian government bonds went past your price limit");
   await picture(page, "error-price");
+  // Stellar kept a record of the refusal: the transaction is there, marked as failed.
+  const sent = `https://horizon-testnet.stellar.org/accounts/${await me(page)}/transactions`;
+  const [last] = (await (await fetch(sent + "?include_failed=true&order=desc&limit=1")).json())._embedded.records;
+  expect(last.successful).toBe(false);
+  log("refused", { hash: last.hash });
   await page.getByRole("button", { name: "Pay without Brazilian government bonds" }).click();
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.goto("/app#activity");
