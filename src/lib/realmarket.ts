@@ -1,3 +1,4 @@
+import prices from "../config/prices.json";
 import type { Code } from "./assets";
 import { ISSUER, USDC_ISSUER } from "./candles";
 
@@ -12,7 +13,9 @@ export const TRIED = [5, 20] as const;
 export type Trial = {
   /** Bonds that have to be sold, or null when nobody buys that much. */
   sells: number | null;
-  /** Dollars lost against the middle between the best buyer and the best seller. */
+  /** What those bonds are really worth, in dollars. */
+  worth: number;
+  /** The part of that worth a sale would lose, 0.01 for 1%. Null when nobody buys that much. */
   lost: number | null;
 };
 type Hop = { source_amount: string };
@@ -27,10 +30,20 @@ const type = (code: string) => (code.length > 4 ? "credit_alphanum12" : "credit_
 
 /** The best of the routes the network offers, as a payment would take it. */
 export const cheapest = (routes: Hop[]) => (routes.length ? Math.min(...routes.map((r) => Number(r.source_amount))) : null);
-export function lostOn(dollars: number, sold: number | null, book: Book): number | null {
-  const [bid, sell] = [book.bids[0], book.asks[0]];
-  if (sold === null || !bid || !sell) return null;
-  return Math.max(0, (sold * (Number(bid.price) + Number(sell.price))) / 2 - dollars);
+/** The highest price limit someone can set. A sale that loses more than this would always be cancelled. */
+export const TOO_MUCH = 0.05;
+/**
+ * What one bond is worth: the middle between the best buyer and the best seller. When one side is missing, or the two
+ * are far apart, the few offers there say nothing, so it is the last price we know from outside.
+ */
+export function fairPrice(book: Book, known: number): number {
+  const [bid, sell] = [Number(book.bids[0]?.price), Number(book.asks[0]?.price)];
+  return bid > 0 && sell - bid < sell * TOO_MUCH ? (bid + sell) / 2 : known;
+}
+export function trialOf(dollars: number, sells: number | null, fair: number): Trial {
+  if (sells === null) return { sells, worth: 0, lost: null };
+  const worth = sells * fair;
+  return { sells, worth, lost: Math.max(0, 1 - dollars / worth) };
 }
 
 export async function trySale(code: Code, dollars: number): Promise<Trial> {
@@ -53,6 +66,5 @@ export async function trySale(code: Code, dollars: number): Promise<Trial> {
       limit: "1",
     }),
   ]);
-  const sells = cheapest(routes._embedded.records);
-  return { sells, lost: lostOn(dollars, sells, book) };
+  return trialOf(dollars, cheapest(routes._embedded.records), fairPrice(book, Number(prices.bonds[code].usd)));
 }
