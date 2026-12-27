@@ -161,26 +161,25 @@ test("the sender can take back what nobody collected", async () => {
   expect((await getHistory(me, market))[0]).toMatchObject({ kind: "back", usd: "0.5000000" });
 });
 
-test("one approval sells US and Mexican bonds and sends the dollars to Base", async (t) => {
+test("one approval sells US, Mexican and Brazilian bonds and sends the dollars to Base", async (t) => {
   needsOfficial(t);
   const to = "0x" + "22".repeat(20);
   const fee = await bridgeFee("Base");
   const before = await getBalances(me);
   const of = (b: typeof before, code: "USTRY" | "CETES" | "TESOURO") => Number(b.tokens[keyOf({ code, issuer: market.issuers[code] })]);
-  const plan = planSale(await holdings(), 100 + fee, ["USTRY", "CETES"], 0.5) as Part[];
+  const plan = planSale(await holdings(), 100 + fee, ["USTRY", "CETES", "TESOURO"], 0.5) as Part[];
   const route = (await inOneGo(market, me, plan, 0.5))!;
-  expect(route.parts.map((p) => p.code)).toEqual(["USTRY", "CETES"]);
+  expect(route.parts.map((p) => p.code)).toEqual(["USTRY", "CETES", "TESOURO"]);
   const tx = await buildSend(me, to, "Base", 100, fee, route.sales);
   expect(tx.operations).toHaveLength(1);
   const hash = await run(tx, payer);
   console.log("sold and sent", hash);
   const after = await getBalances(me);
-  // Dollars passed through. Only the two bonds went down, by what the pools asked.
+  // Dollars passed through. Only the three bonds went down, by what the pools asked.
   expect(after.tokens[keyOf(USDC)]).toBe(before.tokens[keyOf(USDC)]);
-  expect(of(after, "TESOURO")).toBe(of(before, "TESOURO"));
   const sold = route.parts.map((p) => ({ code: p.code, amount: fromUnits(p.sell) }));
   expect(of(before, "USTRY") - of(after, "USTRY")).toBeCloseTo(Number(sold[0].amount), 3);
-  expect((await getHistory(me, market))[0]).toMatchObject({ kind: "pay", network: "Base", hash, usd: "1.0000000", sold: [{ code: "USTRY" }, { code: "CETES" }] });
+  expect((await getHistory(me, market))[0]).toMatchObject({ kind: "pay", network: "Base", hash, usd: "1.0000000", sold: [{ code: "USTRY" }, { code: "CETES" }, { code: "TESOURO" }] });
 });
 
 test("one approval does nothing at all when a price moved past its limit", async (t) => {
@@ -198,7 +197,7 @@ test("one approval does nothing at all when a price moved past its limit", async
   expect(failure).toMatchObject({ title: "The payment was cancelled" });
   expect((await getBalances(me)).tokens).toEqual(before);
   // Bonds without a pool keep the way with two approvals.
-  expect(await inOneGo(market, me, planSale(await holdings(), 100, ["USTRY", "TESOURO"], 0.5) as Part[], 0.5)).toBeNull();
+  expect(await inOneGo(market, me, planSale(await holdings(), 100, ["USTRY", "USDY"], 0.5) as Part[], 0.5)).toBeNull();
 });
 
 test("scarce test bonds go back into the market", async () => {

@@ -33,11 +33,11 @@ for (const [bond, amount] of [
     await done(page);
   });
 
-// The first two come from US bonds, which are sold and sent in one transaction. The others take two.
+// The first three come from US and Brazilian bonds, which are sold and sent in one transaction. The others take two.
 for (const [network, to, bond] of [
   ["Solana", newSolana(), "USTRY"],
   ["Base", newEvm(), "USTRY"],
-  ["Arbitrum", newEvm(), "USDY"],
+  ["Arbitrum", newEvm(), "TESOURO"],
   ["Ethereum", newEvm(), "USDY"],
   ["Polygon", newEvm(), "USDY"],
   ["Avalanche", newEvm(), "USDY"],
@@ -63,8 +63,8 @@ for (const [network, to, bond] of [
     }
     const paid = await pay(page);
     const calls = await (await fetch(`https://horizon-testnet.stellar.org/transactions/${paid.hash}/operations`)).json();
-    const sold = calls._embedded.records[0].asset_balance_changes.some((c: { asset_code?: string }) => c.asset_code === "USTRY");
-    expect(sold).toBe(bond === "USTRY");
+    const sold = calls._embedded.records[0].asset_balance_changes.some((c: { asset_code?: string }) => c.asset_code === bond);
+    expect(sold).toBe(bond !== "USDY");
     await expect(page.getByRole("dialog")).toContainText("received 1.00 USDC on " + network);
     // Straight to the other network's own record, without a detour.
     const there = await page.getByRole("link", { name: "View on " + network }).getAttribute("href");

@@ -138,7 +138,7 @@ You owe a friend $5 and want to pay it from three bonds:
 | **A price moves halfway** | Some bonds are sold and your friend is still waiting | Everything is cancelled and you keep your bonds |
 | **You sold a little too much** | The extra dollars sit there and stop earning | There is no extra. The rest is still bonds |
 | **Your friend's wallet cannot take USDC** | The payment fails | You are told why, and offered a way that works |
-| **Your friend is on another network** | You also need a bridge, and they may need gas there | One approval from US and Mexican bonds, two from the others. Nothing from them |
+| **Your friend is on another network** | You also need a bridge, and they may need gas there | One approval from US, Mexican and Brazilian bonds, two from the others. Nothing from them |
 
 A swap changes what you hold. Snipbond gets someone paid.
 
@@ -153,7 +153,7 @@ Stellar can already sell one asset and deliver another in a single operation, th
 | **Which bond is sold** | You name one asset yourself | It picks for you: [the bonds that earn least go first](src/lib/pay.ts), so the best ones keep earning |
 | **More than one bond** | One operation sells one asset | One payment is split across up to five bonds, in one transaction and one approval. All of it happens or none of it |
 | **How much is sold** | You work out a limit for each asset | Every bond gets its own limit, 0.5% above the price you saw |
-| **Someone on another network** | It cannot leave Stellar | [One contract call](contracts/snipbond/src/lib.rs) sells US and Mexican bonds and sends the dollars to Solana, Base, Arbitrum, Ethereum, Polygon or Avalanche, with one approval |
+| **Someone on another network** | It cannot leave Stellar | [One contract call](contracts/snipbond/src/lib.rs) sells US, Mexican and Brazilian bonds and sends the dollars to Solana, Base, Arbitrum, Ethereum, Polygon or Avalanche, with one approval |
 | **A wallet that cannot take USDC** | The payment fails | The app sees it first, says why, and offers a way that works |
 
 That contract call, `sell_and_send`, does the sale and the transfer together. It sells each bond for an exact amount of USDC on Soroswap, a Stellar exchange that contracts can use, and has Circle carry that USDC to the other network. If a price passes its limit or Circle refuses, the bonds never leave the wallet.
@@ -185,7 +185,7 @@ These support [the main advantage](#spend-5-the-other-115-keeps-earning). Each o
 | Activity and CSV | You may need records of what you paid, for your books or your taxes. |
 | Receipts you can share | Copy a link and send it. It opens without a wallet or an account. Every payment also opens on the explorer of the network it arrived on. |
 | Check mainnet price | Test prices are ours. This button on the last screen before you pay asks the real market what the same payment would sell there. No money is sent. |
-| Continue sending | From Brazilian and UK bonds and Ondo dollars, a payment to another network has two steps. If it stops between them, you see where your money is and finish it. |
+| Continue sending | From UK bonds and Ondo dollars, a payment to another network has two steps. If it stops between them, you see where your money is and finish it. |
 
 ## Proof on testnet
 
@@ -252,7 +252,7 @@ Every payment starts on Stellar, and most of Snipbond is Stellar's own features 
 | Path Payment Strict Receive | Sells just enough of each bond so that the exact amount arrives | [`src/lib/tx.ts`](src/lib/tx.ts) |
 | Several operations in one transaction | Five bonds and one payment either all go through or none do | [`src/lib/tx.ts`](src/lib/tx.ts) |
 | The built-in exchange | Its live offers are the prices you see and the ones you get | [`src/lib/quotes.ts`](src/lib/quotes.ts) |
-| Soroban smart contract | Sells US and Mexican bonds and hands the USDC to Circle for six other networks, in one call | [`contracts/snipbond`](contracts/snipbond/src/lib.rs) |
+| Soroban smart contract | Sells US, Mexican and Brazilian bonds and hands the USDC to Circle for six other networks, in one call | [`contracts/snipbond`](contracts/snipbond/src/lib.rs) |
 | Create Account | Opens a wallet nobody has used yet, in the same transaction that pays it | [`src/lib/tx.ts`](src/lib/tx.ts) |
 | Muxed accounts (M addresses) | Deliver to one customer of an exchange without a memo | [`src/lib/strkey.ts`](src/lib/strkey.ts), [`src/lib/pay.ts`](src/lib/pay.ts) |
 | Claimable balances | Keep USDC in someone's name until they accept it, and let the sender take it back | [`src/lib/held.ts`](src/lib/held.ts) |
@@ -282,17 +282,17 @@ flowchart LR
 
 Stellar has an operation that sells one asset and delivers another: [Path Payment Strict Receive](https://developers.stellar.org/docs/learn/fundamentals/transactions/list-of-operations). You fix what arrives (`destAmount`) and the most you will give (`sendMax`). Snipbond adds one such operation for each bond and puts them all in one transaction. If one bond goes past its limit, everything is cancelled and the app names the bond that caused it.
 
-### To another network from US and Mexican bonds: one approval
+### To another network from US, Mexican and Brazilian bonds: one approval
 
 ```mermaid
 flowchart LR
-  A[Your USTRY and CETES] -->|sell_and_send: one approval| B[Soroswap pools]
+  A[Your USTRY, CETES<br/>and TESOURO] -->|sell_and_send: one approval| B[Soroswap pools]
   B -->|exactly the USDC needed| C[Snipbond contract]
   C -->|burn through Circle CCTP| D[Circle forwards it]
   D --> E[Their wallet on Solana, Base,<br/>Arbitrum, Ethereum, Polygon or Avalanche]
 ```
 
-These two bonds have official pools on Soroswap's testnet, so the contract can sell them itself. The sale and the transfer are one Stellar transaction: both happen or neither does. Circle then delivers the dollars on the other network, which is a separate transaction there.
+These three bonds have official pools on Soroswap's testnet, so the contract can sell them itself. The sale and the transfer are one Stellar transaction: both happen or neither does. Circle then delivers the dollars on the other network, which is a separate transaction there.
 
 Just before the last screen, the app asks the pools for a price. If they would take more of a bond than Stellar's own exchange, or do not answer, the payment goes the way below. The app says which one before you approve.
 
@@ -353,7 +353,7 @@ docs                 decisions, research and the submission text
 | GILTS | Official test token. The real token is already on mainnet, but it has no market there yet, so the app labels it **No mainnet market yet**. |
 | USDY | **A practice copy we made.** We found no official test token for it. It is also not a government bond: the real one is a dollar token backed by US Treasuries and bank deposits. |
 | USDC | Circle's own test USDC |
-| Soroswap's pools | Soroswap's own testnet pools, with official USTRY and CETES. Little is traded there, so their prices drift from the real ones. We traded in them to bring them closer, and a pool that asks for more bonds than the exchange is not used. |
+| Soroswap's pools | Soroswap's own testnet pools, with official USTRY, CETES and TESOURO. Little is traded there, so their prices drift from the real ones. We traded in them to bring them closer, and a pool that asks for more bonds than the exchange is not used. |
 | Prices | We set the offers ourselves, using real prices copied on the dates in [`prices.json`](src/config/prices.json). [Status](https://snipbond.vercel.app/status) shows them. |
 | Interest | Test tokens earn none. The rates under See details are what Etherfuse and Ondo state for the real bonds, copied by hand on 26 December 2026, each in its own currency. A higher rate can still lose to a falling currency. The chart shows real market prices from Stellar mainnet, once a day. A single trade far from that week's price is left out. GILTS has no market there, so it has no chart. |
 | Stock | Official test tokens are scarce. A new test account starts with $35.50: $10 each of CETES, TESOURO and USDY, $5 of USTRY and $0.50 of GILTS, the two we have least of. A wallet gets the same once, the first time it connects, after one approval. Once a day each account can add more: a mix of $30, or one bond up to the amount above. Bonds you pay with go back into stock. |

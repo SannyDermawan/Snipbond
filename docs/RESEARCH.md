@@ -16,7 +16,7 @@ All checks were made on 24 December 2026 unless a line says otherwise.
 |---|---|
 | Can one transaction sell five bonds and pay an exact amount? | Yes. $5.00 arrived from five bonds with one signature in about 5 seconds. |
 | Does one bad part cancel the rest? | Yes. With one limit set too low the network answered `op_over_source_max` and no balance changed. |
-| Can a payment to another network take two approvals? | Yes, with our contract. From USTRY and CETES it takes one, because the contract sells them on Soroswap in the same call. For the others the sale is a classic operation, and that cannot share a transaction with a contract call. |
+| Can a payment to another network take two approvals? | Yes, with our contract. From USTRY, CETES and TESOURO it takes one, because the contract sells them on Soroswap in the same call. For the others the sale is a classic operation, and that cannot share a transaction with a contract call. |
 | Do official bond tokens work for that, not only practice tokens? | Yes, on all six networks. |
 | Does a test market of our own work for all five assets? | Yes. The price goes through a token of ours called ROUTE, so nobody else's old offers can change it. |
 | Is there still stock after 20 new accounts pay? | Yes. 20 of 20 opened and paid $5. Sold bonds go back to the market. |

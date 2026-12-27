@@ -34,7 +34,7 @@ export const OUR_CONTRACTS: string[] = [published.contract, ...published.earlier
 /** Soroswap's router on testnet. */
 export const ROUTER_ID: string = published.router;
 /** Bonds with an official pool against USDC there, so one contract call can sell them and send the dollars on. */
-export const POOLED: Source[] = ["USTRY", "CETES"];
+export const POOLED: Source[] = ["USTRY", "CETES", "TESOURO"];
 export const PUBLIC_SITE: string = published.site;
 /** Ours, for people who want to try a payment and have nobody to pay. */
 export const TEST_WALLET: string = published.testWallet;

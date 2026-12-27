@@ -45,13 +45,13 @@ Snipbond puts those real-world assets to work as money you can spend, by joining
 
 - It sells the bonds that earn least first, so the best ones keep earning.
 - It splits one payment across several bonds, each with its own price limit, in one approval. All of it happens or none of it.
-- From US and Mexican bonds, one contract call sells just enough and sends the dollars to someone on Solana, Base, Arbitrum, Ethereum, Polygon or Avalanche. One approval instead of two.
+- From US, Mexican and Brazilian bonds, one contract call sells just enough and sends the dollars to someone on Solana, Base, Arbitrum, Ethereum, Polygon or Avalanche. One approval instead of two.
 
 **What makes it effortless, today on testnet**
 
 - Open a test account with one click. It starts with five kinds of free test bonds, so you can pay at once. No wallet or faucet needed.
 - Pay any Stellar address. The sale and the payment are one transaction with one approval. If anything fails, nothing is sold.
-- Pay a wallet on Solana, Base, Arbitrum, Ethereum, Polygon or Avalanche, with one approval from US and Mexican bonds and two from the others. The other person presses nothing and needs no gas token. It usually takes under 20 seconds to Base, Arbitrum, Ethereum and Polygon, and under 25 seconds to Avalanche and Solana.
+- Pay a wallet on Solana, Base, Arbitrum, Ethereum, Polygon or Avalanche, with one approval from US, Mexican and Brazilian bonds and two from the others. The other person presses nothing and needs no gas token. It usually takes under 20 seconds to Base, Arbitrum, Ethereum and Polygon, and under 25 seconds to Avalanche and Solana.
 - Pay a wallet that has never been used. It cannot hold USDC yet, so the app says why and offers to send XLM of the same value. The other person does nothing.
 - Pay in three steps: who, how much, pay. Anyone who wants more control can split evenly, pick bonds or type each amount under See details.
 - Save the people you pay. One 0x address can be saved for several networks under one name.
@@ -64,7 +64,7 @@ Snipbond puts those real-world assets to work as money you can spend, by joining
 **How it uses Stellar**
 
 - One Path Payment Strict Receive for each bond, all in one transaction, so the amount that arrives is exact.
-- A small Soroban contract that sells US and Mexican bonds on Soroswap and hands the USDC to Circle CCTP with a forwarding request, in one call. It has no owner and never keeps money.
+- A small Soroban contract that sells US, Mexican and Brazilian bonds on Soroswap and hands the USDC to Circle CCTP with a forwarding request, in one call. It has no owner and never keeps money.
 - Official Etherfuse test bonds, Circle's test USDC, and offers on Stellar's own exchange.
 
 **What is a test copy:** all tokens are test tokens with no value. USDY is a practice copy we made, and it is not a government bond. The real GILTS token is on mainnet but has no market there yet, so its mainnet price cannot be checked. We set the test prices ourselves, from real prices with their dates shown. The app also asks Stellar's real network, without sending anything, what the same payment would cost there: on 27 December 2026, $20 from USTRY, CETES or TESOURO lost under $0.01 to the price. Press Check mainnet price on the last screen before you pay to ask about your own payment. The contract has not been audited.
