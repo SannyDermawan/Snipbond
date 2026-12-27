@@ -19,17 +19,19 @@ Today you have to choose. Bonds earn, but you cannot spend them. Digital dollars
 
 No loan. No selling everything first. No money sitting idle "just in case".
 
-**Made for people who own bonds and still pay for things every day.** People already use digital dollars as everyday money, and some also own tokenized bonds. Today they have to keep a pile of dollars aside for spending, and that pile earns nothing. With Snipbond the pile can go into bonds too. They hold bonds, and pay as usual.
-
-**An example, not a real user.** Bia lives in São Paulo. Each month she puts $200 into tokenized bonds and keeps $600 in digital dollars for the month's spending: rent to her flatmate, dinners with friends, money to her mother. The $200 earns, the $600 waits and earns nothing. With Snipbond the $600 can sit in bonds too, so all $800 earns while it waits, and she still pays every week.
-
-Digital dollars are already big in Brazil, where [over 90% of crypto flows involve stablecoins](https://www.chainalysis.com/blog/latin-america-crypto-adoption-2025/). And people like Bia are already on Stellar. On 27 December 2026, its public ledger showed 766 accounts holding at least $1 of the bonds Snipbond supports, and 237 of them still keep digital dollars beside those bonds, earning nothing. The group is still small. We think one reason is that, until now, a bond could not pay for anything. With Snipbond, their bonds can pay. So they no longer need to keep those dollars idle, and can put them into bonds too. All their money earns, and they still spend as usual.
-
 **Your best bonds keep working.** Snipbond spends the savings that earn least first, so the rest earns more. If you hold bonds that earn 3.8% and 11.8% a year, your $5 comes from the 3.8% ones. You choose nothing. The order follows the yearly rates the issuers state, before currency moves, so a bond with a higher rate can still lose value in dollars.
 
 **One approval instead of four.** Paying $5 from three bonds with a wallet and a swap takes three sales and a payment, and you work out every amount yourself. With Snipbond you type $5 and approve once.
 
 **The price cannot run away from you.** You sell to live offers on Stellar's own exchange. If a price moves more than 0.5% before the sale, everything is cancelled and you keep your bonds. You can set that limit from 0.1% to 5%.
+
+**Who it is for**
+
+**Made for people who own bonds and still pay for things every day.** People already use digital dollars as everyday money, and some also own tokenized bonds. Today they have to keep a pile of dollars aside for spending, and that pile earns nothing. With Snipbond the pile can go into bonds too. They hold bonds, and pay as usual.
+
+**An example, not a real user.** Bia lives in São Paulo. Each month she puts $200 into tokenized bonds and keeps $600 in digital dollars for the month's spending: rent to her flatmate, dinners with friends, money to her mother. The $200 earns, the $600 waits and earns nothing. With Snipbond the $600 can sit in bonds too, so all $800 earns while it waits, and she still pays every week.
+
+Digital dollars are already big in Brazil, where [over 90% of crypto flows involve stablecoins](https://www.chainalysis.com/blog/latin-america-crypto-adoption-2025/). And people like Bia are already on Stellar. On 27 December 2026, its public ledger showed 766 accounts holding at least $1 of the bonds Snipbond supports, and 237 of them still keep digital dollars beside those bonds, earning nothing. The group is still small. We think one reason is that, until now, a bond could not pay for anything. With Snipbond, their bonds can pay. So they no longer need to keep those dollars idle, and can put them into bonds too. All their money earns, and they still spend as usual.
 
 People already save in digital dollars and get paid in them. But dollars sitting in your own wallet earn nothing by default. The Block estimates that holders give up about $12 billion of interest a year, and a US law passed in 2025 bars issuers from paying it.
 
