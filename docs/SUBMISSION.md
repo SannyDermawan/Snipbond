@@ -75,7 +75,21 @@ Snipbond puts those real-world assets to work as money you can spend, by joining
 - A small Soroban contract that sells US, Mexican and Brazilian bonds on Soroswap and hands the USDC to Circle CCTP with a forwarding request, in one call. It has no owner and never keeps money.
 - Official Etherfuse test bonds, Circle's test USDC, and offers on Stellar's own exchange.
 
-**What is a test copy:** all tokens are test tokens with no value. USDY is a practice copy we made, and it is not a government bond. The real GILTS token is on mainnet but has no market there yet, so its mainnet price cannot be checked. We set the test prices ourselves, from real prices with their dates shown. The app also asks Stellar's real network, without sending anything, what the same payment would cost there: on 27 December 2026, $20 from USTRY, CETES or TESOURO lost under $0.01 to the price. Press Check mainnet price on the last screen before you pay to ask about your own payment. The contract has not been audited.
+**What is a test copy:** all tokens are test tokens with no value. USDY is a practice copy we made, and it is not a government bond. The real GILTS token is on mainnet but has no market there yet, so its mainnet price cannot be checked. We set the test prices ourselves, from real prices with their dates shown. The app also asks Stellar's real network, without sending anything, what the same payment would cost there: on 27 December 2026, $20 from USTRY, CETES or TESOURO lost under $0.01 to the price. Press Check mainnet price on the last screen before you pay to ask about your own payment.
+
+**Not done yet, risks and limits**
+
+- **Testnet only.** The app cannot make a payment on mainnet. It only reads prices there.
+- **No audit** of the contract yet.
+- **No users yet.** That enough people want this is our assumption. We have not proven it.
+- **UK bonds and Ondo dollars** need two approvals to reach another network.
+- **Not every wallet can receive USDC.** Its owner has to turn USDC on first, which is a rule of Stellar. Until then the app offers to send XLM of the same value, and XLM moves in price.
+- **Bonds can lose value.** Mexican, Brazilian and UK bonds also follow their currency.
+- **A thin market means a worse price.** Your limit stops a bad sale, but then you cannot pay from that bond until buyers return.
+- **Other networks depend on Circle.** If Circle is late, the app says so and keeps tracking the transfer.
+- **The issuers decide who may hold the real bonds.** Etherfuse and Ondo exclude some countries, the United States among them. Before mainnet, Snipbond has to check this for the person who pays.
+
+[Every risk, and what stops it](https://github.com/SannyDermawan/Snipbond#not-done-yet-risks-and-limits)
 
 **Built during the hackathon.** All of Snipbond's code was written after the hackathon opened on 14 December 2026. [The commit history](https://github.com/SannyDermawan/Snipbond/commits/main) starts on 24 December.
 
