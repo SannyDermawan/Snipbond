@@ -1,0 +1,15 @@
+name: Links
+# Opens every documentation link in the README and docs, and lists the ones that do not answer.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          grep -rhoE "https?://[^ )>\"'|\`]+" README.md AGENTS.md docs/*.md | grep -v localhost | sort -u |
+            xargs -P 8 -I{} sh -c 'echo "LINK $(curl -sL -m 30 -A "Mozilla/5.0" -o /dev/null -w "%{http_code} %{url_effective}" "{}") from {}"'

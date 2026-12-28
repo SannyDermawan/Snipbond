@@ -398,7 +398,7 @@ On Stellar, a wallet holds only the tokens its owner said yes to. The one except
 - **The wallet is new.** It is not open yet, and its first deposit has to be at least 1 XLM. The sale, the opening and the XLM payment go in one transaction.
 - **The wallet is open but has not turned on USDC.** The sale and the XLM payment go in one transaction.
 
-Either way the other person does nothing and gets the same value. If it has to be USDC, the app can leave it on Stellar in their name (a [claimable balance](https://developers.stellar.org/docs/learn/fundamentals/transactions/claimable-balances)) with a link where they collect it with one approval. The sender can take it back until then.
+Either way the other person does nothing and gets the same value. If it has to be USDC, the app can leave it on Stellar in their name (a [claimable balance](https://developers.stellar.org/docs/build/guides/transactions/claimable-balances)) with a link where they collect it with one approval. The sender can take it back until then.
 
 </details>
 
@@ -507,7 +507,7 @@ The issuers decide, not Snipbond. This is what they state, read on 27 December 2
 | Bond | Issuer | Not available to |
 |---|---|---|
 | USTRY, CETES, TESOURO, GILTS | Etherfuse, a Mexican company. It says Swiss law covers the tokens. | Individuals in the United States and [more than 20 other countries](https://etherfuse.com/legal/legal-qa) |
-| USDY | Ondo | [The United States and US persons](https://docs.ondo.finance/general-access-products/usdy/faq/transfers), and people in [other listed places](https://docs.ondo.finance/ondo-global-markets/eligibility). Some countries, Brazil among them, allow only qualified investors. |
+| USDY | Ondo | The United States, US persons and people in [other listed places](https://docs.ondo.finance/ondo-stocks/eligibility). USDY [follows that list](https://docs.ondo.finance/general-access-products/usdy/eligibility). Some countries, Brazil among them, allow only qualified investors. |
 
 On testnet anyone can try Snipbond, because the tokens have no value. Before mainnet, Snipbond has to check these rules for the person who pays.
 
