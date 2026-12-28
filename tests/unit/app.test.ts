@@ -135,11 +135,11 @@ describe("test market", () => {
     expect(starterSet(left("12"))).toEqual({ give: { TESOURO: 300 }, short: ["USTRY", "CETES", "TESOURO", "GILTS", "USDY"] });
     expect(starterSet(left("4000")).short).not.toContain("TESOURO");
   });
-  test("the starter set is $35.50 and the mix is $30", () => {
+  test("the starter set is $36 and the mix is $30", () => {
     const all = Object.fromEntries(CODES.map((c) => [c, { rate: { n: 1n, d: 1n }, stock: 10n ** 12n }]));
     const sum = (x: object) => Object.values(x).reduce((a, b) => a + b, 0);
     const q = { bonds: all } as unknown as Parameters<typeof freeMix>[0];
-    expect(sum(starterSet(q).give)).toBe(3550);
+    expect(sum(starterSet(q).give)).toBe(3600);
     expect(sum(freeMix(q))).toBe(3000);
   });
   test("counts what an account added today, without the set it started with", () => {

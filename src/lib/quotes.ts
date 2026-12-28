@@ -61,7 +61,7 @@ export const holdingsOf = (m: Market, q: Quotes, b: Balances): Holding[] =>
   });
 
 /** Most a single request can take of each bond, in cents. Official test tokens are scarce, UK ones most of all. */
-const CAP: Record<Code, number> = { USTRY: 500, CETES: 1000, TESOURO: 1000, GILTS: 50, USDY: 1000 };
+const CAP: Record<Code, number> = { USTRY: 500, CETES: 1000, TESOURO: 1000, GILTS: 100, USDY: 1000 };
 /** The same, cut down to the stock that is left right now. */
 export const maxAdd = (q: Quotes) =>
   Object.fromEntries(
@@ -71,12 +71,12 @@ export const maxAdd = (q: Quotes) =>
     }),
   ) as Record<Code, number>;
 /**
- * What a new test account starts with, and a wallet that connects for the first time: $35.50 in all. US bonds are
- * $5 because our stock is small, and UK bonds $0.50 until our stock of them is filled again.
+ * What a new test account starts with, and a wallet that connects for the first time: $36 in all. US bonds are
+ * $5 because our stock is small, and UK bonds $1 for the same reason.
  */
 const STARTER: Record<Code, number> = CAP;
-/** What the mix adds later: $30 in all. When UK bonds go up, Ondo dollars go down by as much. */
-const MIX: Record<Code, number> = { ...CAP, USDY: 450 };
+/** What the mix adds later: $30 in all. Ondo dollars fill what the smaller two leave. */
+const MIX: Record<Code, number> = { ...CAP, USDY: 400 };
 const cutTo = (set: Record<Code, number>, q: Quotes): Partial<Record<Code, number>> => {
   const max = maxAdd(q);
   return Object.fromEntries(CODES.map((c) => [c, Math.min(set[c], max[c])]).filter(([, v]) => v));
