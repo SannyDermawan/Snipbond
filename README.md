@@ -123,6 +123,23 @@ These went through [the earlier version of the contract](https://stellar.expert/
 </details>
 
 <details>
+<summary><b>Paid by hand from the real Varial and xBull wallets, 28 December 2026</b></summary>
+
+The builder's own test, with a new wallet in each.
+
+| Wallet | Paid from | Arrived on | Received | Approvals | Stellar record | Arrival |
+|---|---|---|---|---|---|---|
+| Varial | US bonds (USTRY) | Base | 1.00 USDC | 1 | [`f90c3b64`](https://stellar.expert/explorer/testnet/tx/f90c3b643fae4b9a00de6f73d29a2b2a00d99ff50da84cbef8cd3239d9fc2b97) | [`0x3b34ee`](https://sepolia.basescan.org/tx/0x3b34ee3e9c545b0e6d296e09f33aa2f82023edfb121530cf9912df6c2ec09859) |
+| Varial | Brazilian bonds (TESOURO) | Arbitrum | 1.00 USDC | 1 | [`03cf645a`](https://stellar.expert/explorer/testnet/tx/03cf645aa38345e02105317abe4231be57256a566f2aca076ee14416b6c9dfee) | [`0xb01df8`](https://sepolia.arbiscan.io/tx/0xb01df87328af30f1a53004519ccae0a7900d3e42088f3c44403ff701a29f89c6) |
+| Varial | All five | Stellar | 31.76 USDC | 1 | [`56d05123`](https://stellar.expert/explorer/testnet/tx/56d05123bb103a2413cda25a579af535312ff2bfa937a01af4afd734cb712906) | Same transaction |
+| xBull | US bonds (USTRY) | Stellar | 5.00 USDC | 1 | [`ea0ae445`](https://stellar.expert/explorer/testnet/tx/ea0ae445d0997c1429e4f510ae0beb996ce8c1a15a82370fb97d37fc22009178) | Same transaction |
+| xBull | Brazilian bonds (TESOURO) | Base | 1.00 USDC | 1 | [`bc789386`](https://stellar.expert/explorer/testnet/tx/bc789386e774e10694f8db2661d13a6f40438117bfa02255ed34f0c28aa8b4a6) | [`0x0243e6`](https://sepolia.basescan.org/tx/0x0243e689c7b390aab0fde513c50b990e2ce4575ea0189dc09cdc9033530628d5) |
+| xBull | Four kinds at once | Polygon | 15.00 USDC | 2 | [`f779a82e`](https://stellar.expert/explorer/testnet/tx/f779a82e446492d6f7703beb58c4e8df214131f2809a8fbbd030e26f8b134668), [`4b49634e`](https://stellar.expert/explorer/testnet/tx/4b49634eb2078199096b22db82b3a9080c5cd659c5b9c22311b6ef5ce7c29b08) | [`0x5beff0`](https://amoy.polygonscan.com/tx/0x5beff0a4a1e38be9ce1974f9d227840849c102048c1375c166ff138439066d36) |
+| xBull | Three kinds at once | Base | 15.37 USDC | 2 | [`bf3ed2c0`](https://stellar.expert/explorer/testnet/tx/bf3ed2c02d4118bc224f143d7efe70d6ebce79fe746b862b0d8385d55e509214), [`30dfca10`](https://stellar.expert/explorer/testnet/tx/30dfca1076826158c868e7929a786775f6156f79fe00f97eeb04d538cd192daa) | [`0x2ed516`](https://sepolia.basescan.org/tx/0x2ed516ee0e815106379d0d8436276e542b846461e09451af7d572c303162c23b) |
+
+</details>
+
+<details>
 <summary><b>To wallets that could not receive USDC</b></summary>
 
 | The wallet | What arrived | Stellar record |
@@ -165,7 +182,7 @@ No real money is used anywhere.
 |---|---|---|
 | Tokenized bonds and funds | Pay with tokenized government bonds from Etherfuse: USTRY (US), CETES (Mexico), TESOURO (Brazil) and GILTS (UK). USDY in the demo is a test copy, not Ondo's official token. | Payment transactions: [US](https://stellar.expert/explorer/testnet/tx/86e9719183c118a32383cd04c747158d47e223cbfc82f1194a6d56261362f7d4), [Mexico](https://stellar.expert/explorer/testnet/tx/d6bd2ad28855a56757281dd2070410989e8d8a6f449f4e23ee9741e41b996755), [Brazil](https://stellar.expert/explorer/testnet/tx/54c35d5cf5b0e1a22424b54d9566e77c596fc25ff6dea16976210479bd68044e), [UK](https://stellar.expert/explorer/testnet/tx/d402751ebf8e5521a86d2309eabf7ffeed2e5a14b458a701a7b2f32e00d1b258), [all five at once](https://stellar.expert/explorer/testnet/tx/b9f8ad83d9c9466039cd379d4693abb8cd95c00c11852b0af799882fe009caf7) |
 | Circle CCTP | Sends USDC to 6 other networks. Paying from US, Mexico or Brazil bonds takes one approval. Other bonds, or a price past your limit, take two. | Cross-network transactions: [US bonds to Solana](https://stellar.expert/explorer/testnet/tx/cb79460025d312a9b3cdc058f319decca24ddaebcbcffed08832b254b4074a27), [Brazil bonds to Arbitrum](https://stellar.expert/explorer/testnet/tx/53d5d38d16b67385cee3075f21557114fad9df1245c8a149e615e4ce9405fa59), [all six networks](#proof-on-testnet). [Contract tests](contracts/snipbond/src/test.rs) |
-| Varial wallet | You make the payment in Snipbond, using the Varial or xBull wallet you already have. Snipbond prepares the payment, then your wallet pops up so you can confirm it. No new wallet needed. | [Varial test](tests/e2e/10-varial.spec.ts), [its payment](https://stellar.expert/explorer/testnet/tx/10ec53ed3eb67b75c41add10548e373bd63ba39270b3a4f1b1bdac050d3ee57e). xBull was tried by hand on 28 December 2026 |
+| Varial wallet | You make the payment in Snipbond, using the Varial or xBull wallet you already have. Snipbond prepares the payment, then your wallet pops up so you can confirm it. No new wallet needed. | [Varial test](tests/e2e/10-varial.spec.ts), [its payment](https://stellar.expert/explorer/testnet/tx/10ec53ed3eb67b75c41add10548e373bd63ba39270b3a4f1b1bdac050d3ee57e). Paid by hand from both: [Varial](https://stellar.expert/explorer/testnet/tx/f90c3b643fae4b9a00de6f73d29a2b2a00d99ff50da84cbef8cd3239d9fc2b97), [xBull](https://stellar.expert/explorer/testnet/tx/bc789386e774e10694f8db2661d13a6f40438117bfa02255ed34f0c28aa8b4a6) |
 
 ## Who it is for
 
@@ -427,7 +444,7 @@ Our test prices are ours, so here is the same question put to real buyers. On 27
 - **No payments on mainnet.** The code cannot make one. It only reads prices there.
 - **No audit** of the contract.
 - **No users yet.** That enough people want this is our assumption. We have not proven it yet.
-- **xBull has no automatic test yet.** We tried the real one by hand on 28 December 2026: it connected, got its free bonds, and paid on Stellar, Base and Polygon. The real Varial extension (5.53.1) connects, gets its bonds and pays in our browser tests, and was tried by hand too. Refusing was tested with a stand-in that answers the way Varial does. Right after a wallet is opened, Varial can warn that there is not enough XLM for the fee, because it has not seen the new balance yet. The payment still goes through.
+- **xBull has no automatic test yet.** We tried the real one by hand on 28 December 2026: it connected, got its free bonds, and paid on Stellar, Base and Polygon. The real Varial extension (5.53.1) connects, gets its bonds and pays in our browser tests, and paid on Stellar, Base and Arbitrum when we tried it by hand. Refusing was tested with a stand-in that answers the way Varial does. Right after a wallet is opened, Varial can warn that there is not enough XLM for the fee, because it has not seen the new balance yet. The payment still goes through.
 - **UK bonds and Ondo dollars** still need two approvals to reach another network, and USDY here is our own test copy.
 
 **Risks and limits**
