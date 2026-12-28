@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { Account, Address, Keypair, MuxedAccount, nativeToScVal, StrKey, xdr } from "@stellar/stellar-sdk";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
+import { ask } from "../../src/lib/ask";
 import { base58Decode, base58Encode, kind, networkOf } from "../../src/lib/address";
 import { bridgeRecipient, solanaTokenAccount } from "../../src/lib/bridge";
 import { CODES, CONTRACT_ID, PUBLIC_MARKET, USDC } from "../../src/lib/assets";
@@ -13,7 +14,7 @@ import { explain, openingCents, type Part, partsOf, planBest, planSale, settle, 
 import { rateFromUsd, toUnits } from "../../src/lib/money";
 import { cheapest, fairPrice, TOO_MUCH, trialOf } from "../../src/lib/realmarket";
 import { addsOn, type Holding, freeMix, maxAdd, readQuotes, starterSet } from "../../src/lib/quotes";
-import { HorizonError, PASSPHRASE } from "../../src/lib/horizon";
+import { HorizonError, PASSPHRASE, read } from "../../src/lib/horizon";
 import { readAddress, readMemo } from "../../src/lib/qr";
 import { readValue } from "../../src/lib/scval";
 import { accountInside, contractId, isAccountId } from "../../src/lib/strkey";
@@ -479,5 +480,40 @@ describe("the real market, read only", () => {
   test("nothing that signs or sends can reach it", () => {
     const text = readFileSync("src/lib/realmarket.ts", "utf8") + readFileSync("src/lib/candles.ts", "utf8");
     expect(text).not.toMatch(/POST|submit|sign\(|stellar-sdk/);
+  });
+});
+
+describe("asking again when a request gets lost", () => {
+  /** Answers one after the other; an Error means the request never arrived. */
+  const answers = (...all: (number | Error)[]) => {
+    const f = vi.fn(async () => {
+      const next = all.shift()!;
+      if (next instanceof Error) throw next;
+      return new Response("{}", { status: next });
+    });
+    vi.stubGlobal("fetch", f);
+    return f;
+  };
+  const quick = [1, 1];
+
+  test("a lost, busy or broken answer is asked for again", async () => {
+    const f = answers(new TypeError("Failed to fetch"), 429, 200);
+    expect((await ask("https://x.test", undefined, quick)).status).toBe(200);
+    expect(f).toHaveBeenCalledTimes(3);
+  });
+  test("a clear answer is not asked for twice", async () => {
+    const f = answers(404);
+    expect((await ask("https://x.test", undefined, quick)).status).toBe(404);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+  test("it gives up in the end", async () => {
+    const f = answers(new TypeError("a"), new TypeError("b"), new TypeError("c"));
+    await expect(ask("https://x.test", undefined, quick)).rejects.toThrow("c");
+    expect(f).toHaveBeenCalledTimes(3);
+  });
+  test("a payment is sent once, whatever comes back", async () => {
+    const f = answers(503, 200);
+    await expect(read("/transactions", { method: "POST" })).rejects.toThrow("network 503");
+    expect(f).toHaveBeenCalledTimes(1);
   });
 });

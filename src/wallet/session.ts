@@ -1,5 +1,6 @@
 import type { Transaction } from "@stellar/stellar-sdk";
 import { assetOf, type Code, CODES, keyOf, type Market, sameMarket, USDC } from "../lib/assets";
+import { ask } from "../lib/ask";
 import { getBalances, PASSPHRASE } from "../lib/horizon";
 import { hadStarter } from "../lib/quotes";
 
@@ -136,7 +137,7 @@ function accept(m: Market, published: Market): Market {
   return m;
 }
 export async function loadMarket(published: Market): Promise<{ market: Market; progress: string }> {
-  const r = await fetch("/api/market", { cache: "no-store" });
+  const r = await ask("/api/market");
   if (!r.ok) throw new Error("network");
   const { market, progress } = await r.json();
   return { market: accept(market, published), progress };

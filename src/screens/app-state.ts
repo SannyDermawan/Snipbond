@@ -53,12 +53,15 @@ export function useAppState() {
   const [bond, setBond] = useState<Source | "ALL">("ALL");
   const turn = useRef(0);
   const asked = useRef(false);
+  const read = useRef(0);
+  const busy = useRef(0);
 
   const address = session?.address;
   /** Reads everything about the account from the network. The newest call wins. */
   const refresh = useCallback(async (): Promise<Data | null> => {
     if (!address) return null;
     const mine = ++turn.current;
+    busy.current++;
     try {
       const { market } = await loadMarket(PUBLIC_MARKET);
       const [balances, quotes, history, waiting] = await Promise.all([
@@ -69,6 +72,7 @@ export function useAppState() {
       ]);
       const next = { market, balances, quotes, history, waiting, holdings: holdingsOf(market, quotes, balances) };
       if (mine === turn.current) {
+        read.current = Date.now();
         setData(next);
         setOffline(false);
         await tidy(address);
@@ -77,8 +81,11 @@ export function useAppState() {
       }
       return next;
     } catch {
-      if (mine === turn.current) setOffline(true);
+      // A phone cuts the requests of a page in the background. That says nothing about the network.
+      if (mine === turn.current && document.visibilityState === "visible") setOffline(true);
       return null;
+    } finally {
+      busy.current--;
     }
   }, [address]);
 
@@ -94,14 +101,36 @@ export function useAppState() {
   useEffect(() => {
     if (!address) return;
     void refresh();
-    const timer = setInterval(() => document.visibilityState === "visible" && void refresh(), 30_000);
+    // Not while a slow connection is still answering the last one, or it would never finish.
+    const timer = setInterval(
+      () => document.visibilityState === "visible" && !busy.current && void refresh(),
+      30_000,
+    );
     const back = () => void refresh();
+    const seen = () => document.visibilityState === "visible" && Date.now() - read.current > 5000 && void refresh();
     addEventListener("online", back);
+    document.addEventListener("visibilitychange", seen);
     return () => {
       clearInterval(timer);
       removeEventListener("online", back);
+      document.removeEventListener("visibilitychange", seen);
     };
   }, [address, refresh]);
+  // While the network is away, keep trying so nobody has to press.
+  useEffect(() => {
+    if (!offline) return;
+    let live = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const again = async () => {
+      if (document.visibilityState === "visible") await refresh();
+      if (live) timer = setTimeout(again, 4000);
+    };
+    timer = setTimeout(again, 3000);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [offline, refresh]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToastState(null), toast.undo ? 6000 : Math.max(2400, toast.text.length * 70));

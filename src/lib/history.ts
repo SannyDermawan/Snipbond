@@ -191,7 +191,12 @@ export function readHistory(me: string, m: Market, rows: Row[]): Entry[] {
 const known = new Map<string, ReturnType<typeof heldStory>>();
 /** Asked once per page load: a collected balance never changes again. */
 const story = (id: string) => {
-  if (!known.has(id)) known.set(id, heldStory(id));
+  if (!known.has(id)) {
+    const asked = heldStory(id);
+    known.set(id, asked);
+    // A lost answer is not remembered, or Activity would stay broken until the page loads again.
+    asked.catch(() => known.delete(id));
+  }
   return known.get(id)!;
 };
 

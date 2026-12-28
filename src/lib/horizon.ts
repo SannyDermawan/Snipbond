@@ -2,6 +2,7 @@
  * Reading from, and sending to, Stellar testnet with plain requests. There is no mainnet setting
  * to switch on. The large Stellar library is only loaded when something has to be signed (tx.ts).
  */
+import { ask } from "./ask";
 
 export const PASSPHRASE = "Test SDF Network ; September 2015";
 export const HORIZON_URL = "https://horizon-testnet.stellar.org";
@@ -25,7 +26,8 @@ export const failureOf = (e: unknown): Failure =>
   e instanceof HorizonError ? { tx: e.codes.transaction, ops: e.codes.operations ?? [] } : { ops: [] };
 
 export async function read<T>(path: string, init?: RequestInit): Promise<T> {
-  const r = await fetch(HORIZON_URL + path, { cache: "no-store", ...init });
+  const url = HORIZON_URL + path;
+  const r = await (init?.method === "POST" ? fetch(url, { cache: "no-store", ...init }) : ask(url, init));
   const body = await r.json().catch(() => null);
   if (!r.ok) throw new HorizonError(r.status, body?.extras?.result_codes);
   return body as T;
