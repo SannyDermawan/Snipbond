@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, expect, type BrowserContext, type Page } from "@playwright/test";
 import { Keypair } from "@stellar/stellar-sdk";
-import { fill, heading, log, pay, PAYEE, review, STARTS_WITH, test } from "./helpers";
+import { fill, heading, log, owes, pay, PAYEE, review, STARTS_WITH, test } from "./helpers";
 
 /**
  * The real xBull extension, as the Chrome Web Store hands it out today, with a wallet made for this run.
@@ -81,7 +81,7 @@ async function approve(over: () => Promise<boolean>) {
 }
 
 test("the real xBull connects, gets its bonds after one approval, and pays", async () => {
-  const keys = Keypair.random();
+  const keys = owes(Keypair.random());
   const wallet: Page = await context.newPage();
   await wallet.goto(home + "#/create-account");
   await wallet.getByRole("button", { name: "Import Secret Key" }).click();

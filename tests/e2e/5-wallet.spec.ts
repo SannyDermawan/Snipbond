@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
-import { confirm, done, fill, giveBack, heading, log, newEvm, newStellar, onStellar, openAccount, pay, PAYEE, payFrom, picture, review, STARTS_WITH, test } from "./helpers";
+import { confirm, done, fill, heading, log, newEvm, newStellar, onStellar, openAccount, owes, pay, PAYEE, payFrom, picture, review, STARTS_WITH, test } from "./helpers";
 
 /**
  * Stands in for the Varial browser extension: it answers the same window messages the real
@@ -61,7 +61,7 @@ test("says so when Varial is not installed", async ({ page }) => {
 });
 
 test("a Varial-style wallet connects, gets its bonds once and pays", async ({ page }) => {
-  const wallet = await fakeWallet(page, Keypair.random());
+  const wallet = await fakeWallet(page, owes(Keypair.random()));
   const connect = page.getByRole("button", { name: /Varial/ });
   await page.goto("/app");
 
@@ -125,7 +125,7 @@ test("a Varial-style wallet connects, gets its bonds once and pays", async ({ pa
 });
 
 test("a wallet that says no to the bonds is connected all the same", async ({ page }) => {
-  const wallet = await fakeWallet(page, Keypair.random());
+  const wallet = await fakeWallet(page, owes(Keypair.random()));
   wallet.rejectSigning = true;
   await page.goto("/app");
   await page.getByRole("button", { name: /Varial/ }).click();
@@ -187,6 +187,5 @@ test("USDC kept for a new wallet is collected with one approval, or taken back",
   await payFrom(sender, ["Digital dollars"]);
   await confirm(sender);
   await done(sender);
-  await giveBack(sender);
   await sender.close();
 });

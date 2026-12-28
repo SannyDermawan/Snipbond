@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
-import { confirm, done, fill, giveBack, goesTo, leave, log, me, muxed, newEvm, next, notNow, openAccount, pay, PAYEE, picture, review, test } from "./helpers";
+import { confirm, done, fill, goesTo, leave, log, me, muxed, newEvm, next, notNow, openAccount, pay, PAYEE, picture, review, test } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 let page: Page;
@@ -204,7 +204,6 @@ test("finds things in Activity and exports it", async () => {
 });
 
 test("the account menu switches and disconnects without losing the account", async () => {
-  await giveBack(page);
   const address = await me(page);
   await page.reload();
   const menu = page.getByRole("button", { name: "Your account" });

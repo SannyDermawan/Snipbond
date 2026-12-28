@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { create, toBuffer } from "qrcode";
-import { createAccount, done, giveBack, goesTo, heading, leave, log, newSolana, pay, PAYEE, picture, review, test } from "./helpers";
+import { createAccount, done, goesTo, heading, leave, log, newSolana, pay, PAYEE, picture, review, test } from "./helpers";
 
 /** A film of one QR code, which the browser shows as if it were the camera. */
 function film(text: string) {
@@ -138,7 +138,6 @@ test("the camera reads a code, and the payment goes through", async () => {
   await expect(heading(page)).toHaveText("Payment sent");
   log("qr", { hash });
   await done(page);
-  await giveBack(page);
 });
 
 test("a computer has the same buttons", async () => {

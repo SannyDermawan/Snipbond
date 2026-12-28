@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { closeDetails, createAccount, details, done, fill, giveBack, goesTo, heading, leave, newStellar, next, pay, PAYEE, picks, picture, review, test } from "./helpers";
+import { closeDetails, createAccount, details, done, fill, goesTo, heading, leave, newStellar, next, pay, PAYEE, picks, picture, review, test } from "./helpers";
 
 /** The app the way a phone shows it: touch, a phone's width, and our own large keys. */
 test.describe.configure({ mode: "serial" });
@@ -371,7 +371,6 @@ test("the other screens, in both looks", async () => {
   await expect(page.getByRole("dialog")).toContainText("hasn't turned on USDC");
   await both("xlm-off");
   await page.getByRole("button", { name: "Go back" }).tap();
-  await giveBack(page);
 });
 
 test("a computer and a tablet pay straight from Home", async () => {

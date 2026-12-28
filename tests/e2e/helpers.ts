@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import { test as base, expect, type Page } from "@playwright/test";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { Account, Keypair, MuxedAccount } from "@stellar/stellar-sdk";
+import { giveBack } from "../give-back";
 
 /** A testnet account that already accepts USDC. Payments in these tests go here. */
 export const PAYEE = "GCPBEK7OL5BN4URW6YVYDUYJ2I32QYF3Y6D2JCTMYPGORLFPOQO4WKGN";
@@ -19,8 +20,19 @@ export const picture = (page: Page, name: string, fullPage = false) =>
 /** One line per fact, so a run's log can be read without its files. */
 export const log = (what: string, facts: object) => console.log(`RESULT ${what} ${JSON.stringify(facts)}`);
 
+/** Every account that got test bonds during this run. What it still has goes back when the tests are over. */
+const opened: Keypair[] = [];
+export const owes = (key: Keypair) => (opened.push(key), key);
+
 /** When a test fails, its log says what the page was showing. */
-export const test = base.extend({
+export const test = base.extend<object, { stock: void }>({
+  stock: [
+    async ({}, use) => {
+      await use();
+      for (const key of opened) log("returned", { account: key.publicKey(), how: await giveBack(key).catch((e) => "FAILED " + e) });
+    },
+    { scope: "worker", auto: true, timeout: 180_000 },
+  ],
   page: async ({ page }, use, info) => {
     const problems: string[] = [];
     page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
@@ -50,6 +62,9 @@ export async function createAccount(page: Page) {
   await page.goto("/app");
   await page.getByRole("button", { name: "Create a test account" }).click();
   const from = Date.now();
+  // The key is in this browser before the first bond arrives, so a failure further on loses nothing.
+  const made = await page.waitForFunction(() => localStorage.getItem("snipbond.accounts"), null, { timeout: 200_000 });
+  owes(Keypair.fromSecret((JSON.parse((await made.jsonValue())!) as { secret: string }[])[0].secret));
   await expect(total(page)).toHaveText(STARTS_WITH, { timeout: 200_000 });
   return (Date.now() - from) / 1000;
 }
@@ -134,29 +149,6 @@ export const done = async (page: Page) => {
   await expect(page.getByRole("dialog")).toHaveCount(0);
 };
 
-/**
- * Official test bonds are scarce and nobody can print more, so each test ends by selling the rare ones
- * back to the market. Otherwise our own tests would empty it for the people who try the app.
- */
-export async function giveBack(page: Page) {
-  await page.goto("/app#savings");
-  await page.reload();
-  const rare = ["USTRY", "CETES", "GILTS"];
-  let sum = 0;
-  const held: string[] = [];
-  await expect(page.locator(".held li, button.bond").first()).toBeVisible();
-  for (const code of rare) {
-    const row = page.locator(".held li, button.bond").filter({ hasText: BOND[code] });
-    if (!(await row.count())) continue;
-    held.push(code);
-    sum += Math.round(Number((await row.innerText()).match(/^\$([\d.]+)$/m)![1]) * 100);
-  }
-  if (!sum) return;
-  await fill(page, PAYEE, (sum / 100).toFixed(2), held);
-  await confirm(page);
-  await done(page);
-}
-
 /** Reads an account straight from Stellar, not through the app. */
 export async function onStellar(address: string) {
   const r = await fetch("https://horizon-testnet.stellar.org/accounts/" + address);
@@ -167,9 +159,8 @@ export async function onStellar(address: string) {
     usdc: balances.find((b) => b.asset_code === "USDC")?.balance,
   };
 }
-/** Closes the page of a whole file. A test that failed half way did not give its bonds back yet. */
+/** Closes the page of a whole file. */
 export async function leave(page: Page) {
   await page.unrouteAll({ behavior: "ignoreErrors" });
-  if (await page.evaluate(() => !!localStorage.getItem("snipbond.session")).catch(() => false)) await giveBack(page).catch(() => {});
   await page.close();
 }

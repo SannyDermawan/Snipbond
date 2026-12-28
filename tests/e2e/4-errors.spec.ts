@@ -3,7 +3,6 @@ import {
   confirm,
   done,
   fill,
-  giveBack,
   heading,
   leave,
   log,
@@ -272,7 +271,6 @@ test("out of stock and used up for today", async ({ browser }) => {
     await other.unrouteAll();
   }
   await other.close();
-  await giveBack(page);
 });
 
 test("a wrong receipt address says so", async () => {

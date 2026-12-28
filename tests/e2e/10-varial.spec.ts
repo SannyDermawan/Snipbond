@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { chromium, expect, type BrowserContext, type Page } from "@playwright/test";
 import { generateMnemonic } from "@scure/bip39";
 import { wordlist } from "@scure/bip39/wordlists/english";
-import { heading, log, pay, PAYEE, fill, review, STARTS_WITH, test } from "./helpers";
+import { heading, log, owes, pay, PAYEE, fill, review, STARTS_WITH, test } from "./helpers";
+import { firstAccount } from "../give-back";
 
 /**
  * The real Varial extension, as its makers published it, with a wallet made for this run.
@@ -70,7 +71,9 @@ test("the real Varial connects, gets its bonds after one approval, and pays", as
   await wallet.getByTestId("account-creator-confirm-password-input").fill(PASSWORD);
   await wallet.getByTestId("account-creator-termsOfUse-input").check({ force: true });
   await wallet.getByTestId("account-creator-submit").click();
-  for (const [i, word] of generateMnemonic(wordlist).split(" ").entries())
+  const words = generateMnemonic(wordlist);
+  const keys = owes(firstAccount(words));
+  for (const [i, word] of words.split(" ").entries())
     await wallet.locator(`input[name="MnemonicPhrase-${i + 1}"]`).fill(word);
   await wallet.getByRole("button", { name: "Import", exact: true }).click();
   const stored = () =>
@@ -80,6 +83,7 @@ test("the real Varial connects, gets its bonds after one approval, and pays", as
     });
   await expect.poll(stored, { timeout: 60_000 }).toMatch(/^G[A-Z2-7]{55}$/);
   const address = await stored();
+  expect(address).toBe(keys.publicKey());
 
   // A new Varial is on the real network. The app says so before it asks for anything.
   const page = await context.newPage();

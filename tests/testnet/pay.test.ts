@@ -1,5 +1,5 @@
 import { Account, Keypair, MuxedAccount, Operation, type Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
-import { beforeAll, expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test } from "vitest";
 import { keyOf, type Market, USDC } from "@/lib/assets";
 import { bridgeFee } from "@/lib/circle";
 import { heldFor, heldIdOf } from "@/lib/held";
@@ -11,6 +11,7 @@ import { getQuotes, holdingsOf } from "@/lib/quotes";
 import { buildHeld, buildSale, buildSend, buildTakeBack, buildTx, buildXlmSale, inOneGo, submit, toAsset } from "@/lib/tx";
 import { addBonds, openAccount, prepareClaim } from "@/server/engine";
 import { serve } from "@/server/market";
+import { giveBack } from "../give-back";
 
 /** The same functions the app calls, against the real test network. No key or setting is needed. */
 const payer = Keypair.random();
@@ -200,9 +201,6 @@ test("one approval does nothing at all when a price moved past its limit", async
   expect(await inOneGo(market, me, planSale(await holdings(), 100, ["USTRY", "USDY"], 0.5) as Part[], 0.5)).toBeNull();
 });
 
-test("scarce test bonds go back into the market", async () => {
-  const rare = (await holdings()).filter((h) => ["USTRY", "CETES", "GILTS"].includes(h.code) && h.cents);
-  const parts = planSale(rare, rare.reduce((t, h) => t + h.cents, 0), rare.map((h) => h.code), 0.5) as Part[];
-  await run(await buildSale(market, me, parts, payee.publicKey()), payer);
-  expect((await holdings()).filter((h) => ["USTRY", "CETES", "GILTS"].includes(h.code) && h.cents)).toEqual([]);
-});
+afterAll(async () => {
+  for (const key of [payer, payee]) await giveBack(key);
+}, 60_000);

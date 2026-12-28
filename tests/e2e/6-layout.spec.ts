@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { giveBack, openAccount, picture, test } from "./helpers";
+import { openAccount, picture, test } from "./helpers";
 
 const SIZES = [
   [1440, 900],
@@ -45,7 +45,6 @@ test("no page scrolls sideways, on any screen", async ({ page }) => {
     }
   }
   await page.setViewportSize({ width: 1440, height: 900 });
-  await giveBack(page);
 });
 
 test("respects reduced motion", async ({ browser }) => {
