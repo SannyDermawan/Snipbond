@@ -44,6 +44,12 @@ const address = "wallet address";
 
 test("a camera that is not allowed says so and offers the picture", async () => {
   await start();
+  const browser = await page.context().newCDPSession(page);
+  await browser.send("Browser.setPermission", {
+    permission: { name: "camera" },
+    setting: "denied",
+    origin: new URL(page.url()).origin,
+  });
   await page.getByRole("button", { name: "Scan QR" }).tap();
   await expect(page.getByText(/^The camera is blocked for this page/)).toBeVisible();
   await expect(page.getByRole("dialog").getByRole("button", { name: "Upload QR image" })).toBeVisible();
