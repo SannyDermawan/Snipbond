@@ -21,7 +21,7 @@ Built for Stellar Hacks: Full Orbit. It runs on Stellar testnet with test tokens
 | **What is new** | One payment split across several bonds, the ones that earn least sold first, and one approval from bonds to a person on another network. [Compared with a plain path payment](#what-snipbond-adds-to-a-path-payment) |
 | **See it work** | [Open the app](https://snipbond.vercel.app/app), press **Create a test account** and pay. [One minute, no wallet](#try-it-in-one-minute) |
 | **Proof** | Payments on Stellar and six other networks, each with [a public record](#proof-on-testnet), and [175 tests](#tests) |
-| **Run it yourself** | `npm install`, `npm run dev`. [No key, no `.env`](#run-it) |
+| **Run it yourself** | `npm install`, `npm run dev`. [No key, no `.env`](#how-to-run) |
 | **Not done yet** | It runs on testnet only, the contract is not audited, and we have no users yet. [Every limit](#not-done-yet-risks-and-limits) |
 
 ## Spend $5. The other $115 keeps earning.
@@ -180,6 +180,8 @@ No real money is used anywhere.
 
 ## From the '26 Mixtape
 
+Snipbond connects three tracks from the mixtape: tokenized bonds, Circle CCTP and the Varial wallet.
+
 | What 2026 shipped | How Snipbond uses it | Proof |
 |---|---|---|
 | Tokenized bonds and funds | Pay with tokenized government bonds from Etherfuse: USTRY (US), CETES (Mexico), TESOURO (Brazil) and GILTS (UK). USDY in the demo is a test copy, not Ondo's official token. | Payment transactions: [US](https://stellar.expert/explorer/testnet/tx/86e9719183c118a32383cd04c747158d47e223cbfc82f1194a6d56261362f7d4), [Mexico](https://stellar.expert/explorer/testnet/tx/d6bd2ad28855a56757281dd2070410989e8d8a6f449f4e23ee9741e41b996755), [Brazil](https://stellar.expert/explorer/testnet/tx/54c35d5cf5b0e1a22424b54d9566e77c596fc25ff6dea16976210479bd68044e), [UK](https://stellar.expert/explorer/testnet/tx/d402751ebf8e5521a86d2309eabf7ffeed2e5a14b458a701a7b2f32e00d1b258), [all five at once](https://stellar.expert/explorer/testnet/tx/b9f8ad83d9c9466039cd379d4693abb8cd95c00c11852b0af799882fe009caf7) |
@@ -222,7 +224,7 @@ Paying someone on another network? Base, Arbitrum, Ethereum and Polygon usually 
 
 ![Snipbond on a phone: the savings, a payment, where the money comes from, the price chart, and the dark look](docs/images/app-phone.webp)
 
-## Run it
+## How to run
 
 You need [Node.js 22.12 or newer](https://nodejs.org) and an internet connection. Nothing else: no API key, no `.env` file, no wallet, no faucet, no Rust, no Docker.
 
