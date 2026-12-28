@@ -19,6 +19,7 @@ import {
   usable,
   xlmFor,
 } from "@/lib/pay";
+import { readAddress, readMemo } from "@/lib/qr";
 import { RATES, RATES_FROM } from "@/lib/rates";
 import { signing } from "@/wallet/session";
 import { totalOf, useApp, useData } from "./app-state";
@@ -27,6 +28,7 @@ import { nameOf, recipientOf } from "./activity";
 import { Keypad } from "./keypad";
 import { Cut, Dialog, Flag, Help, Icon, useTouch, useWide } from "./parts";
 import { CloseButton, type Order, PayDialog } from "./pay-dialog";
+import { ScanButtons } from "./scan";
 
 /** Circle's live fee for a network, in cents. Undefined while loading, null if Circle does not answer. */
 function useFee(net: Network | "") {
@@ -233,6 +235,27 @@ export function Pay({ band }: { band?: boolean }) {
     const jumped = Math.abs(v.length - to.length) > 4;
     paste(v, jumped);
     if (jumped && kind(v)) requestAnimationFrame(() => wallet.current?.focus());
+  };
+
+  /** A QR code only fills in the form. Paying still goes through the same checks. */
+  const scanned = (text: string) => {
+    const r = readAddress(text);
+    if (!r) return "This QR code holds no wallet address we can pay.";
+    paste(r.to);
+    if (r.network) setPicked(r.network);
+    if (r.cents) put(r.cents);
+    if (r.memo) {
+      setMemo(r.memo);
+      setShowMemo(true);
+    }
+    requestAnimationFrame(() => wallet.current?.focus());
+    return null;
+  };
+  const scannedMemo = (text: string) => {
+    const m = readMemo(text);
+    if (!m) return "This QR code holds no memo. Exchanges show the memo as a second code.";
+    setMemo(m);
+    return null;
   };
 
   /** What is wrong with the amount, and what is wrong with the bonds that pay for it. */
@@ -612,6 +635,7 @@ export function Pay({ band }: { band?: boolean }) {
                 ? "This wallet needs a memo, so the owner knows the money is yours to place. Ask them for it."
                 : "Copy it exactly from the exchange or app that gave it to you."}
           </div>
+          {!memo && <ScanButtons what="memo" onRead={scannedMemo} />}
         </div>
       ) : (
         net === "Stellar" &&
@@ -680,6 +704,7 @@ export function Pay({ band }: { band?: boolean }) {
   );
   const others = !to && (
     <div className="others">
+      <ScanButtons what="wallet address" onRead={scanned} />
       {contacts.length > 0 && (
         <div className="chips" role="group" aria-label="Saved people">
           {contacts.slice(0, 4).map((c) => (

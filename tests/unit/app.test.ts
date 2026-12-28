@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { Address, Keypair, MuxedAccount, nativeToScVal, StrKey, xdr } from "@stellar/stellar-sdk";
+import { Account, Address, Keypair, MuxedAccount, nativeToScVal, StrKey, xdr } from "@stellar/stellar-sdk";
 import { describe, expect, test } from "vitest";
 import { base58Decode, base58Encode, kind, networkOf } from "../../src/lib/address";
 import { bridgeRecipient, solanaTokenAccount } from "../../src/lib/bridge";
@@ -14,6 +14,7 @@ import { rateFromUsd, toUnits } from "../../src/lib/money";
 import { cheapest, fairPrice, TOO_MUCH, trialOf } from "../../src/lib/realmarket";
 import { addsOn, type Holding, freeMix, maxAdd, readQuotes, starterSet } from "../../src/lib/quotes";
 import { HorizonError, PASSPHRASE } from "../../src/lib/horizon";
+import { readAddress, readMemo } from "../../src/lib/qr";
 import { readValue } from "../../src/lib/scval";
 import { accountInside, contractId, isAccountId } from "../../src/lib/strkey";
 import { recipientOf, toCsv } from "../../src/screens/activity";
@@ -23,6 +24,42 @@ import { visitorTag } from "../../src/server/limits";
 const G = Keypair.random().publicKey();
 const EVM = "0x4f2A91cE07b83D5512aA6e90fC71d8B3e6A4c920";
 const SOL = "8QvCg8jv2T28tQH1ad5SfAv3Kgfp27nckbpFJTKrUJUQ";
+
+describe("QR codes", () => {
+  test("an address alone fills in the address", () => {
+    expect(readAddress(` ${G}\n`)).toEqual({ to: G });
+    expect(readAddress(EVM.toLowerCase())).toEqual({ to: EVM.toLowerCase() });
+    expect(readAddress(SOL)).toEqual({ to: SOL });
+    expect(readAddress(`solana:${SOL}?amount=1`)).toEqual({ to: SOL });
+    const m = new MuxedAccount(new Account(G, "0"), "7").accountId();
+    expect(readAddress(m)).toEqual({ to: m });
+  });
+  test("Stellar's payment link brings the memo, and an amount only in dollars", () => {
+    const link = (more: string) => readAddress(`web+stellar:pay?destination=${G}${more}`);
+    expect(link("&amount=12.5&asset_code=USDC&memo=order%2042&memo_type=MEMO_TEXT")).toEqual({ to: G, cents: 1250, memo: "order 42" });
+    expect(link("&memo=1234567&memo_type=MEMO_ID")).toEqual({ to: G, memo: "1234567" });
+    // Without an asset the amount is in XLM, and other kinds of memo are not text.
+    expect(link("&amount=12.5&memo=AAAA&memo_type=MEMO_HASH")).toEqual({ to: G });
+  });
+  test("an EVM link picks the network, and never takes a token for a person", () => {
+    const a = EVM.toLowerCase();
+    expect(readAddress(`ethereum:${a}@8453`)).toEqual({ to: a, network: "Base" });
+    expect(readAddress(`ethereum:${a}@84532?value=1`)).toEqual({ to: a, network: "Base" });
+    expect(readAddress(`ethereum:${a}@10`)).toEqual({ to: a });
+    const token = "0x036cbd53842c5426634e7929541ec2318f3dcf7e";
+    expect(readAddress(`ethereum:${token}@137/transfer?address=${a}&uint256=5e6`)).toEqual({ to: a, network: "Polygon" });
+    expect(readAddress(`ethereum:${token}@137/approve?address=${a}`)).toBeNull();
+  });
+  test("anything else is refused", () => {
+    for (const x of ["", "hello", "https://example.com/" + G, G.slice(0, -1), "bitcoin:bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq", `web+stellar:tx?xdr=AAAA`, "web+stellar:pay?destination=GABC"])
+      expect(readAddress(x), x).toBeNull();
+  });
+  test("a memo code is a memo, not an address or a link", () => {
+    expect(readMemo(" 101523478 ")).toBe("101523478");
+    expect(readMemo(`web+stellar:pay?destination=${G}&memo=abc`)).toBe("abc");
+    for (const x of ["", G, EVM.toLowerCase(), "https://example.com", `web+stellar:pay?destination=${G}`]) expect(readMemo(x), x).toBeNull();
+  });
+});
 
 describe("addresses", () => {
   test("tells the networks apart", () => {

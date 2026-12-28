@@ -27,6 +27,8 @@ const PATHS = {
   add: "M12 5v14M5 12h14",
   del: "M9 5h12v14H9l-6-7zM12 9l6 6M18 9l-6 6",
   edit: "M4 20h4L19 9l-4-4L4 16z",
+  qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M20 18v2h-2M14 20h1",
+  image: "M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.500 9h1",
   wallet: "M4 7h16v12H4zM4 7l11-3v3M15.500 13h1",
 };
 export type IconName = keyof typeof PATHS;
@@ -210,7 +212,7 @@ export function Dialog(p: {
           <div className="top">
             {!p.whole && <h2>{p.title}</h2>}
             {!p.lock && (
-              <button className="x" aria-label="Close" onClick={close}>
+              <button type="button" className="x" aria-label="Close" onClick={close}>
                 <Icon k="x" />
               </button>
             )}
