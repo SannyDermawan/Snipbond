@@ -166,7 +166,6 @@ export function Pay({ band }: { band?: boolean }) {
   const total = totalOf(holdings);
   // Dollars already in the wallet cannot be turned into XLM, so bonds pay for that.
   const spendable = holdings.filter((h) => h.cents && h.rate && !(viaXlm && h.code === "USDC"));
-  const every = usable(spendable, []).map((h) => h.code);
   const from = on ? spendable.filter((h) => on.includes(h.code)) : usable(spendable, []);
   const available = totalOf(from);
   const cost = amount + (fee ?? 0);
@@ -203,14 +202,13 @@ export function Pay({ band }: { band?: boolean }) {
   const split = () => {
     setMine(null);
     setEven(!even);
-    // The same from each one means each one. Digital dollars stay as they were.
-    if (!even) setOn(from.some((h) => h.code === "USDC") ? [...every, "USDC"] : null);
+    // It splits between the ticked ones. With fewer than two there is nothing to split, so every bond joins.
+    if (!even && from.length < 2) setOn(null);
   };
   const toggle = (c: Source) => {
     const now = from.map((h) => h.code);
     const adds = !now.includes(c);
     setOn(adds ? [...now, c] : now.filter((x) => x !== c));
-    setEven(false);
     if (!mine) return;
     // Without a bond, the others pay its part.
     const rest = adds
@@ -523,7 +521,7 @@ export function Pay({ band }: { band?: boolean }) {
       <button type="button" className="even" role="checkbox" aria-checked={even} onClick={split}>
         <span className="who">
           <b>Split evenly</b>
-          <small>Take the same from each one</small>
+          <small>Take the same from each one you tick</small>
         </span>
         <span className="tick">
           <Icon k="ok" />

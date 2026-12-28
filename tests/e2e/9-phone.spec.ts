@@ -126,18 +126,34 @@ test("paying needs no choice, and the savings that earn least pay", async () => 
 });
 
 test("split evenly takes the same from each one", async () => {
-  await picks(page).nth(0).tap();
   await evenly().tap();
   await expect(evenly()).toBeChecked();
   for (const box of await picks(page).all()) await expect(box).toBeChecked();
   expect(sum(await amounts())).toBe(5);
   await expect(page.locator(".picks .stays")).toHaveCount(0);
   await both("details-even");
-  // One bond less is not "each one" any more.
-  await picks(page).nth(0).tap();
-  await expect(evenly()).not.toBeChecked();
-  expect(sum(await amounts())).toBe(5);
+  // Without one bond, the others still pay the same as each other.
+  const uk = picks(page).filter({ hasText: "UK government bonds" });
+  const same = async () => {
+    await expect(evenly()).toBeChecked();
+    await expect(uk).not.toBeChecked();
+    expect(await amounts()).toEqual([1.25, 1.25, 1.25, 1.25]);
+  };
+  await uk.tap();
+  await same();
+  await both("details-even-without-uk");
+  // It also works the other way round: first the ticks, then the split.
   await evenly().tap();
+  await expect(evenly()).not.toBeChecked();
+  await evenly().tap();
+  await same();
+  // And from amounts someone typed.
+  await page.getByRole("button", { name: "Type my own amounts" }).tap();
+  await evenly().tap();
+  await same();
+  await uk.tap();
+  await expect(evenly()).toBeChecked();
+  await expect(page.locator(".picks .stays")).toHaveCount(0);
   await evenly().tap();
   await expect(evenly()).not.toBeChecked();
 });
