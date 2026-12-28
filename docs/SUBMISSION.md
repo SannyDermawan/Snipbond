@@ -12,14 +12,35 @@ Paste everything below this line.
 
 **Pay people straight from your bond savings. The rest keeps earning.**
 
-Many people save in government bonds, because bonds earn money. But you cannot buy food with a bond. Snipbond fixes that. You type how much to pay. It sells just that much of your bonds and sends dollars to the other person. The rest of your bonds stay in your wallet and keep earning.
-
-It runs on Stellar testnet, a practice network. No real money is used.
+You should not have to choose between money that earns and money you can spend. With Snipbond, your money stays in bonds and earns until the moment you pay. You type $5. Snipbond sells just $5 of your bonds and sends the dollars to the other person.
 
 - **Try it:** https://snipbond.vercel.app/app
 - **Code:** https://github.com/SannyDermawan/Snipbond
 
-## Spend $5. The other $115 keeps earning.
+It runs on Stellar testnet, a practice network. No real money is used.
+
+## The problem: the money you spend earns nothing
+
+Meet Bia. She is an example, not a real user. She lives in São Paulo. Each month she has $800.
+
+**Today, only $200 of it earns.**
+
+- **$200 goes into government bonds.** This money earns.
+- **$600 stays in digital dollars.** She needs it for rent, dinners with friends, and money for her mother. While it waits, it earns nothing.
+
+Why not put all $800 in bonds? Because you cannot pay rent with a bond. Few people accept one. You have to sell it first, wait, then send the money.
+
+**With Snipbond, all $800 can sit in bonds.** It earns while it waits. When Bia pays someone, Snipbond sells just that amount. She still pays every week, as usual.
+
+Bia is not alone in this. Digital dollars in your own wallet earn nothing by default. The Block estimates that people miss [about $12 billion a year](https://www.theblock.co/newsletters/tokenization-briefing/2026-09-24-stablecoin-holders-are-foregoing-12-billion-a-year-in-yield-heres-why-416286) because of this. In the US, [a law from 2025](https://www.everycrsreport.com/reports/IF13174.html) stops the companies that issue these dollars from paying interest.
+
+## Why Snipbond exists
+
+We want your money to do both jobs: earn, and pay.
+
+Selling bonds and paying someone are two separate jobs today. Snipbond joins them into one. So you no longer need a pile of idle dollars "just in case". You keep your money in bonds until the moment you pay.
+
+## How it works: spend $5, the other $115 keeps earning
 
 You have $120 in bonds. You buy $5 of food.
 
@@ -28,7 +49,25 @@ You have $120 in bonds. You buy $5 of food.
 3. **The food seller gets exactly 5.00 USDC** in under 10 seconds. USDC is a digital dollar.
 4. **Your other $115 in bonds never moved.** It is still in your wallet, still earning.
 
-You take no loan. You do not sell everything first. You do not keep dollars aside that earn nothing.
+You take no loan, and you do not sell everything first.
+
+## Who it is for
+
+**People who own bonds and still pay for things every day.** Today they keep some dollars aside for spending, and those dollars earn nothing. With Snipbond that money can sit in bonds too.
+
+**People like Bia are already on Stellar.** In Brazil, [over 90% of crypto flows involve stablecoins](https://www.chainalysis.com/blog/latin-america-crypto-adoption-2025/), which are digital dollars and similar coins. On 27 December 2026, 766 accounts on Stellar held at least $1 of the bonds Snipbond supports. 237 of them also held digital dollars that earn nothing. The group is still small. We think one reason is that, until now, a bond could not pay for anything.
+
+## Why it is better than selling bonds yourself
+
+**You approve once, not four times.** Say you pay $5 from three bonds. With a normal wallet you sell three times and then send. You also work out every amount yourself. With Snipbond you type $5 and approve once.
+
+**Your best bonds keep working.** Say one bond earns 3.8% a year and another earns 11.8%. Snipbond sells the 3.8% one first. You choose nothing. These are the yearly rates the issuers state. A bond with a higher rate can still lose value in dollars.
+
+**You are protected from a bad price.** If the price moves more than 0.5% before the sale, everything stops and you keep your bonds. You can set this limit from 0.1% to 5%.
+
+**All or nothing.** On Stellar, the sale and the payment happen together. If one fails, nothing is sold.
+
+**It is not a wallet, and it does not sell you bonds.** You use the wallet and the bonds you already have. A swap only changes what you hold. Snipbond gets someone paid.
 
 ## Try it in one minute
 
@@ -100,35 +139,6 @@ Each line is a test payment on the public record.
 
 [CBIOAGIEUTKM5I6UTRNF4G7FQPCMB3GX6IOHZUFKERCG3QPAIFEL3FAC](https://stellar.expert/explorer/testnet/contract/CBIOAGIEUTKM5I6UTRNF4G7FQPCMB3GX6IOHZUFKERCG3QPAIFEL3FAC)
 
-## The problem
-
-Today you have to choose.
-
-- **Digital dollars** are easy to spend. But in your own wallet they earn nothing by default. The Block estimates that people miss [about $12 billion a year](https://www.theblock.co/newsletters/tokenization-briefing/2026-09-24-stablecoin-holders-are-foregoing-12-billion-a-year-in-yield-heres-why-416286) this way. In the US, [a law from 2025](https://www.everycrsreport.com/reports/IF13174.html) stops the companies that issue these dollars from paying interest.
-- **Bonds** earn. But few people accept a bond as payment. So you sell first, wait, then send.
-
-Snipbond joins the sale and the payment. You keep your money in bonds until the moment you pay.
-
-## Why it is better than selling bonds yourself
-
-**You approve once, not four times.** Say you pay $5 from three bonds. With a normal wallet you sell three times and then send. You also work out every amount yourself. With Snipbond you type $5 and approve once.
-
-**Your best bonds keep working.** Say one bond earns 3.8% a year and another earns 11.8%. Snipbond sells the 3.8% one first. You choose nothing. These are the yearly rates the issuers state. A bond with a higher rate can still lose value in dollars.
-
-**You are protected from a bad price.** If the price moves more than 0.5% before the sale, everything stops and you keep your bonds. You can set this limit from 0.1% to 5%.
-
-**All or nothing.** On Stellar, the sale and the payment happen together. If one fails, nothing is sold.
-
-**It is not a wallet, and it does not sell you bonds.** You use the wallet and the bonds you already have. A swap only changes what you hold. Snipbond gets someone paid.
-
-## Who it is for
-
-**People who own bonds and still pay for things every day.** Today they keep some dollars aside for spending, and those dollars earn nothing. With Snipbond that money can sit in bonds too.
-
-**An example, not a real user.** Bia lives in São Paulo. Each month she puts $200 into bonds and keeps $600 in digital dollars. She uses the $600 for rent, dinners with friends, and money for her mother. The $200 earns. The $600 waits and earns nothing. With Snipbond all $800 can earn while it waits, and she still pays every week.
-
-**People like Bia are already on Stellar.** In Brazil, [over 90% of crypto flows involve stablecoins](https://www.chainalysis.com/blog/latin-america-crypto-adoption-2025/), which are digital dollars and similar coins. On 27 December 2026, 766 accounts on Stellar held at least $1 of the bonds Snipbond supports. 237 of them also held digital dollars that earn nothing. The group is still small. We think one reason is that, until now, a bond could not pay for anything.
-
 ## From the '26 Mixtape
 
 - **Tokenized bonds and funds.** Pay with tokenized government bonds from Etherfuse: USTRY (US), CETES (Mexico), TESOURO (Brazil) and GILTS (UK). USDY in the demo is a test copy, not Ondo's official token. Payment transactions: [US](https://stellar.expert/explorer/testnet/tx/86e9719183c118a32383cd04c747158d47e223cbfc82f1194a6d56261362f7d4), [Mexico](https://stellar.expert/explorer/testnet/tx/d6bd2ad28855a56757281dd2070410989e8d8a6f449f4e23ee9741e41b996755), [Brazil](https://stellar.expert/explorer/testnet/tx/54c35d5cf5b0e1a22424b54d9566e77c596fc25ff6dea16976210479bd68044e), [UK](https://stellar.expert/explorer/testnet/tx/d402751ebf8e5521a86d2309eabf7ffeed2e5a14b458a701a7b2f32e00d1b258), [all five at once](https://stellar.expert/explorer/testnet/tx/b9f8ad83d9c9466039cd379d4693abb8cd95c00c11852b0af799882fe009caf7).
@@ -150,7 +160,7 @@ Snipbond joins the sale and the payment. You keep your money in bonds until the 
 
 **Where do I buy bonds?** From the company that issues them, or on the Stellar market. Snipbond is for spending them. To try it today, you get free test bonds.
 
-## How it works
+## What happens behind the scenes
 
 **Paying on Stellar.** Stellar can sell one thing and deliver another in one step. This is called a path payment. Snipbond uses one for each bond and puts them all in one transaction. So the exact amount arrives.
 
