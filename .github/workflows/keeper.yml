@@ -1,0 +1,18 @@
+name: Keeper
+# Every 3 hours: asks the live site to look after its test market. No key here, the site has it.
+on:
+  schedule: [{ cron: "17 */3 * * *" }]
+  workflow_dispatch:
+    inputs:
+      dry: { type: boolean, default: true, description: "Only say what it would do" }
+permissions: {}
+concurrency: keeper
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env: { HOW: "${{ inputs.dry && 'GET' || 'POST' }}" }
+        run: |
+          curl -sS --fail-with-body --retry 2 --max-time 70 -X "$HOW" https://snipbond.vercel.app/api/keeper -o out.json || { cat out.json; exit 1; }
+          jq -r '.bonds[] | "\(.code): \(.way // "nothing") $\(.usd * 100 | round / 100), \(.why). Pool \(.pool // "none"), ours \(.ours), stock \(.stock) \(.hash // "")"' out.json

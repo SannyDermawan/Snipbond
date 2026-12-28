@@ -91,7 +91,7 @@ You need no wallet and no sign-up.
 
 **Market fit (25).** It is for people who own bonds and also pay with digital dollars. On 27 December 2026, 766 accounts on Stellar held at least $1 of these bonds. We also checked [what a payment would cost with real prices](https://github.com/SannyDermawan/Snipbond#what-it-would-cost-on-the-real-market).
 
-**Code quality (20).** We have 198 tests, and all of them passed. 88 of them use the live site in a real browser. To run your own copy, type `npm install` and then `npm run dev`. You need no key and no settings. [See the tests](https://github.com/SannyDermawan/Snipbond#tests), [the automatic checks](https://github.com/SannyDermawan/Snipbond/actions/workflows/ci.yml) and [the contract](https://github.com/SannyDermawan/Snipbond/blob/main/contracts/snipbond/src/lib.rs).
+**Code quality (20).** We have 206 tests, and all of them passed. 88 of them use the live site in a real browser. To run your own copy, type `npm install` and then `npm run dev`. You need no key and no settings. [See the tests](https://github.com/SannyDermawan/Snipbond#tests), [the automatic checks](https://github.com/SannyDermawan/Snipbond/actions/workflows/ci.yml) and [the contract](https://github.com/SannyDermawan/Snipbond/blob/main/contracts/snipbond/src/lib.rs).
 
 **Built during the hackathon.** All of Snipbond's code was written after the hackathon opened on 14 December 2026. [The commit history](https://github.com/SannyDermawan/Snipbond/commits/main) starts on 24 December.
 

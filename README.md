@@ -20,7 +20,7 @@ Built for Stellar Hacks: Full Orbit. It runs on Stellar testnet with test tokens
 | **Who it is for** | People who own tokenized bonds and also pay with digital dollars day to day. [Who they are](#who-it-is-for) |
 | **What is new** | One payment split across several bonds, the ones that earn least sold first, and one approval from bonds to a person on another network. [Compared with a plain path payment](#what-snipbond-adds-to-a-path-payment) |
 | **See it work** | [Open the app](https://snipbond.vercel.app/app), press **Create a test account** and pay. [One minute, no wallet](#try-it-in-one-minute) |
-| **Proof** | Payments on Stellar and six other networks, each with [a public record](#proof-on-testnet), and [198 tests](#tests) |
+| **Proof** | Payments on Stellar and six other networks, each with [a public record](#proof-on-testnet), and [206 tests](#tests) |
 | **Run it yourself** | `npm install`, `npm run dev`. [No key, no `.env`](#how-to-run) |
 | **Not done yet** | It runs on testnet only, the contract is not audited, and we have no users yet. [Every limit](#not-done-yet-risks-and-limits) |
 
@@ -64,7 +64,7 @@ Each criterion, and where you can check it yourself.
 | **Working product** (30) | Pay $5 yourself in one minute, with no wallet and no sign-up | [Live app](https://snipbond.vercel.app/app), [the steps](#try-it-in-one-minute), [payments on the public record](#proof-on-testnet), [test market stock](https://snipbond.vercel.app/status) |
 | **Innovation** (25) | The bonds that earn least go first, one payment is split across several bonds, and one contract call sells bonds and pays someone on another network | [Compared with a plain path payment](#what-snipbond-adds-to-a-path-payment), [the contract](contracts/snipbond/src/lib.rs) |
 | **Market fit** (25) | Who it is for, how many hold these bonds on Stellar today, and what it would cost with real money | [Who it is for](#who-it-is-for), [the problem](#the-problem), [real market prices](#what-it-would-cost-on-the-real-market), [what we do not know yet](#not-done-yet-risks-and-limits) |
-| **Code quality** (20) | 198 tests, and a fresh clone that runs with no settings | [Tests](#tests), [CI](https://github.com/SannyDermawan/Snipbond/actions/workflows/ci.yml), [contract tests](contracts/snipbond/src/test.rs), [`AGENTS.md`](AGENTS.md) |
+| **Code quality** (20) | 206 tests, and a fresh clone that runs with no settings | [Tests](#tests), [CI](https://github.com/SannyDermawan/Snipbond/actions/workflows/ci.yml), [contract tests](contracts/snipbond/src/test.rs), [`AGENTS.md`](AGENTS.md) |
 
 ## Proof on testnet
 
@@ -171,7 +171,7 @@ No real money is used anywhere.
 | GILTS | Official test token. The real token is already on mainnet, but it has no market there yet, so the app labels it **No mainnet market yet**. |
 | USDY | **A practice copy we made.** We found no official test token for it. It is also not a government bond: the real one is a dollar token backed by US Treasuries and bank deposits. |
 | USDC | Circle's own test USDC |
-| Soroswap's pools | Soroswap's own testnet pools, with official USTRY, CETES and TESOURO. Little is traded there, so their prices drift from the real ones. We traded in them to bring them closer, and a pool that asks for more bonds than the exchange is not used. |
+| Soroswap's pools | Soroswap's own testnet pools, with official USTRY, CETES and TESOURO. Little is traded there, so their prices drift from the real ones. We traded in them to bring them closer, and a pool that asks for more bonds than the exchange is not used. Every 3 hours [a keeper](src/server/keeper.ts) brings a price back when it is far off, and buys more of a bond when fewer than 10 new accounts could still start. It trades test tokens only, in small amounts, and always leaves stock. |
 | Prices | We set the offers ourselves, using real prices copied on the dates in [`prices.json`](src/config/prices.json). [Status](https://snipbond.vercel.app/status) shows them. |
 | Interest | Test tokens earn none. The rates under See details are what Etherfuse and Ondo state for the real bonds, copied by hand on 26 December 2026, each in its own currency. A higher rate can still lose to a falling currency. The chart shows real market prices from Stellar mainnet, once a day. A single trade far from that week's price is left out. GILTS has no market there, so it has no chart. |
 | Stock | Official test tokens are scarce. A new test account starts with $36: $10 each of CETES, TESOURO and USDY, $5 of USTRY and $1 of GILTS, the two we have least of. A wallet gets the same once, the first time it connects, after one approval. Once a day each account can add more: a mix of $30, or one bond up to the amount above. Bonds you pay with go back into stock. |
@@ -265,7 +265,7 @@ Measured from a fresh clone on GitHub's hosted machines, 24 December 2026, with 
 | Time for a $5 payment on Stellar | Under 10 seconds |
 | New accounts opened in a row, each paying $5 | 20 of 20 worked |
 | Fresh clones that run with no settings | 4 of 4, on Linux and Windows |
-| Tests | [198, all passing](#tests), 88 of them in a real browser on the live site |
+| Tests | [206, all passing](#tests), 88 of them in a real browser on the live site |
 
 All of this is on testnet.
 
@@ -501,7 +501,7 @@ On testnet anyone can try Snipbond, because the tokens have no value. Before mai
 
 | Command | What it proves | Result, 28 December 2026 |
 |---|---|---|
-| `npm test` | Price direction, rounding, price limit, splits that always add up, which bonds pay first, your own amount for each bond, the chart, the keys, reading QR codes, asking again when a request gets lost | 78 of 78 pass |
+| `npm test` | Price direction, rounding, price limit, splits that always add up, which bonds pay first, your own amount for each bond, the chart, the keys, reading QR codes, asking again when a request gets lost, the limits of the stock keeper | 86 of 86 pass |
 | `cargo test` | No approval, unknown network, zero amount and wrong fee are refused. The contract's balance never changes. A price past its limit, or a refused transfer, gives the bonds back. | 19 of 19 pass |
 | `npm run test:testnet` | Real transactions: exact $5 from five bonds, one bad part cancels all, XLM to a new wallet, USDC kept and collected, bonds sold and sent with one approval | 13 of 13 pass |
 | `npm run test:e2e` | Every screen and error message in a real browser on phone, tablet and computer sizes, both looks, 5 bonds, 6 networks, a payment cut off halfway, a QR code read from a picture and from the camera, a weak phone connection, and payments with the real Varial and xBull extensions | 88 of 88 pass, on the live site |

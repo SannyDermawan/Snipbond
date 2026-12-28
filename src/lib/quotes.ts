@@ -74,7 +74,7 @@ export const maxAdd = (q: Quotes) =>
  * What a new test account starts with, and a wallet that connects for the first time: $36 in all. US bonds are
  * $5 because our stock is small, and UK bonds $1 for the same reason.
  */
-const STARTER: Record<Code, number> = CAP;
+export const STARTER: Record<Code, number> = CAP;
 /** What the mix adds later: $30 in all. Ondo dollars fill what the smaller two leave. */
 const MIX: Record<Code, number> = { ...CAP, USDY: 400 };
 const cutTo = (set: Record<Code, number>, q: Quotes): Partial<Record<Code, number>> => {
