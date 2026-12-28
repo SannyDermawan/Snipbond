@@ -121,7 +121,21 @@ test("the camera reads a code, and the payment goes through", async () => {
   await page.context().grantPermissions(["camera"]);
   await start();
   await page.getByRole("button", { name: "Scan QR" }).tap();
-  await expect(page.locator(".camera.on")).toBeVisible().catch(() => {});
+  await page.waitForTimeout(4000);
+  log("camera", {
+    dialog: await page.getByRole("dialog").allInnerTexts(),
+    asks: await page.evaluate(() =>
+      Promise.race([
+        navigator.mediaDevices.getUserMedia({ video: true }).then(
+          (s) => s.getTracks().map((t) => t.label),
+          (e) => String(e),
+        ),
+        new Promise((r) => setTimeout(() => r("no answer"), 5000)),
+      ]),
+    ),
+    has: await page.evaluate(async () => (await navigator.mediaDevices.enumerateDevices()).map((d) => d.kind)),
+  });
+  await picture(page, "qr-camera");
   await goesTo(page, PAYEE);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "$1", exact: true }).tap();
