@@ -14,12 +14,15 @@ Small choices, and why we made them.
 - **The ledger is the counter.** Limits need a memory that all servers share. Each grant already is a Stellar transaction, so it carries a coded daily memo and the server counts those. No database, no stored addresses. A clone counts in memory.
 - **Small amounts of test bonds.** Few official test tokens exist and faucets are limited, so an account can add free bonds once a day: a mix of $30, or up to $10 of one bond. A new test account starts with $10 each of CETES, TESOURO and USDY, $5 of USTRY and $1 of GILTS, and a wallet gets the same once.
 - **A new account starts with test bonds in it.** At first it started empty, and people had to add bonds before they could try a payment. Now they can pay at once. The first line in Activity shows where the bonds came from.
+- **A keeper with tight limits.** The testnet pools are small and anyone can trade in them. A job puts a price back every 3 hours, but it trades at most $1,000 a day for each bond, stops when somebody keeps pushing the same way, and never sells the last stock. A price that is off is better than an empty market.
+- **Tests give back what they took.** Every run of our tests opens real testnet accounts. They return all their test bonds at the end, also after a failure.
 - **The free mix is one transaction**, so a connected wallet asks once and not five times.
 
 ## The app
 
 - **Paying is the middle of Home.** An early version had the price chart there, and it read like an app that tells you about bonds. The chart moved to Savings.
 - **One page to pay.** Who, how much and from which bonds are on the same page, so changing one does not mean going back.
+- **Lost requests are asked again.** One dropped request on a phone used to show "We cannot reach the test network". Now reads are repeated a few times, and the message is only for a real outage.
 - **Our own number keys on phones.** The system keyboard covers half the page and looks different on every device. Ours leaves the amount in view.
 - **XLM when USDC cannot arrive.** We first kept the USDC and sent a link to collect it. People who only want to be paid should not have to do anything, so XLM is now the first offer and the link is the second.
 - **The app says which wallet is new and which only has USDC turned off.** They look the same to the sender but the reason is different, and one of them would be a wrong claim.
@@ -37,7 +40,7 @@ Small choices, and why we made them.
 
 - **Pictures are compared on Windows.** The approved design was photographed there. Linux draws letters slightly differently, and that alone was enough to fail.
 - **Tests that need the network have their own commands**, so `npm test` and CI run without secrets or luck.
-- **The wallet test uses a stand-in** that answers like the Varial extension. It checks our side only.
+- **Wallets are tested twice.** The real Varial and xBull extensions connect and pay in a browser. A stand-in that answers like Varial covers what is hard to cause on purpose, like saying no.
 
 ## The README
 

@@ -14,6 +14,7 @@ Paste everything below this line.
 
 You should not have to choose between money that earns and money you can spend. With Snipbond, your money stays in bonds and earns until the moment you pay. You type $5. Snipbond sells just $5 of your bonds and sends the dollars to the other person.
 
+- **Watch the 2-minute video:** https://youtu.be/19j_vXE9lQY
 - **Try it:** https://snipbond.vercel.app/app
 - **Code:** https://github.com/SannyDermawan/Snipbond
 
@@ -73,7 +74,7 @@ You take no loan, and you do not sell everything first.
 
 You need no wallet and no sign-up.
 
-1. Open https://snipbond.vercel.app/app and press **Create a test account**. You get about $35 of free test bonds.
+1. Open https://snipbond.vercel.app/app and press **Create a test account**. You get $36 of free test bonds.
 2. Press **Pay someone**, then **Use our test wallet**. Type 5.
 3. Press **Continue**. Want to know the real price? Press **Check mainnet price**. It shows what the same payment would cost on Stellar's real network. It sends nothing.
 4. Press **Pay $5.00**.
@@ -81,7 +82,7 @@ You need no wallet and no sign-up.
 
 ## For judges
 
-**Working product (30).** Pay $5 yourself with the steps above. Every payment listed below can be opened too.
+**Working product (30).** Pay $5 yourself with the steps above. Or [watch it in the video](https://youtu.be/19j_vXE9lQY). Every payment listed below can be opened too.
 
 **Innovation (25).** Three things a plain Stellar payment does not do by itself:
 
@@ -156,6 +157,7 @@ Snipbond connects three tracks from the mixtape: tokenized bonds, Circle CCTP an
 - **Choose which bonds pay, if you want.** Split evenly, leave a bond out, or type each amount.
 - **Type, paste or scan the address.** You can type or paste the wallet address, or scan or upload a QR code of it. The QR only fills in the address (and the memo, for exchanges). The payment is still sent as USDC.
 - **Save people by name.** One address can be saved for several networks.
+- **Pay on a weak connection.** If a request gets lost, the app asks again by itself.
 - **Share a receipt.** It is a link. Anyone can open it without an account.
 - **See everything before you approve.** What is sold, the most that can be sold, the fee, and what you still have.
 - **See how your bonds are doing.** Over a week, a month or a year, from real market prices. UK bonds have no real market yet, so they have no chart.
@@ -172,7 +174,7 @@ Snipbond connects three tracks from the mixtape: tokenized bonds, Circle CCTP an
 ## What is real and what is practice
 
 - **Real, on the test network:** the official test bonds from Etherfuse (USTRY, CETES, TESOURO and GILTS), Circle's test USDC, Circle's transfer service, Soroswap's exchange, Stellar's own exchange, and our contract.
-- **Made by us for practice:** USDY is our own copy, and it is not a government bond. We also make the offers that buy your bonds. We copied their prices from real ones. [See the stock and prices](https://snipbond.vercel.app/status).
+- **Made by us for practice:** USDY is our own copy, and it is not a government bond. We also make the offers that buy your bonds. We copied their prices from real ones. [See the stock and prices](https://snipbond.vercel.app/status). Every 3 hours an automatic job checks the prices in the test pools and the stock, with daily limits, and keeps enough for at least 10 new accounts where it can buy more.
 - **Reads real prices only:** Check mainnet price and the price chart. They cannot send anything. On 27 December 2026, selling $20 of USTRY, CETES or TESOURO would have lost less than $0.01 to the price.
 - **UK bonds (GILTS):** the real token exists, but it has no market yet. So we cannot check its real price.
 
@@ -184,6 +186,8 @@ All test tokens have no value.
 - **No audit** of the contract yet.
 - **No users yet.** That enough people want this is our assumption. We have not proven it.
 - **UK bonds and Ondo dollars** need two approvals to reach another network.
+- **UK test bonds are scarce.** On 28 December 2026 we had enough for fewer than 30 new accounts. Bonds you spend come back. Without them, a new account still gets the other four.
+- **Test pools can drift.** Then a payment to another network may need two approvals for a while. It still goes through.
 - **Not every wallet can receive USDC.** Its owner has to turn USDC on first, which is a rule of Stellar. Until then the app offers to send XLM of the same value, and XLM moves in price.
 - **Bonds can lose value.** Mexican, Brazilian and UK bonds also follow their currency.
 - **A thin market means a worse price.** Your limit stops a bad sale, but then you cannot pay from that bond until buyers return.
