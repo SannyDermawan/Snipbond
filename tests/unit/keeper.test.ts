@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import prices from "../../src/config/prices.json";
-import { type Code, POOLED } from "../../src/lib/assets";
+import { assetOf, type Code, POOLED, PUBLIC_MARKET as m, USDC } from "../../src/lib/assets";
 import { STARTER } from "../../src/lib/quotes";
-import { bondsFor, decide, memoFor, type Plan, readMemo, RULES, type Seen, type Trade } from "../../src/server/keeper";
+import { bondsFor, decide, type Plan, readTrade, RULES, type Seen, type Trade } from "../../src/server/keeper";
 
 const price = (c: Code) => Number(prices.bonds[c].usd);
 const people = (c: Code, n: number) => (STARTER[c] / 100 / price(c)) * n;
@@ -18,7 +18,7 @@ function after(p: { usdc: number; bonds: number }, plan: Plan) {
   return plan.way ? { usdc: p.usdc + plan.usd, bonds: p.bonds - plan.bonds } : p;
 }
 const past = (way: Trade["way"], hoursAgo: number[], more: Partial<Trade> = {}): Trade[] =>
-  hoursAgo.map((h) => ({ code: "CETES", way, usd: 100, full: false, at: 1e12 - h * HOUR, ...more }));
+  hoursAgo.map((h) => ({ code: "CETES", way, usd: 300, at: 1e12 - h * HOUR, ...more }));
 
 describe("the keeper of the test market", () => {
   test("leaves a price alone that is close enough", () => {
@@ -29,14 +29,14 @@ describe("the keeper of the test market", () => {
       for (const times of [0.8, 1.4]) {
         const s = seen(code, { pool: pool(code, times) });
         const plan = decide(s);
-        expect(plan).toMatchObject({ way: times < 1 ? "buy" : "sell", full: true });
+        expect(plan).toMatchObject({ way: times < 1 ? "buy" : "sell"});
         const p = after(s.pool!, plan);
         expect(p.usdc / p.bonds / price(code)).toBeCloseTo(RULES.middle, 1);
       }
   });
   test("never trades more than a run or a day allows", () => {
     const low = seen("CETES", { pool: pool("CETES", 0.2, 9000) });
-    expect(decide(low)).toMatchObject({ way: "buy", usd: RULES.perRun, full: false });
+    expect(decide(low)).toMatchObject({ way: "buy", usd: RULES.perRun });
     expect(decide({ ...low, past: past("buy", [4], { usd: 800 }) }).usd).toBeCloseTo(200);
     expect(decide({ ...low, past: past("buy", [4], { usd: 1000 }) }).way).toBeUndefined();
     // Yesterday's trades and other bonds do not count.
@@ -50,8 +50,8 @@ describe("the keeper of the test market", () => {
     const low = seen("CETES", { pool: pool("CETES", 0.5) });
     expect(decide({ ...low, past: past("buy", [6, 12, 18]) }).why).toMatch(/keeps pushing/);
     expect(decide({ ...low, past: past("buy", [6, 12, 25]) }).way).toBe("buy");
-    expect(decide({ ...low, past: past("buy", [3], { full: true }) }).why).toMatch(/right after a fix/);
-    expect(decide({ ...low, past: past("buy", [6], { full: true }) }).way).toBe("buy");
+    expect(decide({ ...low, past: past("buy", [3], { usd: 100 }) }).why).toMatch(/right after a fix/);
+    expect(decide({ ...low, past: past("buy", [6], { usd: 100 }) }).way).toBe("buy");
   });
   test("refills a bond when fewer than 10 new accounts could start", () => {
     for (const code of POOLED as Code[]) {
@@ -77,7 +77,7 @@ describe("the keeper of the test market", () => {
         if (!plan.way) continue;
         if (plan.way === "sell") [free, stock] = [free + plan.usd, stock - plan.bonds];
         else [free, stock] = [free - plan.usd, stock + plan.bonds];
-        trades = [...trades, { code: "CETES", way: plan.way, usd: plan.usd, full: plan.full, at: now }];
+        trades = [...trades, { code: "CETES", way: plan.way === "sell" ? "sell" : "buy", usd: plan.usd, at: now }];
       }
       expect(trades.length).toBeGreaterThan(3);
       expect(free).toBeGreaterThanOrEqual(RULES.dollars - 1);
@@ -89,10 +89,25 @@ describe("the keeper of the test market", () => {
     const got = bondsFor(p, 100);
     expect(((p.usdc + 99.7) * (p.bonds - got)) / (p.usdc * p.bonds)).toBeCloseTo(1, 9);
   });
-  test("its memo fits on Stellar and can be read back, and nothing else can pass for one", () => {
-    const plan: Plan = { code: "TESOURO", way: "refill", usd: 499.2, bonds: 1, full: false, why: "" };
-    expect(Buffer.byteLength(memoFor({ ...plan, usd: RULES.perRun }))).toBeLessThanOrEqual(28);
-    expect(readMemo(memoFor(plan), 5)).toEqual({ code: "TESOURO", way: "refill", usd: 500, full: false, at: 5 });
-    for (const m of ["keep", "keep CETES buy", "invoice 12", "keep CETES buy -5 full"]) expect(readMemo(m, 5)).toBeNull();
+  test("reads its own trades back from the ledger, and nobody else's", () => {
+    const side = (t: { code: string; issuer: string }) => ({ asset_code: t.code, asset_issuer: t.issuer });
+    const swap = (from: string, to: string) => ({
+      type: "invoke_host_function", created_at: "2026-12-28T09:06:49Z", paging_token: "1", source_account: m.maker,
+      asset_balance_changes: [
+        { ...side(USDC), from, to, amount: "826.0" },
+        { ...side(assetOf(m, "CETES")), from: to, to: from, amount: "26972.5" },
+      ],
+    });
+    const at = Date.parse("2026-12-28T09:06:49Z");
+    expect(readTrade(m, swap(m.maker, "C1"))).toEqual({ code: "CETES", way: "buy", usd: 826, at });
+    expect(readTrade(m, swap("C1", m.maker))).toMatchObject({ way: "sell" });
+    expect(readTrade(m, { ...swap(m.maker, "C1"), source_account: "GSOMEONE" })).toBeNull();
+    const offer = {
+      type: "path_payment_strict_receive", created_at: "2026-12-28T09:02:00Z", paging_token: "2", source_account: m.maker,
+      from: m.maker, to: m.maker, ...side(assetOf(m, "GILTS")), amount: "6.7", source_amount: "10", source_asset_type: "native",
+    };
+    expect(readTrade(m, offer)?.usd).toBeCloseTo(10 * Number(prices.xlm.usd));
+    // A gift to a new account is not a trade.
+    expect(readTrade(m, { ...offer, type: "payment", to: "GNEW" })).toBeNull();
   });
 });
