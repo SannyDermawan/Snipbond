@@ -2325,6 +2325,9 @@ table + .fine {
   .gate main {
     padding-block: 0 8px;
   }
+  .doors .or {
+    min-height: 20px;
+  }
 }
 /* On larger windows a sheet floats in the middle */
 @media (min-width: 640px) {
