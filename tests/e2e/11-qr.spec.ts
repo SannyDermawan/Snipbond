@@ -53,6 +53,7 @@ test("a camera that is not allowed says so and offers the picture", async () => 
   await page.getByRole("button", { name: "Scan QR" }).tap();
   await expect(page.getByText(/^The camera is blocked for this page/)).toBeVisible();
   await expect(page.getByRole("dialog").getByRole("button", { name: "Upload QR image" })).toBeVisible();
+  await page.waitForTimeout(600);
   await picture(page, "qr-blocked");
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).tap();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -90,15 +91,17 @@ test("a Stellar payment link brings the amount and the memo", async () => {
 });
 
 test("the memo has a QR code of its own", async () => {
+  // Any open Stellar account but our test wallet, which is never an exchange.
+  const exchange = "GC3CW7EDYRTWQ635VDIGY6S4ZUF5L6TQ7AA4MWS7LEQDBLUSZXV7UPS4";
   await start();
-  await upload(address, PAYEE);
+  await upload(address, exchange);
   await page.getByRole("button", { name: /Add the memo/ }).tap();
   await upload("memo", PAYEE);
   await expect(page.getByText(/^This QR code holds no memo/)).toBeVisible();
   await picture(page, "qr-memo");
   await upload("memo", "101523478");
   await expect(page.getByLabel("Memo", { exact: true })).toHaveValue("101523478");
-  await goesTo(page, PAYEE);
+  await goesTo(page, exchange);
 });
 
 test("a wrong code or picture changes nothing", async () => {
