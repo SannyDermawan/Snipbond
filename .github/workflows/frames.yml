@@ -1,0 +1,44 @@
+name: Frames
+# Joins the frames of the Render runs into short clips and prints them.
+on:
+  workflow_dispatch:
+    inputs:
+      runs: { required: true, description: "run:first-last,run:first-last" }
+      crf: { default: "11" }
+permissions: { contents: read, actions: read }
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { part: [0,1,2,3,4,5,6,7,8,9] }
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: ${{ inputs.runs }}
+          CRF: ${{ inputs.crf }}
+          P: ${{ matrix.part }}
+        run: |
+          command -v ffmpeg || { sudo apt-get update -q; sudo apt-get install -yq ffmpeg; }
+          mkdir -p use out
+          cat > plan.py <<'PY'
+          import glob, json, os, shutil, sys
+          first, last, run = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
+          pts = {}
+          for f in glob.glob(f"{run}/**/pts-*.json", recursive=True): pts.update(json.load(open(f)))
+          for f in glob.glob(f"{run}/**/*.png", recursive=True):
+              n = int(os.path.basename(f)[:-4])
+              if first <= n <= last: shutil.move(f, f"use/{n:04d}.png")
+          json.dump({k: v for k, v in pts.items() if first <= int(k) <= last}, open(f"out/pts-{first}.json", "w"))
+          PY
+          for r in ${RUNS//,/ }; do
+            id=${r%%:*}; span=${r##*:}
+            gh run download "$id" -R "$GITHUB_REPOSITORY" -D "$id"
+            python3 plan.py "${span%-*}" "${span#*-}" "$id"; rm -rf "$id"
+          done
+          n=$(ls use | wc -l); a=$((n*P/10)); b=$((n*(P+1)/10)); echo "FOUND $n"
+          i=0; mkdir seq; ls use | sed -n "$((a+1)),${b}p" | while read f; do mv "use/$f" "$(printf 'seq/%04d.png' $i)"; i=$((i+1)); done
+          ffmpeg -v error -framerate 30 -i seq/%04d.png -c:v libx265 -preset medium -crf "$CRF" -x265-params log-level=error -pix_fmt yuv444p10le -vf scale=out_color_matrix=bt709:out_range=tv -color_primaries bt709 -color_trc bt709 -colorspace bt709 "out/clip-$P.mkv"
+          [ "$P" = 0 ] || rm -f out/pts-*
+          for f in out/*; do ls -l "$f"; base64 -w 30000 "$f" | sed "s|^|PART $(basename "$f") |"; done
