@@ -510,6 +510,8 @@ On testnet anyone can try Snipbond, because the tokens have no value. Before mai
 
 On a slow phone (a quarter of the speed, 1.6 Mbit/s), the first screen is drawn in 1.7 seconds and downloads 244 KB. Nothing jumps while it loads.
 
+We also tried the QR codes by hand on 28 December 2026. A laptop camera read a code shown on a phone, a phone camera read one too, and uploading a picture worked on both. On the laptop we uploaded a QR code and finished the payment. An exchange's address code filled in the address but held no memo, so the memo has to be typed or scanned from its own code.
+
 We also opened 20 new accounts in a row and paid $5 from each. All 20 worked and the market kept its stock.
 
 ## Business model and roadmap
