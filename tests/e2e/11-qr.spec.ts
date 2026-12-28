@@ -44,11 +44,11 @@ const address = "wallet address";
 
 test("a camera that is not allowed says so and offers the picture", async () => {
   await start();
-  const browser = await page.context().newCDPSession(page);
-  await browser.send("Browser.setPermission", {
-    permission: { name: "camera" },
-    setting: "denied",
-    origin: new URL(page.url()).origin,
+  // A browser without a window never answers the question, so the answer a blocked camera gives is put in here.
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      throw new DOMException("Permission denied", "NotAllowedError");
+    };
   });
   await page.getByRole("button", { name: "Scan QR" }).tap();
   await expect(page.getByText(/^The camera is blocked for this page/)).toBeVisible();
@@ -114,6 +114,7 @@ test("a wrong code or picture changes nothing", async () => {
 });
 
 test("the camera reads a code, and the payment goes through", async () => {
+  await page.evaluate(() => Reflect.deleteProperty(navigator.mediaDevices, "getUserMedia"));
   await page.context().grantPermissions(["camera"]);
   await start();
   await page.getByRole("button", { name: "Scan QR" }).tap();
