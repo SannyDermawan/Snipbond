@@ -106,6 +106,7 @@ export function Gate() {
           Try it free, with no real money.
         </p>
         <div className="doors">
+          <div className="or easy">Just testing? Use this, no wallet needed</div>
           {last && (
             <button className="btn a" disabled={!!busy} onClick={() => setSession(last)}>
               Continue with your test account

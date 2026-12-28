@@ -38,6 +38,7 @@ const evenly = () => page.getByRole("checkbox", { name: "Split evenly" });
 test("the first visit is one group in the middle, on short and tall phones", async () => {
   await page.goto("/app");
   await expect(page.getByRole("button", { name: "Create a test account" })).toBeVisible();
+  await expect(page.getByText("Just testing? Use this, no wallet needed")).toBeVisible();
   expect(await look()).toBe(LIGHT);
   for (const [width, height] of [
     [360, 640],
