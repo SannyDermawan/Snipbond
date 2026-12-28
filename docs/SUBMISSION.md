@@ -77,6 +77,8 @@ Snipbond puts those real-world assets to work as money you can spend, by joining
 
 **What is a test copy:** all tokens are test tokens with no value. USDY is a practice copy we made, and it is not a government bond. The real GILTS token is on mainnet but has no market there yet, so its mainnet price cannot be checked. We set the test prices ourselves, from real prices with their dates shown. The app also asks Stellar's real network, without sending anything, what the same payment would cost there: on 27 December 2026, $20 from USTRY, CETES or TESOURO lost under $0.01 to the price. Press Check mainnet price on the last screen before you pay to ask about your own payment. The contract has not been audited.
 
+**Built during the hackathon.** All of Snipbond's code was written after the hackathon opened on 14 December 2026. [The commit history](https://github.com/SannyDermawan/Snipbond/commits/main) starts on 24 December.
+
 **Where do I buy bonds?** You buy bonds from the issuer or on the Stellar market. Snipbond lets you spend them. To try it today, the app gives you free test bonds.
 
 ## Links

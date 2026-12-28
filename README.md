@@ -57,6 +57,8 @@ The rest is there to make it effortless:
 
 Each criterion, and where you can check it yourself.
 
+**Built during the hackathon.** All of Snipbond's code was written after the hackathon opened on 14 December 2026. [The commit history](https://github.com/SannyDermawan/Snipbond/commits/main) starts on 24 December.
+
 | Criterion | What to check | Where |
 |---|---|---|
 | **Working product** (30) | Pay $5 yourself in one minute, with no wallet and no sign-up | [Live app](https://snipbond.vercel.app/app), [the steps](#try-it-in-one-minute), [payments on the public record](#proof-on-testnet), [test market stock](https://snipbond.vercel.app/status) |
