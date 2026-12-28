@@ -1,0 +1,22 @@
+name: Film
+# Films the live app in a real browser and prints the clips. The script arrives as an input.
+on:
+  workflow_dispatch:
+    inputs:
+      script: { required: true, description: "gzip + base64 of the script" }
+permissions: { contents: read }
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium && sudo apt-get install -yq ffmpeg
+      - env: { SCRIPT: "${{ inputs.script }}" }
+        run: |
+          echo "$SCRIPT" | base64 -d | gunzip > film.mjs
+          node film.mjs
+          for f in clips/*; do ls -l "$f"; base64 -w 30000 "$f" | sed "s|^|PART $(basename "$f") |"; done
