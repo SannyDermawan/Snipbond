@@ -484,7 +484,7 @@ export function PayDialog({
           ...(order.memo ? ([["Memo", order.memo]] as [string, string][]) : []),
           ...(way === "kept"
             ? []
-            : ([["Takes", remote ? "Usually under 30 seconds" : "About 5 seconds"]] as [string, string][])),
+            : ([["Takes", remote ? "Usually under 30 seconds" : "Under 10 seconds"]] as [string, string][])),
         ]}
       />
       <details className="quiet-more sold">

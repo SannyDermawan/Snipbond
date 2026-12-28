@@ -175,7 +175,7 @@ function flow() {
         e.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
         e.textContent = text;
       };
-      swap("sec", stellar ? "5" : "30");
+      swap("sec", stellar ? "under 10" : "about 30");
       swap("s3", stellar ? "It becomes dollars" : "Dollars go through Circle");
       swap(
         "p3",
@@ -190,7 +190,7 @@ function flow() {
           : `In her ${net} wallet. She does not need Snipbond, bonds or coins for fees.`,
       );
       swap("m1", stellar ? "1 approval" : "1 or 2 approvals");
-      swap("m2", stellar ? "Under 5 seconds" : "About 30 seconds");
+      swap("m2", stellar ? "Under 10 seconds" : "About 30 seconds");
       swap("m3", stellar ? "Under 1¢" : `About ${FEE_CENTS[net]}¢`);
       start = performance.now();
     };

@@ -14,7 +14,7 @@ Today you have to choose. Bonds earn, but you cannot spend them. Digital dollars
 
 1. **You type $5** and approve once.
 2. **Snipbond snips off just $5 of bonds** and turns it into dollars.
-3. **The food seller has exactly 5.00 USDC** in their wallet in under 5 seconds.
+3. **The food seller has exactly 5.00 USDC** in their wallet in under 10 seconds.
 4. **Your other $115 in bonds never moved.** It is still in your wallet, still earning.
 
 No loan. No selling everything first. No money sitting idle "just in case".

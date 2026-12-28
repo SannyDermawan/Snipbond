@@ -157,7 +157,7 @@ export default function Landing() {
           <div className="w">
             <div className="hd" style={{ "--c": "1fr 1fr" } as CSSProperties}>
               <h2>
-                Your bonds become their dollars in about <span id="sec">5</span> seconds
+                Your bonds become their dollars in <span id="sec">under 10</span> seconds
               </h2>
               <div>
                 <p id="tl">Pick where the other person is.</p>
@@ -233,7 +233,7 @@ export default function Landing() {
                 <span>in your wallet</span>
               </div>
               <div>
-                <b id="m2">Under 5 seconds</b>
+                <b id="m2">Under 10 seconds</b>
                 <span>after you approve</span>
               </div>
               <div>
@@ -455,7 +455,7 @@ export default function Landing() {
               <details>
                 <summary>What does it cost, and how long does it take?</summary>
                 <p>
-                  On Stellar, less than one cent and under 5 seconds. To another network, about 6 to 15 cents and
+                  On Stellar, less than one cent and under 10 seconds. To another network, about 6 to 15 cents and
                   usually under 25 seconds. Snipbond itself is free while it runs on the test network.
                 </p>
               </details>

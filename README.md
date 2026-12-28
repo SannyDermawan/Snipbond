@@ -2,7 +2,7 @@
 
 **Putting real-world assets to work: spend your bond savings like cash, while the rest keeps earning.**
 
-Snipbond is a payment app on Stellar for people who keep their savings in tokenized government bonds. When you pay someone, it sells just enough of your bonds to cover that payment and sends exactly that amount in USDC, on Stellar or to six other networks through Circle. Unlike a wallet with a swap button, it takes one approval on Stellar instead of a swap and a send, sells the bonds that earn the least first so your best ones keep working, and refuses any price worse than the limit you set. On Stellar the money arrives in under 5 seconds, with no loan and no selling everything first. The rest of your bonds stay in your wallet and keep earning, so you never need to keep idle dollars on the side.
+Snipbond is a payment app on Stellar for people who keep their savings in tokenized government bonds. When you pay someone, it sells just enough of your bonds to cover that payment and sends exactly that amount in USDC, on Stellar or to six other networks through Circle. Unlike a wallet with a swap button, it takes one approval on Stellar instead of a swap and a send, sells the bonds that earn the least first so your best ones keep working, and refuses any price worse than the limit you set. On Stellar the money arrives in under 10 seconds, with no loan and no selling everything first. The rest of your bonds stay in your wallet and keep earning, so you never need to keep idle dollars on the side.
 
 **Live app:** [snipbond.vercel.app](https://snipbond.vercel.app/app) · **Contract:** [on testnet](https://stellar.expert/explorer/testnet/contract/CBIOAGIEUTKM5I6UTRNF4G7FQPCMB3GX6IOHZUFKERCG3QPAIFEL3FAC) · **Proof:** [test payments](#proof-on-testnet) · [**For judges**](#for-judges)
 
@@ -32,7 +32,7 @@ Today you have to choose. Bonds earn, but you cannot spend them. Digital dollars
 
 1. **You type $5** and approve once.
 2. **Snipbond snips off just $5 of bonds** and turns it into dollars.
-3. **The food seller has exactly 5.00 USDC** in their wallet in under 5 seconds.
+3. **The food seller has exactly 5.00 USDC** in their wallet in under 10 seconds.
 4. **Your other $115 in bonds never moved.** It is still in your wallet, still earning.
 
 No loan. No selling everything first. No money sitting idle "just in case".
@@ -194,7 +194,7 @@ That contract call, `sell_and_send`, does the sale and the transfer together. It
 1. Open [snipbond.vercel.app/app](https://snipbond.vercel.app/app) and press **Create a test account**. It takes about 5 seconds and starts with five kinds of free test bonds, about $35 in all.
 2. Press **Pay someone**. Nobody to pay? Press **Use our test wallet**, or paste any testnet address. Type `5`.
 3. The bar shows the piece your payment cuts off, and what you still have. Curious which bonds pay? Press **See details**. There you can also split evenly, leave a bond out, or type your own amounts.
-4. Press **Continue**, check it, then press **Pay $5.00**. It takes under 5 seconds on Stellar.
+4. Press **Continue**, check it, then press **Pay $5.00**. It takes under 10 seconds on Stellar.
 5. Press **View on Stellar** to see the payment on the public record.
 
 Paying someone on another network? Base, Arbitrum, Ethereum and Polygon usually take under 20 seconds, and Avalanche and Solana under 25 seconds.
@@ -241,7 +241,7 @@ Measured from a fresh clone on GitHub's hosted machines, 24 December 2026, with 
 | Kinds of savings you can pay from | 5: four government bonds and one dollar token |
 | Networks a payment has arrived on | 7, each with a [record you can open](#proof-on-testnet) |
 | Approvals to pay on Stellar | 1, in one transaction |
-| Time for a $5 payment on Stellar | Under 5 seconds |
+| Time for a $5 payment on Stellar | Under 10 seconds |
 | New accounts opened in a row, each paying $5 | 20 of 20 worked |
 | Fresh clones that run with no settings | 4 of 4, on Linux and Windows |
 | Tests | [175, all passing](#tests), 74 of them in a real browser on the live site |
