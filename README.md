@@ -20,7 +20,7 @@ Built for Stellar Hacks: Full Orbit. It runs on Stellar testnet with test tokens
 | **Who it is for** | People who own tokenized bonds and also pay with digital dollars day to day. [Who they are](#who-it-is-for) |
 | **What is new** | One payment split across several bonds, the ones that earn least sold first, and one approval from bonds to a person on another network. [Compared with a plain path payment](#what-snipbond-adds-to-a-path-payment) |
 | **See it work** | [Open the app](https://snipbond.vercel.app/app), press **Create a test account** and pay. [One minute, no wallet](#try-it-in-one-minute) |
-| **Proof** | Payments on Stellar and six other networks, each with [a public record](#proof-on-testnet), and [175 tests](#tests) |
+| **Proof** | Payments on Stellar and six other networks, each with [a public record](#proof-on-testnet), and [188 tests](#tests) |
 | **Run it yourself** | `npm install`, `npm run dev`. [No key, no `.env`](#how-to-run) |
 | **Not done yet** | It runs on testnet only, the contract is not audited, and we have no users yet. [Every limit](#not-done-yet-risks-and-limits) |
 
@@ -64,7 +64,7 @@ Each criterion, and where you can check it yourself.
 | **Working product** (30) | Pay $5 yourself in one minute, with no wallet and no sign-up | [Live app](https://snipbond.vercel.app/app), [the steps](#try-it-in-one-minute), [payments on the public record](#proof-on-testnet), [test market stock](https://snipbond.vercel.app/status) |
 | **Innovation** (25) | The bonds that earn least go first, one payment is split across several bonds, and one contract call sells bonds and pays someone on another network | [Compared with a plain path payment](#what-snipbond-adds-to-a-path-payment), [the contract](contracts/snipbond/src/lib.rs) |
 | **Market fit** (25) | Who it is for, how many hold these bonds on Stellar today, and what it would cost with real money | [Who it is for](#who-it-is-for), [the problem](#the-problem), [real market prices](#what-it-would-cost-on-the-real-market), [what we do not know yet](#not-done-yet-risks-and-limits) |
-| **Code quality** (20) | 175 tests, and a fresh clone that runs with no settings | [Tests](#tests), [CI](https://github.com/SannyDermawan/Snipbond/actions/workflows/ci.yml), [contract tests](contracts/snipbond/src/test.rs), [`AGENTS.md`](AGENTS.md) |
+| **Code quality** (20) | 188 tests, and a fresh clone that runs with no settings | [Tests](#tests), [CI](https://github.com/SannyDermawan/Snipbond/actions/workflows/ci.yml), [contract tests](contracts/snipbond/src/test.rs), [`AGENTS.md`](AGENTS.md) |
 
 ## Proof on testnet
 
@@ -265,7 +265,7 @@ Measured from a fresh clone on GitHub's hosted machines, 24 December 2026, with 
 | Time for a $5 payment on Stellar | Under 10 seconds |
 | New accounts opened in a row, each paying $5 | 20 of 20 worked |
 | Fresh clones that run with no settings | 4 of 4, on Linux and Windows |
-| Tests | [175, all passing](#tests), 74 of them in a real browser on the live site |
+| Tests | [188, all passing](#tests), 82 of them in a real browser on the live site |
 
 All of this is on testnet.
 
@@ -314,6 +314,7 @@ You pick who and how much, and that is all. Contacts, receipts, a price chart, e
 | Add free test bonds | You need bonds before you can try a payment. On testnet there is nothing to buy. |
 | Pay a Stellar address | The sale and the payment are one transaction, so it can never stop halfway. |
 | Pay on 6 more networks | The other person may not use Stellar. They press nothing and need no gas token. |
+| Type, paste or scan the address | You can type or paste the wallet address, or scan or upload a QR code of it. The QR only fills in the address (and the memo, for exchanges). The payment is still sent as USDC. |
 | Exchange addresses that start with M | Some exchanges give each customer one, so they know whose deposit it is. Paste it like any other address. No memo to copy, and none to forget. |
 | Five kinds of savings | People differ in risk and currency: US, Mexican, Brazilian and UK bonds, and a dollar token. |
 | Pay in three steps | Who, how much, pay. Someone who has never heard of a bond can do it. A bar shows the piece that goes and the part that stays. |
@@ -448,7 +449,7 @@ Our test prices are ours, so here is the same question put to real buyers. On 27
 - **No payments on mainnet.** The code cannot make one. It only reads prices there.
 - **No audit** of the contract.
 - **No users yet.** That enough people want this is our assumption. We have not proven it yet.
-- **xBull has no automatic test yet.** We tried the real one by hand on 28 December 2026: it connected, got its free bonds, and paid on Stellar, Base and Polygon. The real Varial extension (5.53.1) connects, gets its bonds and pays in our browser tests, and paid on Stellar, Base and Arbitrum when we tried it by hand. Refusing was tested with a stand-in that answers the way Varial does. Right after a wallet is opened, Varial can warn that there is not enough XLM for the fee, because it has not seen the new balance yet. The payment still goes through.
+- **Saying no was not tested in the real wallets.** The real Varial (5.53.1) and xBull (1.40.0) extensions connect, get their bonds and pay in our browser tests. On 28 December 2026 we also paid by hand from both: Varial on Stellar, Base and Arbitrum, xBull on Stellar, Base and Polygon. Refusing was tested with a stand-in that answers the way Varial does. Right after a wallet is opened, Varial can warn that there is not enough XLM for the fee, because it has not seen the new balance yet. The payment still goes through.
 - **UK bonds and Ondo dollars** still need two approvals to reach another network, and USDY here is our own test copy.
 
 **Risks and limits**
@@ -498,12 +499,12 @@ On testnet anyone can try Snipbond, because the tokens have no value. Before mai
 
 ## Tests
 
-| Command | What it proves | Result, 27 December 2026 |
+| Command | What it proves | Result, 28 December 2026 |
 |---|---|---|
-| `npm test` | Price direction, rounding, price limit, splits that always add up, which bonds pay first, your own amount for each bond, the chart, the keys | 69 of 69 pass |
+| `npm test` | Price direction, rounding, price limit, splits that always add up, which bonds pay first, your own amount for each bond, the chart, the keys, reading QR codes | 74 of 74 pass |
 | `cargo test` | No approval, unknown network, zero amount and wrong fee are refused. The contract's balance never changes. A price past its limit, or a refused transfer, gives the bonds back. | 19 of 19 pass |
 | `npm run test:testnet` | Real transactions: exact $5 from five bonds, one bad part cancels all, XLM to a new wallet, USDC kept and collected, bonds sold and sent with one approval | 13 of 13 pass |
-| `npm run test:e2e` | Every screen and error message in a real browser on phone, tablet and computer sizes, both looks, 5 bonds, 6 networks, a payment cut off halfway, and one payment with the real Varial extension | 74 of 74 pass, on the live site |
+| `npm run test:e2e` | Every screen and error message in a real browser on phone, tablet and computer sizes, both looks, 5 bonds, 6 networks, a payment cut off halfway, a QR code read from a picture and from the camera, and payments with the real Varial and xBull extensions | 82 of 82 pass, on the live site |
 
 `npm test` needs no network and no secrets, and CI runs it with the build and the contract tests on every push. The testnet and browser tests need internet, so they have their own commands. For the browser tests, run `npx playwright install chromium` once and keep `npm run dev` open.
 

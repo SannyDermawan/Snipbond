@@ -91,7 +91,7 @@ You need no wallet and no sign-up.
 
 **Market fit (25).** It is for people who own bonds and also pay with digital dollars. On 27 December 2026, 766 accounts on Stellar held at least $1 of these bonds. We also checked [what a payment would cost with real prices](https://github.com/SannyDermawan/Snipbond#what-it-would-cost-on-the-real-market).
 
-**Code quality (20).** We have 175 tests, and all of them passed. 74 of them use the live site in a real browser. To run your own copy, type `npm install` and then `npm run dev`. You need no key and no settings. [See the tests](https://github.com/SannyDermawan/Snipbond#tests), [the automatic checks](https://github.com/SannyDermawan/Snipbond/actions/workflows/ci.yml) and [the contract](https://github.com/SannyDermawan/Snipbond/blob/main/contracts/snipbond/src/lib.rs).
+**Code quality (20).** We have 188 tests, and all of them passed. 82 of them use the live site in a real browser. To run your own copy, type `npm install` and then `npm run dev`. You need no key and no settings. [See the tests](https://github.com/SannyDermawan/Snipbond#tests), [the automatic checks](https://github.com/SannyDermawan/Snipbond/actions/workflows/ci.yml) and [the contract](https://github.com/SannyDermawan/Snipbond/blob/main/contracts/snipbond/src/lib.rs).
 
 **Built during the hackathon.** All of Snipbond's code was written after the hackathon opened on 14 December 2026. [The commit history](https://github.com/SannyDermawan/Snipbond/commits/main) starts on 24 December.
 
@@ -154,6 +154,7 @@ Snipbond connects three tracks from the mixtape: tokenized bonds, Circle CCTP an
 - **Pay someone on Solana, Base, Arbitrum, Ethereum, Polygon or Avalanche.** One approval from US, Mexican and Brazilian bonds. Two from the others. The other person does nothing and pays no network fee. It usually takes under 25 seconds.
 - **Pay a brand new wallet.** A new wallet cannot hold USDC yet. The app tells you why and offers to send XLM, Stellar's own coin, of the same value.
 - **Choose which bonds pay, if you want.** Split evenly, leave a bond out, or type each amount.
+- **Type, paste or scan the address.** You can type or paste the wallet address, or scan or upload a QR code of it. The QR only fills in the address (and the memo, for exchanges). The payment is still sent as USDC.
 - **Save people by name.** One address can be saved for several networks.
 - **Share a receipt.** It is a link. Anyone can open it without an account.
 - **See everything before you approve.** What is sold, the most that can be sold, the fee, and what you still have.
