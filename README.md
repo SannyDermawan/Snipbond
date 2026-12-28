@@ -427,7 +427,7 @@ Our test prices are ours, so here is the same question put to real buyers. On 27
 - **No payments on mainnet.** The code cannot make one. It only reads prices there.
 - **No audit** of the contract.
 - **No users yet.** That enough people want this is our assumption. We have not proven it yet.
-- **xBull has no automatic test yet.** We tried the real one by hand on 28 December 2026: it connected, got its free bonds, and paid on Stellar, Base and Polygon. The real Varial extension (5.53.1) does the same in our browser tests, and was tried by hand too. Refusing was tested with a stand-in that answers the way Varial does. Right after a wallet is opened, Varial can warn that there is not enough XLM for the fee, because it has not seen the new balance yet. The payment still goes through.
+- **xBull has no automatic test yet.** We tried the real one by hand on 28 December 2026: it connected, got its free bonds, and paid on Stellar, Base and Polygon. The real Varial extension (5.53.1) connects, gets its bonds and pays in our browser tests, and was tried by hand too. Refusing was tested with a stand-in that answers the way Varial does. Right after a wallet is opened, Varial can warn that there is not enough XLM for the fee, because it has not seen the new balance yet. The payment still goes through.
 - **UK bonds and Ondo dollars** still need two approvals to reach another network, and USDY here is our own test copy.
 
 **Risks and limits**
