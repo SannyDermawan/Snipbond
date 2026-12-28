@@ -1,0 +1,34 @@
+name: Render
+# Renders one animation, split across machines. The scene arrives as an input.
+on:
+  workflow_dispatch:
+    inputs:
+      scene: { required: true, description: "gzip + base64 of the scene script" }
+      frames: { required: true, default: "780" }
+      spp: { default: "40" }
+permissions: { contents: read }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: { part: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: sudo apt-get update -q && sudo apt-get install -yq libegl1 libgl1 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6
+      - run: pip -q install bpy==5.3.1 skia-python==144.0 fonttools brotli || pip -q install bpy==5.3.1 skia-python fonttools brotli
+      - env:
+          SCENE: ${{ inputs.scene }}
+          N: ${{ inputs.frames }}
+          SPP: ${{ inputs.spp }}
+          P: ${{ matrix.part }}
+          FONTS: ${{ github.workspace }}/public/fonts
+          WORK: /tmp/work
+        run: |
+          echo "$SCENE" | base64 -d | gunzip > /tmp/scene.py
+          python /tmp/scene.py "$((N*P/20)):$((N*(P+1)/20))" /tmp/out | grep -E "FRAME|Error"
+      - uses: actions/upload-artifact@v4
+        with: { name: "part-${{ matrix.part }}", path: /tmp/out, retention-days: 2 }
