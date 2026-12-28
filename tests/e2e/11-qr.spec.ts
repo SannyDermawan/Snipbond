@@ -21,7 +21,15 @@ function film(text: string) {
   return path;
 }
 test.use({
-  launchOptions: { args: ["--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${film(PAYEE)}`] },
+  // The small browser that tests use by default has no camera at all.
+  channel: "chromium",
+  launchOptions: {
+    args: [
+      "--use-fake-ui-for-media-stream",
+      "--use-fake-device-for-media-stream",
+      `--use-file-for-fake-video-capture=${film(PAYEE)}`,
+    ],
+  },
 });
 test.describe.configure({ mode: "serial" });
 
@@ -44,7 +52,7 @@ const address = "wallet address";
 
 test("a camera that is not allowed says so and offers the picture", async () => {
   await start();
-  // A browser without a window never answers the question, so the answer a blocked camera gives is put in here.
+  // Nobody is here to press Block, so the answer a blocked camera gives is put in here.
   await page.evaluate(() => {
     navigator.mediaDevices.getUserMedia = async () => {
       throw new DOMException("Permission denied", "NotAllowedError");
@@ -121,21 +129,7 @@ test("the camera reads a code, and the payment goes through", async () => {
   await page.context().grantPermissions(["camera"]);
   await start();
   await page.getByRole("button", { name: "Scan QR" }).tap();
-  await page.waitForTimeout(4000);
-  log("camera", {
-    dialog: await page.getByRole("dialog").allInnerTexts(),
-    asks: await page.evaluate(() =>
-      Promise.race([
-        navigator.mediaDevices.getUserMedia({ video: true }).then(
-          (s) => s.getTracks().map((t) => t.label),
-          (e) => String(e),
-        ),
-        new Promise((r) => setTimeout(() => r("no answer"), 5000)),
-      ]),
-    ),
-    has: await page.evaluate(async () => (await navigator.mediaDevices.enumerateDevices()).map((d) => d.kind)),
-  });
-  await picture(page, "qr-camera");
+  // It closes by itself as soon as it has read the code.
   await goesTo(page, PAYEE);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "$1", exact: true }).tap();
