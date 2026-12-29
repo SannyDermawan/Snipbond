@@ -2,7 +2,7 @@
 
 Pay from tokenized bonds on Stellar testnet. Next.js app, one Soroban contract, no database.
 
-## Install and run
+## How to run
 
 - Node 22.12 or newer. Nothing else is needed for the app. A recent stable Rust (tested with 1.97) only for the contract tests.
 - `npm install`, then `npm run dev`, then open http://localhost:3000/app

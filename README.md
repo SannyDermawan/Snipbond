@@ -22,6 +22,7 @@ Built for Stellar Hacks: Full Orbit. It runs on Stellar testnet with test tokens
 | **See it work** | [Watch the 2-minute video](https://youtu.be/19j_vXE9lQY), or [open the app](https://snipbond.vercel.app/app), press **Create a test account** and pay. [One minute, no wallet](#try-it-in-one-minute) |
 | **Proof** | Payments on Stellar and six other networks, each with [a public record](#proof-on-testnet), and [205 tests](#tests) |
 | **Run it yourself** | `npm install`, `npm run dev`. [No key, no `.env`](#how-to-run) |
+| **What is mocked** | USDY is our own test copy, and we set the prices of the offers that buy your bonds. [Real or practice](#real-or-practice) |
 | **Not done yet** | It runs on testnet only, the contract is not audited, and we have no users yet. [Every limit](#not-done-yet-risks-and-limits) |
 
 ## Spend $5. The other $115 keeps earning.
@@ -239,7 +240,9 @@ Paying someone on another network? Base, Arbitrum, Ethereum and Polygon usually 
 
 ## How to run
 
-You need [Node.js 22.12 or newer](https://nodejs.org) and an internet connection. Nothing else: no API key, no `.env` file, no wallet, no faucet, no Rust, no Docker.
+**Nothing to install:** the same app runs live at [snipbond.vercel.app/app](https://snipbond.vercel.app/app).
+
+**On your computer:** you need [Node.js 22.12 or newer](https://nodejs.org) and an internet connection. Nothing else: no API key, no `.env` file, no wallet, no faucet, no Rust, no Docker.
 
 ```bash
 git clone https://github.com/SannyDermawan/Snipbond.git
@@ -251,6 +254,16 @@ npm run dev
 Open http://localhost:3000/app, press **Create a test account**, then pay. The account starts with free test bonds in it.
 
 It takes about a minute, on Linux and Windows. If our public test market is down, over its limit or out of stock, your copy builds its own market on testnet and carries on. The screen shows each step, and every bond is then labelled **Practice copy**.
+
+**Environment variables:** none are needed. These are optional, and [`.env.example`](.env.example) explains the first two.
+
+| Variable | What it does | Without it |
+|---|---|---|
+| `MARKET_SECRET` | The testnet key that hands out test bonds on our live site. It is not in this repository | Your copy asks our public test market for bonds |
+| `SNIPBOND_PUBLIC_MARKET` | Set it to `off` and your copy builds its own test market | Our public test market is used |
+| `BASE_URL` | The address the browser tests open | `http://localhost:3000` |
+
+To run the tests, see [Tests](#tests). [`AGENTS.md`](AGENTS.md) has the same steps in short.
 
 <details>
 <summary><b>Measured times, from clone to payment</b></summary>
