@@ -559,6 +559,8 @@ docs                 decisions, research and the submission text
 
 ## Credits and license
 
+[SannyDermawan](https://github.com/SannyDermawan) designed and led Snipbond, and built it with AI coding tools.
+
 [MIT](LICENSE). Snipbond uses [Stellar SDK](https://github.com/stellar/js-stellar-sdk) and [Soroban SDK](https://github.com/stellar/rs-soroban-sdk) (Apache 2.0), [Stellar Wallets Kit](https://github.com/Creit-Tech/Stellar-Wallets-Kit) (MIT), [Next.js](https://nextjs.org) and React (MIT), and noble cryptography (MIT). The Fraunces and Geist fonts are under the SIL Open Font License, included in [`public/fonts`](public/fonts). The pictures were made for Snipbond in Blender.
 
 Not financial advice. Not affiliated with any government, Etherfuse, Ondo or Circle.
