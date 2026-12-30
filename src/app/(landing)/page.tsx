@@ -252,8 +252,8 @@ export default function Landing() {
             <div className="hd">
               <h2>Stop choosing between earning and spending</h2>
               <p>
-                Digital dollars in your own wallet are easy to spend but earn nothing by default. Bonds earn, but shops and friends do not accept
-                them.
+                Digital dollars in your own wallet are easy to spend but earn nothing by default. Bonds earn, but almost no one
+                accepts them as payment.
               </p>
             </div>
             <table className="cmp pn">
