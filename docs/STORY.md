@@ -14,7 +14,7 @@ Small choices, and why we made them.
 - **The ledger is the counter.** Limits need a memory that all servers share. Each grant already is a Stellar transaction, so it carries a coded daily memo and the server counts those. No database, no stored addresses. A clone counts in memory.
 - **Small amounts of test bonds.** Few official test tokens exist and faucets are limited, so an account can add free bonds once a day: a mix of $30, or up to $10 of one bond. A new test account starts with $10 each of CETES, TESOURO and USDY, $5 of USTRY and $1 of GILTS, and a wallet gets the same once.
 - **A new account starts with test bonds in it.** At first it started empty, and people had to add bonds before they could try a payment. Now they can pay at once. The first line in Activity shows where the bonds came from.
-- **A keeper with tight limits.** The testnet pools are small and anyone can trade in them. A job puts a price back every 3 hours, but it trades at most $1,000 a day for each bond, stops when somebody keeps pushing the same way, and never sells the last stock. A price that is off is better than an empty market.
+- **A keeper with tight limits.** The testnet pools are small and anyone can trade in them. A job puts a price back a few times a day, but it trades at most $1,000 a day for each bond, stops when somebody keeps pushing the same way, and never sells the last stock. A price that is off is better than an empty market.
 - **Tests give back what they took.** Every run of our tests opens real testnet accounts. They return all their test bonds at the end, also after a failure.
 - **The free mix is one transaction**, so a connected wallet asks once and not five times.
 
