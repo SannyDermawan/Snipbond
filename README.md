@@ -27,7 +27,7 @@ Built for Stellar Hacks: Full Orbit. It runs on Stellar testnet with test tokens
 
 ## Spend $5. The other $115 keeps earning.
 
-Today you have to choose. Bonds earn, but you cannot spend them. Digital dollars pay anyone, but by default they earn nothing.
+Today you have to choose. Bonds earn, but the people you pay want dollars. Digital dollars pay anyone, but by default they earn nothing.
 
 **With Snipbond you stop choosing.** Say you have $120 in government bonds and buy $5 of food:
 
