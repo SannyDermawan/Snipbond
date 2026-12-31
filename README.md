@@ -330,6 +330,8 @@ A swap changes what you hold. Snipbond gets someone paid.
 
 ## What makes it easy to use
 
+**Made for bond holders, not crypto experts.** Selling a bond yourself means finding where to sell it, checking the price, working out how much to sell and approving each step. Snipbond does all of that for you. You type how much to pay and approve once. It sells the bonds that earn the least first, checks the price and stops if the price is bad.
+
 You pick who and how much, and that is all. Contacts, receipts, a price chart, exports, light and dark are there when you want them. On a phone it works like an app.
 
 <details>

@@ -60,7 +60,9 @@ You take no loan, and you do not sell everything first.
 
 **Why it could grow the market.** [About $277 billion](https://defillama.com/stablecoins) sits in stablecoins today and by default earns nothing in the holder's wallet. Tokenized government bonds hold about $16.4 billion, [US Treasury funds](https://app.rwa.xyz/treasuries) plus about $0.8 billion [from other countries](https://app.rwa.xyz/government-bonds), roughly one seventeenth of that. About $1.8 billion of the US funds is already on Stellar. A little over $0.5 billion of that is in tokens Snipbond supports. (Figures from 30 December 2026.) Stellar could always turn a bond into a payment, but only by hand: pick a bond, work out how much to sell, watch the price. We think that is one reason people keep idle dollars "just in case". Snipbond makes that one approval, so bonds can do the job of those spare dollars while they keep earning. We can't say yet how much money would move; that's what we want to test with real users.
 
-## Why it is better than selling bonds yourself
+## Easier than selling bonds yourself
+
+**Made for bond holders, not crypto experts.** Selling a bond yourself means finding where to sell it, checking the price, working out how much to sell and approving each step. Snipbond does all of that for you. You type how much to pay and approve once. It sells the bonds that earn the least first, checks the price and stops if the price is bad.
 
 **You approve once, not four times.** Say you pay $5 from three bonds. With a wallet's swap button, you swap three times and then send. You also work out every amount yourself. With Snipbond you type $5 and approve once.
 
