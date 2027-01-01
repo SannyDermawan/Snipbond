@@ -1,4 +1,4 @@
-# Snipbond Stellar
+# Snipbond
 
 **Putting real-world assets to work: spend your bond savings like cash, while the rest keeps earning.**
 
